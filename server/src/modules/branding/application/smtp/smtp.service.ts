@@ -83,8 +83,8 @@ export class SmtpSettingsService {
   async sendTestMail(body: SendTestMailRequest): Promise<TestMailResultView> {
     return this.mailSender.send({
       to: body.to,
-      subject: "[Cowork] SMTP 테스트 메일",
-      text: "Cowork 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
+      subject: "[Fellow] SMTP 테스트 메일",
+      text: "Fellow 워크스페이스 SMTP 설정이 정상적으로 연결되었습니다.",
       template: {
         kind: "smtp_test",
         recipientEmail: body.to,
@@ -95,7 +95,7 @@ export class SmtpSettingsService {
 
   private static masterSecret(): string {
     const env = getEnv();
-    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   /**

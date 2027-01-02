@@ -43,7 +43,7 @@ function labelForKey(key: string): string {
 
 function renderValue(value: unknown, entityKeyRegex: RegExp) {
   if (value === null || value === undefined || value === "") {
-    return <span className="cowork-muted">-</span>;
+    return <span className="fellow-muted">-</span>;
   }
   if (typeof value === "boolean") {
     return (
@@ -55,25 +55,25 @@ function renderValue(value: unknown, entityKeyRegex: RegExp) {
   if (typeof value === "string") {
     if (entityKeyRegex.test(value)) {
       return (
-        <Link to="/knowledge" search={{ key: value }} className="cowork-feed-entity-chip">
+        <Link to="/knowledge" search={{ key: value }} className="fellow-feed-entity-chip">
           <Icon name="layers" variant="duotone" size={12} />
-          <span className="cowork-mono">{value}</span>
+          <span className="fellow-mono">{value}</span>
         </Link>
       );
     }
     return <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{value}</span>;
   }
   if (typeof value === "number") {
-    return <span className="cowork-mono cowork-tabular">{value}</span>;
+    return <span className="fellow-mono fellow-tabular">{value}</span>;
   }
   if (Array.isArray(value)) {
-    if (value.length === 0) return <span className="cowork-muted">(비어 있음)</span>;
+    if (value.length === 0) return <span className="fellow-muted">(비어 있음)</span>;
     const allPrimitive = value.every(
       (item) => typeof item === "string" || typeof item === "number",
     );
     if (allPrimitive) {
       return (
-        <div className="cowork-feed-chips">
+        <div className="fellow-feed-chips">
           {value.map((item, idx) => {
             const text = String(item);
             if (entityKeyRegex.test(text)) {
@@ -82,10 +82,10 @@ function renderValue(value: unknown, entityKeyRegex: RegExp) {
                   key={`${text}-${idx}`}
                   to="/knowledge"
                   search={{ key: text }}
-                  className="cowork-feed-entity-chip"
+                  className="fellow-feed-entity-chip"
                 >
                   <Icon name="layers" variant="duotone" size={12} />
-                  <span className="cowork-mono">{text}</span>
+                  <span className="fellow-mono">{text}</span>
                 </Link>
               );
             }
@@ -98,9 +98,9 @@ function renderValue(value: unknown, entityKeyRegex: RegExp) {
         </div>
       );
     }
-    return <pre className="cowork-code">{JSON.stringify(value, null, 2)}</pre>;
+    return <pre className="fellow-code">{JSON.stringify(value, null, 2)}</pre>;
   }
-  return <pre className="cowork-code">{JSON.stringify(value, null, 2)}</pre>;
+  return <pre className="fellow-code">{JSON.stringify(value, null, 2)}</pre>;
 }
 
 /**
@@ -120,26 +120,26 @@ export function StructuredAttributesView({
   const entries = Object.entries(attributes).filter(([key]) => !excluded.has(key));
 
   return (
-    <div className="cowork-stack-m">
+    <div className="fellow-stack-m">
       {entries.length === 0 ? (
-        <div className="cowork-muted">기록된 속성이 없습니다.</div>
+        <div className="fellow-muted">기록된 속성이 없습니다.</div>
       ) : (
-        <dl className="cowork-attr-dl">
+        <dl className="fellow-attr-dl">
           {entries.map(([key, value]) => (
-            <div key={key} className="cowork-attr-row">
-              <dt className="cowork-attr-key">
+            <div key={key} className="fellow-attr-row">
+              <dt className="fellow-attr-key">
                 <span>{labelForKey(key)}</span>
-                {ATTRIBUTE_LABELS[key] ? <span className="cowork-mono cowork-muted">{key}</span> : null}
+                {ATTRIBUTE_LABELS[key] ? <span className="fellow-mono fellow-muted">{key}</span> : null}
               </dt>
-              <dd className="cowork-attr-val">{renderValue(value, entityKeyRegex)}</dd>
+              <dd className="fellow-attr-val">{renderValue(value, entityKeyRegex)}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      <details className="cowork-details-disclosure">
+      <details className="fellow-details-disclosure">
         <summary>원본 JSON 보기</summary>
-        <pre className="cowork-code" style={{ marginTop: "var(--hkui-sys-space-xs)" }}>
+        <pre className="fellow-code" style={{ marginTop: "var(--hkui-sys-space-xs)" }}>
           {JSON.stringify(attributes, null, 2)}
         </pre>
       </details>
@@ -204,9 +204,9 @@ export function StructuredAttributesEditor({
   const effectiveMode = parsedObj ? mode : "json";
 
   return (
-    <div className="cowork-stack-s">
-      <div className="cowork-row-between">
-        <span className="cowork-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
+    <div className="fellow-stack-s">
+      <div className="fellow-row-between">
+        <span className="fellow-muted" style={{ fontSize: "var(--hkui-sys-font-size-xs)" }}>
           상세 내용
         </span>
         <SegmentedControl
@@ -223,14 +223,14 @@ export function StructuredAttributesEditor({
       </div>
 
       {effectiveMode === "form" && parsedObj ? (
-        <div className="cowork-stack-s">
+        <div className="fellow-stack-s">
           {Object.entries(parsedObj).map(([key, value]) => {
             const label = labelForKey(key);
 
             if (typeof value === "boolean") {
               return (
-                <div key={key} className="cowork-row-between cowork-attr-bool-row">
-                  <label className="cowork-switch-label">
+                <div key={key} className="fellow-row-between fellow-attr-bool-row">
+                  <label className="fellow-switch-label">
                     <Switch
                       size="s"
                       checked={value}
@@ -242,7 +242,7 @@ export function StructuredAttributesEditor({
                     type="button"
                     variant="plain"
                     size="s"
-                    className="cowork-attr-del-btn"
+                    className="fellow-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
                   >
@@ -257,7 +257,7 @@ export function StructuredAttributesEditor({
               value.every((item) => typeof item === "string" || typeof item === "number")
             ) {
               return (
-                <div key={key} className="cowork-attr-field-row">
+                <div key={key} className="fellow-attr-field-row">
                   <Field label={label} description="쉼표(,)로 여러 값을 구분합니다">
                     <TextField
                       variant="filled"
@@ -278,7 +278,7 @@ export function StructuredAttributesEditor({
                     type="button"
                     variant="plain"
                     size="m"
-                    className="cowork-attr-del-btn"
+                    className="fellow-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
                   >
@@ -292,7 +292,7 @@ export function StructuredAttributesEditor({
               const text = value === null ? "" : String(value);
               const multiline = text.includes("\n") || text.length > 80 || key === "rule" || key === "meaning" || key === "description";
               return (
-                <div key={key} className="cowork-attr-field-row">
+                <div key={key} className="fellow-attr-field-row">
                   <Field label={label}>
                     {multiline ? (
                       <Textarea
@@ -322,7 +322,7 @@ export function StructuredAttributesEditor({
                     type="button"
                     variant="plain"
                     size="m"
-                    className="cowork-attr-del-btn"
+                    className="fellow-attr-del-btn"
                     aria-label={`${label} 항목 삭제`}
                     onClick={() => removeKey(key)}
                   >
@@ -333,13 +333,13 @@ export function StructuredAttributesEditor({
             }
 
             return (
-              <div key={key} className="cowork-attr-field-row">
+              <div key={key} className="fellow-attr-field-row">
                 <Field label={label}>
                   <Textarea
                     variant="filled"
                     rows={3}
                     size="s"
-                    className="cowork-mono"
+                    className="fellow-mono"
                     value={JSON.stringify(value, null, 2)}
                     onChange={(e) => {
                       try {
@@ -354,7 +354,7 @@ export function StructuredAttributesEditor({
                   type="button"
                   variant="plain"
                   size="m"
-                  className="cowork-attr-del-btn"
+                  className="fellow-attr-del-btn"
                   aria-label={`${label} 항목 삭제`}
                   onClick={() => removeKey(key)}
                 >
@@ -365,7 +365,7 @@ export function StructuredAttributesEditor({
           })}
 
           {addingField ? (
-            <div className="cowork-attr-add-panel">
+            <div className="fellow-attr-add-panel">
               <div style={{ flex: "1 1 130px" }}>
                 <TextField
                   variant="filled"
@@ -437,7 +437,7 @@ export function StructuredAttributesEditor({
           aria-label="속성 JSON"
           value={jsonText}
           onChange={(e) => onJsonChange(e.target.value)}
-          className="cowork-mono"
+          className="fellow-mono"
         />
       )}
     </div>

@@ -40,7 +40,7 @@ export class ProjectController {
   }
 
   @Get(":slug/snippets")
-  @ApiOperation({ summary: "로컬 .mcp.json 및 비비밀 .cowork-project.json 폴더 표식 스니펫 생성" })
+  @ApiOperation({ summary: "로컬 .mcp.json 및 비비밀 .fellow-project.json 폴더 표식 스니펫 생성" })
   getSnippets(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,

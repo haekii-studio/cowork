@@ -378,7 +378,7 @@ function createHarness(initialAssets: FetchedGitRepoAssets) {
               description: "디자인 워크스페이스",
               updatedAt: FIXED_NOW.toISOString(),
             },
-            detectedManifests: [{ kind: "plugin", path: ".cowork-plugin/plugin.json" }],
+            detectedManifests: [{ kind: "plugin", path: ".fellow-plugin/plugin.json" }],
           },
         ],
       };
@@ -432,7 +432,7 @@ function createHarness(initialAssets: FetchedGitRepoAssets) {
 
 describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 폐지", () => {
   it("후보 스캔 → 수동 활성화 → 기존 수동 슬러그(design-workspace) 무중단 인계 및 보안 경로 변경 재승인 대기", async () => {
-    process.env.COWORK_ENCRYPTION_KEY = "test-key-for-adr-0021-encryption-32";
+    process.env.FELLOW_SECRET_KEY = "test-key-for-adr-0021-encryption-32";
 
     const h = createHarness({
       commitSha: "sha-001",
@@ -449,7 +449,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "design-workspace",
             title: "디자인 워크스페이스 v2",
@@ -568,7 +568,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "design-workspace",
             title: "디자인 워크스페이스 v3",
@@ -607,7 +607,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
   });
 
   it("동일 슬러그 충돌 행이 2건 이상이면 덮어쓰지 않고 진단 경고를 기록한다", async () => {
-    process.env.COWORK_ENCRYPTION_KEY = "test-key-for-adr-0021-encryption-32";
+    process.env.FELLOW_SECRET_KEY = "test-key-for-adr-0021-encryption-32";
 
     const h = createHarness({
       commitSha: "sha-conflict",
@@ -616,7 +616,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       apps: [],
       ontologyFiles: [],
       pluginJsonFiles: [
-        { path: ".cowork-plugin/plugin.json", content: JSON.stringify({ slug: "haekii-dev", title: "Haekii Dev" }) },
+        { path: ".fellow-plugin/plugin.json", content: JSON.stringify({ slug: "haekii-dev", title: "Haekii Dev" }) },
       ],
     });
 
@@ -715,7 +715,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
   });
 
   it("pending_reapproval 중 라이브 catalog_items · plugin_mcp_servers를 덮어쓰지 않고, pollDueSources는 head.etag를 보존한다", async () => {
-    process.env.COWORK_ENCRYPTION_KEY = "test-key-for-adr-0021-encryption-32";
+    process.env.FELLOW_SECRET_KEY = "test-key-for-adr-0021-encryption-32";
     const h = createHarness({
       commitSha: "sha-live-1",
       skills: [{ slug: "safe-skill", sourcePath: "skills/safe-skill/SKILL.md", rawSkillMd: "# v1", files: [] }],
@@ -724,7 +724,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "mcp-app",
             title: "기존 MCP 앱",
@@ -769,7 +769,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "mcp-app",
             title: "미승인 새 제목",
@@ -868,7 +868,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
     expect((forbidErr as BusinessException).errorCode.code).toBe(CommonErrorCode.FORBIDDEN.code);
   });
 
-  it("공개 소스(repo · index)는 .cowork-plugin/*만 인식하고, 없는 저장소는 NO_COWORK_PLUGIN_MANIFEST를 반환한다", async () => {
+  it("공개 소스(repo · index)는 .fellow-plugin/*만 인식하고, 없는 저장소는 NO_FELLOW_PLUGIN_MANIFEST를 반환한다", async () => {
     const h = createHarness({
       commitSha: "pub-sha-1",
       skills: [{ slug: "public-helper", sourcePath: "skills/public-helper/SKILL.md", rawSkillMd: "# Hi", files: [] }],
@@ -877,7 +877,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "public-helper",
             title: "Public Helper",
@@ -886,7 +886,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
         },
       ],
       marketplaceJson: {
-        path: ".cowork-plugin/marketplace.json",
+        path: ".fellow-plugin/marketplace.json",
         content: JSON.stringify({
           plugins: [
             {
@@ -911,7 +911,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
     expect(idxSrc.source.subscribedEntries).toHaveLength(1);
     expect(idxSrc.source.subscribedEntries[0]?.slug).toBe("sample-public");
 
-    // 단일 repo 소스는 .cowork-plugin/marketplace.json이 없을 때 .cowork-plugin/plugin.json을 읽는다
+    // 단일 repo 소스는 .fellow-plugin/marketplace.json이 없을 때 .fellow-plugin/plugin.json을 읽는다
     h.setAssets({
       commitSha: "pub-sha-2",
       skills: [{ slug: "public-helper", sourcePath: "skills/public-helper/SKILL.md", rawSkillMd: "# Hi", files: [] }],
@@ -920,7 +920,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "public-helper",
             title: "Public Helper",
@@ -938,7 +938,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
     });
     expect(repoSrc.syncResult?.importedCount).toBe(1);
 
-    // .cowork-plugin/* 없는 공개 저장소는 0건 + NO_COWORK_PLUGIN_MANIFEST 진단
+    // .fellow-plugin/* 없는 공개 저장소는 0건 + NO_FELLOW_PLUGIN_MANIFEST 진단
     h.setAssets({
       commitSha: "pub-sha-3",
       skills: [{ slug: "bare", sourcePath: "skills/bare/SKILL.md", rawSkillMd: "# Bare", files: [] }],
@@ -947,7 +947,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       ontologyFiles: [],
     });
     const emptySrc = await h.service.createPublicSource(ADMIN_PRINCIPAL, {
-      repoUrl: "https://github.com/example/no-cowork-manifest",
+      repoUrl: "https://github.com/example/no-fellow-manifest",
       sourceKind: "repo",
       gitRef: "main",
       pollIntervalSeconds: 300,
@@ -955,7 +955,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
     });
     expect(emptySrc.syncResult?.importedCount).toBe(0);
     expect(
-      emptySrc.syncResult?.diagnostics.some((d) => d.code === "NO_COWORK_PLUGIN_MANIFEST"),
+      emptySrc.syncResult?.diagnostics.some((d) => d.code === "NO_FELLOW_PLUGIN_MANIFEST"),
     ).toBe(true);
   });
 });

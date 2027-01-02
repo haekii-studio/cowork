@@ -10,14 +10,14 @@ import {
   installAppUpdate,
   useDesktopUpdaterState,
 } from "@/features/updater";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { useFellowTheme } from "@/shared/model/theme-store";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView, PublicBrandingView } from "@/shared/api/types";
 import { useSafeBack } from "@/shared/platform/pwa-navigation";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import {
-  CoworkBrandMark,
+  FellowBrandMark,
   LeftSidebarIcon,
   RightPanelIcon,
 } from "@/shared/ui/shell-icons";
@@ -65,7 +65,7 @@ export function UnifiedTopBar({
 }: UnifiedTopBarProps) {
   const desktop = isDesktopRuntime();
   const handleBack = useSafeBack("/");
-  const { layout, setLayout } = useCoworkTheme();
+  const { layout, setLayout } = useFellowTheme();
   const { catalog, backgroundState } = useHostCatalogState();
   const updaterSnapshot = useDesktopUpdaterState();
   const pendingUpdates = getPendingUpdateSummary(updaterSnapshot);
@@ -107,7 +107,7 @@ export function UnifiedTopBar({
     if (topbarMeta?.crumbs && topbarMeta.crumbs.length > 0) {
       return topbarMeta.crumbs;
     }
-    const baseLabel = branding.name || "Cowork";
+    const baseLabel = branding.name || "Fellow";
     if (activeAppSlug) {
       const app = apps.find((item) => item.slug === activeAppSlug);
       return [
@@ -185,20 +185,20 @@ export function UnifiedTopBar({
 
   return (
     <header
-      className="cowork-topbar"
+      className="fellow-topbar"
       data-desktop-drag={desktop ? "true" : undefined}
       data-sidebar-open={sidebarOpen ? "true" : "false"}
       aria-label="상단 통합 내비게이션 바"
     >
       {/* 좌측: 로고 드롭다운 + 사이드바 토글 + 히스토리 + 빠른 검색 */}
       <div
-        className="cowork-topbar-left"
+        className="fellow-topbar-left"
         style={sidebarOpen ? { width: `${sidebarWidth}px` } : undefined}
       >
         <div ref={wsMenuRef} className="relative min-w-0">
           <button
             type="button"
-            className="cowork-topbar-brand-btn"
+            className="fellow-topbar-brand-btn"
             aria-expanded={wsMenuOpen}
             aria-haspopup="menu"
             onClick={() => setWsMenuOpen((prev) => !prev)}
@@ -210,10 +210,10 @@ export function UnifiedTopBar({
                 className="w-4 h-4 rounded-[4px] object-contain shrink-0"
               />
             ) : (
-              <CoworkBrandMark size={16} className="text-normal" />
+              <FellowBrandMark size={16} className="text-normal" />
             )}
             <span className="text-[13px] font-medium leading-[18px] text-normal truncate">
-              {isBuilderRoute ? "Cowork 빌더" : branding.name || "Cowork"}
+              {isBuilderRoute ? "Fellow 빌더" : branding.name || "Fellow"}
             </span>
             {bgUnreadTotal > 0 ? (
               <span
@@ -228,14 +228,14 @@ export function UnifiedTopBar({
 
           {wsMenuOpen ? (
             <div
-              className="cowork-menu-popover absolute left-0 top-9 z-50 min-w-[232px] w-[min(280px,80vw)]"
+              className="fellow-menu-popover absolute left-0 top-9 z-50 min-w-[232px] w-[min(280px,80vw)]"
               role="menu"
               aria-label="워크스페이스 메뉴"
             >
               <HostSwitcherMenuSection onClose={() => setWsMenuOpen(false)} />
               <Link
                 to="/account"
-                className="cowork-menu-item"
+                className="fellow-menu-item"
                 role="menuitem"
                 onClick={() => setWsMenuOpen(false)}
               >
@@ -245,7 +245,7 @@ export function UnifiedTopBar({
               {isAdmin ? (
                 <Link
                   to="/admin/branding"
-                  className="cowork-menu-item"
+                  className="fellow-menu-item"
                   role="menuitem"
                   onClick={() => setWsMenuOpen(false)}
                 >
@@ -255,7 +255,7 @@ export function UnifiedTopBar({
               ) : null}
               <Link
                 to="/plugins"
-                className="cowork-menu-item"
+                className="fellow-menu-item"
                 role="menuitem"
                 onClick={() => setWsMenuOpen(false)}
               >
@@ -265,7 +265,7 @@ export function UnifiedTopBar({
               {isBuilderRoute ? (
                 <Link
                   to="/"
-                  className="cowork-menu-item"
+                  className="fellow-menu-item"
                   role="menuitem"
                   onClick={() => setWsMenuOpen(false)}
                 >
@@ -275,7 +275,7 @@ export function UnifiedTopBar({
               ) : (
                 <Link
                   to="/builder"
-                  className="cowork-menu-item"
+                  className="fellow-menu-item"
                   role="menuitem"
                   onClick={() => setWsMenuOpen(false)}
                 >
@@ -286,7 +286,7 @@ export function UnifiedTopBar({
               {pendingUpdates.total > 0 ? (
                 <Link
                   to="/account/updates"
-                  className="cowork-menu-item justify-between"
+                  className="fellow-menu-item justify-between"
                   role="menuitem"
                   onClick={() => setWsMenuOpen(false)}
                 >
@@ -302,7 +302,7 @@ export function UnifiedTopBar({
               <div className="h-px bg-[var(--hkui-sys-color-surface-border)] my-1 mx-1.5" />
               <button
                 type="button"
-                className="cowork-menu-item"
+                className="fellow-menu-item"
                 data-danger=""
                 role="menuitem"
                 onClick={() => {
@@ -320,7 +320,7 @@ export function UnifiedTopBar({
         <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
-            className="cowork-topbar-icon-btn"
+            className="fellow-topbar-icon-btn"
             data-active={sidebarOpen ? "true" : undefined}
             aria-label={sidebarOpen ? "좌측 사이드바 접기" : "좌측 사이드바 열기"}
             aria-pressed={sidebarOpen}
@@ -331,7 +331,7 @@ export function UnifiedTopBar({
           </button>
           <button
             type="button"
-            className="cowork-topbar-icon-btn"
+            className="fellow-topbar-icon-btn"
             aria-label="뒤로"
             title="뒤로"
             onClick={handleBack}
@@ -340,7 +340,7 @@ export function UnifiedTopBar({
           </button>
           <button
             type="button"
-            className="cowork-topbar-icon-btn"
+            className="fellow-topbar-icon-btn"
             aria-label="앞으로"
             title="앞으로"
             onClick={() => window.history.forward()}
@@ -349,7 +349,7 @@ export function UnifiedTopBar({
           </button>
           <button
             type="button"
-            className="cowork-topbar-icon-btn"
+            className="fellow-topbar-icon-btn"
             aria-label="빠른 검색"
             title="빠른 검색 (Ctrl+K)"
             onClick={onOpenSearch}
@@ -360,7 +360,7 @@ export function UnifiedTopBar({
       </div>
 
       {/* 중앙: 브레드크럼 */}
-      <div className="cowork-topbar-center">
+      <div className="fellow-topbar-center">
         <nav aria-label="현재 위치" className="flex items-center gap-1.5 min-w-0 max-w-full">
           {crumbs.map((crumb, idx) => {
             const isLast = idx === crumbs.length - 1;
@@ -394,18 +394,18 @@ export function UnifiedTopBar({
       </div>
 
       {/* 우측: (데스크톱 업데이트 배지) + solid ⋮ + ◨ 우측 패널 토글 */}
-      <div className="cowork-topbar-right">
+      <div className="fellow-topbar-right">
         {desktop && pendingUpdates.appDownloaded ? (
           <button
             type="button"
-            className="cowork-desktop-titlebar-badge mr-1"
+            className="fellow-desktop-titlebar-badge mr-1"
             onClick={() => void installAppUpdate()}
           >
             <Icon name="download" size={12} />
             <span>재시작하여 설치</span>
           </button>
         ) : desktop && pendingUpdates.total > 0 ? (
-          <Link to="/account/updates" className="cowork-desktop-titlebar-badge mr-1">
+          <Link to="/account/updates" className="fellow-desktop-titlebar-badge mr-1">
             <Icon name="download" size={12} />
             <span>업데이트 {pendingUpdates.total}</span>
           </Link>
@@ -414,7 +414,7 @@ export function UnifiedTopBar({
         <div ref={moreMenuRef} className="relative">
           <button
             type="button"
-            className="cowork-topbar-icon-btn"
+            className="fellow-topbar-icon-btn"
             aria-label={topbarMeta?.moreLabel ?? "더보기"}
             aria-haspopup={topbarMeta?.onOpenMore ? undefined : "menu"}
             aria-expanded={topbarMeta?.onOpenMore ? undefined : moreMenuOpen}
@@ -426,13 +426,13 @@ export function UnifiedTopBar({
 
           {moreMenuOpen && !topbarMeta?.onOpenMore ? (
             <div
-              className="cowork-menu-popover absolute right-0 top-9 z-50 min-w-[196px]"
+              className="fellow-menu-popover absolute right-0 top-9 z-50 min-w-[196px]"
               role="menu"
               aria-label="빠른 설정 메뉴"
             >
               <button
                 type="button"
-                className="cowork-menu-item justify-between"
+                className="fellow-menu-item justify-between"
                 role="menuitem"
                 onClick={() => {
                   setLayout(layout === "inset" ? "flat" : "inset");
@@ -446,7 +446,7 @@ export function UnifiedTopBar({
               </button>
               <Link
                 to="/account/display"
-                className="cowork-menu-item"
+                className="fellow-menu-item"
                 role="menuitem"
                 onClick={() => setMoreMenuOpen(false)}
               >
@@ -455,7 +455,7 @@ export function UnifiedTopBar({
               </Link>
               <Link
                 to="/account"
-                className="cowork-menu-item"
+                className="fellow-menu-item"
                 role="menuitem"
                 onClick={() => setMoreMenuOpen(false)}
               >
@@ -465,7 +465,7 @@ export function UnifiedTopBar({
               {isAdmin ? (
                 <Link
                   to="/admin/branding"
-                  className="cowork-menu-item"
+                  className="fellow-menu-item"
                   role="menuitem"
                   onClick={() => setMoreMenuOpen(false)}
                 >
@@ -479,7 +479,7 @@ export function UnifiedTopBar({
 
         <button
           type="button"
-          className="cowork-topbar-icon-btn"
+          className="fellow-topbar-icon-btn"
           data-active={rightPanelActive ? "true" : undefined}
           aria-label={rightPanelLabel}
           aria-pressed={rightPanelActive}

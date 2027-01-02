@@ -1,4 +1,4 @@
-export const SHARE_TARGET_CACHE = "cowork-share-target-v1";
+export const SHARE_TARGET_CACHE = "fellow-share-target-v1";
 const STALE_SHARE_TTL_MS = 60 * 60 * 1000;
 
 export interface PendingSharePayload {
@@ -69,13 +69,13 @@ export async function loadPendingSharePayload(
 
   try {
     const cache = await window.caches.open(SHARE_TARGET_CACHE);
-    const metaRes = await cache.match(`/__cowork_share_meta/${trimmedId}`);
+    const metaRes = await cache.match(`/__fellow_share_meta/${trimmedId}`);
     if (!metaRes) return null;
 
     const meta = (await metaRes.json()) as StoredShareMeta;
     const files: File[] = [];
     for (const fileMeta of meta.files ?? []) {
-      const fileRes = await cache.match(`/__cowork_share_file/${trimmedId}/${fileMeta.index}`);
+      const fileRes = await cache.match(`/__fellow_share_file/${trimmedId}/${fileMeta.index}`);
       if (!fileRes) continue;
       const blob = await fileRes.blob();
       files.push(
@@ -101,8 +101,8 @@ export async function clearPendingSharePayload(shareId?: string | null): Promise
   try {
     const cache = await window.caches.open(SHARE_TARGET_CACHE);
     const keys = await cache.keys();
-    const targetPrefixMeta = shareId ? `/__cowork_share_meta/${shareId.trim()}` : null;
-    const targetPrefixFile = shareId ? `/__cowork_share_file/${shareId.trim()}/` : null;
+    const targetPrefixMeta = shareId ? `/__fellow_share_meta/${shareId.trim()}` : null;
+    const targetPrefixFile = shareId ? `/__fellow_share_file/${shareId.trim()}/` : null;
     const now = Date.now();
 
     for (const req of keys) {
@@ -115,15 +115,15 @@ export async function clearPendingSharePayload(shareId?: string | null): Promise
         continue;
       }
 
-      if (pathname.startsWith("/__cowork_share_meta/")) {
+      if (pathname.startsWith("/__fellow_share_meta/")) {
         try {
           const res = await cache.match(req);
           const meta = (await res?.json()) as StoredShareMeta | undefined;
           if (meta?.createdAt && now - meta.createdAt > STALE_SHARE_TTL_MS) {
-            const staleId = pathname.slice("/__cowork_share_meta/".length);
+            const staleId = pathname.slice("/__fellow_share_meta/".length);
             await cache.delete(req);
             for (const fReq of keys) {
-              if (new URL(fReq.url).pathname.startsWith(`/__cowork_share_file/${staleId}/`)) {
+              if (new URL(fReq.url).pathname.startsWith(`/__fellow_share_file/${staleId}/`)) {
                 await cache.delete(fReq);
               }
             }

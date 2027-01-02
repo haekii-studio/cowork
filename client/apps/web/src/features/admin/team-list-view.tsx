@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@haekii-studio/ui-react";
 import { UserAvatar } from "@/shared/ui/user-avatar";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import {
   resolveTeamColorStyle,
@@ -62,7 +62,7 @@ export function TeamListView({
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
 
   const emptySearchState = (
-    <CoworkEmptyState
+    <FellowEmptyState
       kind="search"
       layout="compact"
       title={
@@ -88,7 +88,7 @@ export function TeamListView({
       {/* 데스크톱 오픈 캔버스 테이블 */}
       <div className="hidden md:block px-10 pb-12">
         <div className="-mx-3.5">
-          <table className="cowork-table" aria-label="팀 목록">
+          <table className="fellow-table" aria-label="팀 목록">
             <thead>
               <tr>
                 <th scope="col" className="w-[50%]">
@@ -327,12 +327,12 @@ export function TeamListView({
                       </button>
 
                       {openMenuId === team.id ? (
-                        <div className="cowork-menu-popover absolute right-3.5 top-[48px] z-30">
+                        <div className="fellow-menu-popover absolute right-3.5 top-[48px] z-30">
                           <Link
                             to="/admin/teams/$teamId"
                             params={{ teamId: team.publicId ?? team.id }}
                             onClick={() => onToggleMenu(null)}
-                            className="cowork-menu-item no-underline"
+                            className="fellow-menu-item no-underline"
                           >
                             <Icon name="edit" size={14} />
                             <span>상세 보기</span>
@@ -343,7 +343,7 @@ export function TeamListView({
                               onToggleMenu(null);
                               onCreateChild(team.id);
                             }}
-                            className="cowork-menu-item"
+                            className="fellow-menu-item"
                           >
                             <Icon name="plus" size={14} />
                             <span>하위 팀 추가</span>
@@ -355,7 +355,7 @@ export function TeamListView({
                               onToggleMenu(null);
                               onRequestDelete(row);
                             }}
-                            className="cowork-menu-item"
+                            className="fellow-menu-item"
                           >
                             <Icon name="trash" size={14} />
                             <span>삭제</span>

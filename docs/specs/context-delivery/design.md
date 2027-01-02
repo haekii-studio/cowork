@@ -1,4 +1,4 @@
-# 구현 설계: Cowork 관리형 컨텍스트·스킬 배포 (`context-delivery`)
+# 구현 설계: Fellow 관리형 컨텍스트·스킬 배포 (`context-delivery`)
 
 ## 1. 데이터베이스 (`0005_context_delivery.sql`)
 

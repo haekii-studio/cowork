@@ -31,7 +31,7 @@ import {
   type PluginDetailTab,
 } from "@/features/plugins";
 import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -46,7 +46,7 @@ import { hasPermission } from "@/shared/lib/permissions";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -107,12 +107,12 @@ export const Route = createFileRoute("/_app/plugins/$slug")({
   loader: ({ context, params, deps }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.pluginDetail(params.slug, deps.itemType),
-        queryFn: () => coworkApi.plugins.get(params.slug, deps.itemType),
+        queryKey: fellowQueryKeys.pluginDetail(params.slug, deps.itemType),
+        queryFn: () => fellowApi.plugins.get(params.slug, deps.itemType),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.pluginAgents(params.slug, deps.itemType),
-        queryFn: () => coworkApi.plugins.listAgents(params.slug, deps.itemType),
+        queryKey: fellowQueryKeys.pluginAgents(params.slug, deps.itemType),
+        queryFn: () => fellowApi.plugins.listAgents(params.slug, deps.itemType),
       }),
     ]),
   component: PluginDetailRoute,
@@ -169,13 +169,13 @@ function PluginDetailContent({
   const [expandedMcpServerKey, setExpandedMcpServerKey] = useState<string | null>(null);
 
   const detailQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginDetail(slug, itemType),
-    queryFn: () => coworkApi.plugins.get(slug, itemType),
+    queryKey: fellowQueryKeys.pluginDetail(slug, itemType),
+    queryFn: () => fellowApi.plugins.get(slug, itemType),
   });
 
   const agentsQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginAgents(slug, itemType),
-    queryFn: () => coworkApi.plugins.listAgents(slug, itemType),
+    queryKey: fellowQueryKeys.pluginAgents(slug, itemType),
+    queryFn: () => fellowApi.plugins.listAgents(slug, itemType),
     enabled: detailQuery.isSuccess,
   });
 
@@ -205,8 +205,8 @@ function PluginDetailContent({
   );
 
   const rolesQuery = useQuery({
-    queryKey: coworkQueryKeys.roles,
-    queryFn: () => coworkApi.roles.list(),
+    queryKey: fellowQueryKeys.roles,
+    queryFn: () => fellowApi.roles.list(),
     enabled: Boolean(
       plugin && canReadRoles && plugin.allowedRoleIds.length > 0 && activeTab === "permissions",
     ),
@@ -237,24 +237,24 @@ function PluginDetailContent({
 
   const invalidateAll = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.appDetail(slug) }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.appFavorites }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.adminNavApps }),
     ]);
 
   const handleInstalled = (res: InstallPluginDialogResult) => {
-    queryClient.setQueryData(coworkQueryKeys.pluginDetail(slug, itemType), res.plugin);
+    queryClient.setQueryData(fellowQueryKeys.pluginDetail(slug, itemType), res.plugin);
     void invalidateAll();
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginAgents(slug, itemType) });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginAgents(slug, itemType) });
     if (res.oauthCredentials) {
       setIssuedOAuth(res.oauthCredentials);
     }
   };
 
   const uninstallMutation = useMutation({
-    mutationFn: () => coworkApi.plugins.uninstall(slug, resolvedItemType),
+    mutationFn: () => fellowApi.plugins.uninstall(slug, resolvedItemType),
     onSuccess: () => {
       void invalidateAll();
       hidePopoverById(headerMenuId);
@@ -269,7 +269,7 @@ function PluginDetailContent({
   });
 
   const approveMutation = useMutation({
-    mutationFn: () => coworkApi.apps.approve(slug, { installForOrg: true }),
+    mutationFn: () => fellowApi.apps.approve(slug, { installForOrg: true }),
     onSuccess: (res) => {
       void invalidateAll();
       if (res.oauthCredentials) {
@@ -286,7 +286,7 @@ function PluginDetailContent({
   });
 
   const rejectUpdateMutation = useMutation({
-    mutationFn: () => coworkApi.apps.rejectUpdate(slug),
+    mutationFn: () => fellowApi.apps.rejectUpdate(slug),
     onSuccess: () => {
       void invalidateAll();
       toast.show({ title: "변경 요청을 거절하고 기존 설정을 유지했어요.", color: "neutral" });
@@ -302,9 +302,9 @@ function PluginDetailContent({
   const favoriteMutation = useMutation({
     mutationFn: async (currentlyFavorited: boolean) => {
       if (currentlyFavorited) {
-        await coworkApi.apps.removeFavorite(slug);
+        await fellowApi.apps.removeFavorite(slug);
       } else {
-        await coworkApi.apps.addFavorite(slug);
+        await fellowApi.apps.addFavorite(slug);
       }
       return !currentlyFavorited;
     },
@@ -327,8 +327,8 @@ function PluginDetailContent({
   const deleteMutation = useMutation({
     mutationFn: () =>
       resolvedItemType === "app"
-        ? coworkApi.apps.remove(slug)
-        : coworkApi.catalog.remove(resolvedItemType!, slug),
+        ? fellowApi.apps.remove(slug)
+        : fellowApi.catalog.remove(resolvedItemType!, slug),
     onSuccess: async () => {
       void invalidateAll();
       setDeleteDialogOpen(false);
@@ -345,7 +345,7 @@ function PluginDetailContent({
 
   const openDmMutation = useMutation({
     mutationFn: (targetUserId: string) =>
-      coworkApi.messaging.createOrOpenRoom({ kind: "dm", targetUserId }),
+      fellowApi.messaging.createOrOpenRoom({ kind: "dm", targetUserId }),
     onSuccess: async (room) => {
       await navigate({ to: "/messages/$roomId", params: { roomId: room.id } });
     },
@@ -357,7 +357,7 @@ function PluginDetailContent({
     },
   });
 
-  const agentsQueryKey = coworkQueryKeys.pluginAgents(slug, itemType);
+  const agentsQueryKey = fellowQueryKeys.pluginAgents(slug, itemType);
 
   const bindingMutation = useMutation({
     mutationFn: (vars: {
@@ -365,7 +365,7 @@ function PluginDetailContent({
       enabled?: boolean;
       permissionMode?: PluginPermissionMode;
     }) =>
-      coworkApi.plugins.updateAgentBinding(slug, vars.agentId, {
+      fellowApi.plugins.updateAgentBinding(slug, vars.agentId, {
         itemType: resolvedItemType,
         enabled: vars.enabled,
         permissionMode: vars.permissionMode,
@@ -400,7 +400,7 @@ function PluginDetailContent({
             }
           : prev,
       );
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginDetail(slug, itemType) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginDetail(slug, itemType) });
       toast.show({ title: `${updated.name} 연결 설정을 저장했어요.`, color: "success" });
     },
     onError: (err, _vars, ctx) => {
@@ -416,11 +416,11 @@ function PluginDetailContent({
 
   const refreshMcpMutation = useMutation({
     mutationFn: () =>
-      coworkApi.plugins.refreshMcpTools(slug, { itemType: resolvedItemType }),
+      fellowApi.plugins.refreshMcpTools(slug, { itemType: resolvedItemType }),
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginDetail(slug, itemType) }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginDetail(slug, itemType) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
       ]);
       toast.show({
         title: `MCP 도구 ${res.totalToolCount}개를 새로고침했어요.`,
@@ -464,7 +464,7 @@ function PluginDetailContent({
   const copyInstallPrompt = () => {
     if (!plugin) return;
     void copyText(
-      `Cowork 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`,
+      `Fellow 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`,
       "설치 안내 문구를 복사했어요.",
     );
   };
@@ -549,7 +549,7 @@ function PluginDetailContent({
             <Spinner label="플러그인 정보 불러오는 중" />
           </div>
         ) : detailQuery.isError || !plugin ? (
-          <CoworkEmptyState
+          <FellowEmptyState
             kind="not-found"
             title="플러그인을 찾을 수 없어요"
             description="요청한 플러그인이 존재하지 않거나 삭제되었어요."
@@ -840,7 +840,7 @@ function PluginDetailContent({
                 </Callout>
                 <CodeSnippet
                   title="발급된 OAuth 자격증명"
-                  code={`COWORK_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOWORK_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+                  code={`FELLOW_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nFELLOW_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
                 />
               </div>
             ) : null}
@@ -1222,8 +1222,8 @@ function PluginDetailContent({
                 {/* 로컬 에이전트 설치 안내 복사 */}
                 <CodeSnippet
                   title="로컬 코딩 에이전트에서 설치"
-                  description="Cowork MCP가 연결된 에이전트에 아래 문장을 붙여 넣어 주세요."
-                  code={`Cowork 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                  description="Fellow MCP가 연결된 에이전트에 아래 문장을 붙여 넣어 주세요."
+                  code={`Fellow 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                 />
               </div>
             ) : null}
@@ -1555,8 +1555,8 @@ function PluginDetailContent({
 
                 <CodeSnippet
                   title="로컬 코딩 에이전트에서 연결"
-                  description="Cowork MCP가 연결된 에이전트에 아래 문장을 붙여 넣어 주세요."
-                  code={`Cowork 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
+                  description="Fellow MCP가 연결된 에이전트에 아래 문장을 붙여 넣어 주세요."
+                  code={`Fellow 플러그인에서 '${plugin.canonicalKey}' 항목을 이 프로젝트에 설치해 줘`}
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -1607,13 +1607,13 @@ function PluginDetailContent({
                     <Spinner label="에이전트 연결 목록 불러오는 중" />
                   </div>
                 ) : agentsQuery.isError ? (
-                  <CoworkEmptyState
+                  <FellowEmptyState
                     kind="error"
                     title="에이전트 연결 목록을 불러오지 못했어요"
                     description="잠시 후 다시 시도해 주세요."
                   />
                 ) : !agentsQuery.data || agentsQuery.data.agents.length === 0 ? (
-                  <CoworkEmptyState
+                  <FellowEmptyState
                     kind="empty"
                     title="워크스페이스 에이전트가 아직 없어요"
                     description="관리자 설정에서 에이전트를 만든 뒤 이곳에서 플러그인을 연결할 수 있어요."

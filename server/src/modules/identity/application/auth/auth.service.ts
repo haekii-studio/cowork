@@ -1491,8 +1491,8 @@ export class AuthService {
     const expiresInMinutes = Math.max(1, Math.round(ttlSeconds / 60));
     const delivery = await this.mailSender.send({
       to: normalized,
-      subject: "[Cowork] 로그인 2단계 인증 코드",
-      text: `Cowork 로그인 2단계 인증 코드는 ${rawCode} 입니다.\n${expiresInMinutes}분 안에 입력해 주세요.`,
+      subject: "[Fellow] 로그인 2단계 인증 코드",
+      text: `Fellow 로그인 2단계 인증 코드는 ${rawCode} 입니다.\n${expiresInMinutes}분 안에 입력해 주세요.`,
       template: {
         kind: "login_otp",
         code: rawCode,

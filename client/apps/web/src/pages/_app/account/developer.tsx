@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Button, Callout, Checkbox, Field, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { DeviceType, PatScope, PatView, UserSessionView } from "@/shared/api/types";
@@ -31,16 +31,16 @@ export const Route = createFileRoute("/_app/account/developer")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.tokens,
-        queryFn: () => coworkApi.tokens.list(),
+        queryKey: fellowQueryKeys.tokens,
+        queryFn: () => fellowApi.tokens.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.oauthGrants,
-        queryFn: () => coworkApi.oauth.listGrants(),
+        queryKey: fellowQueryKeys.oauthGrants,
+        queryFn: () => fellowApi.oauth.listGrants(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.mySessions,
-        queryFn: () => coworkApi.auth.listMySessions(),
+        queryKey: fellowQueryKeys.mySessions,
+        queryFn: () => fellowApi.auth.listMySessions(),
       }),
     ]),
   component: AccountSecurityDeveloperPage,
@@ -91,30 +91,30 @@ function AccountSecurityDeveloperPage() {
   const [pendingRevokePat, setPendingRevokePat] = useState<PatView | null>(null);
 
   const sessionsQuery = useQuery({
-    queryKey: coworkQueryKeys.mySessions,
-    queryFn: () => coworkApi.auth.listMySessions(),
+    queryKey: fellowQueryKeys.mySessions,
+    queryFn: () => fellowApi.auth.listMySessions(),
   });
   const grantsQuery = useQuery({
-    queryKey: coworkQueryKeys.oauthGrants,
-    queryFn: () => coworkApi.oauth.listGrants(),
+    queryKey: fellowQueryKeys.oauthGrants,
+    queryFn: () => fellowApi.oauth.listGrants(),
   });
   const tokensQuery = useQuery({
-    queryKey: coworkQueryKeys.tokens,
-    queryFn: () => coworkApi.tokens.list(),
+    queryKey: fellowQueryKeys.tokens,
+    queryFn: () => fellowApi.tokens.list(),
   });
 
   const revokeSessionMutation = useMutation({
-    mutationFn: (sessionId: string) => coworkApi.auth.revokeMySession(sessionId),
+    mutationFn: (sessionId: string) => fellowApi.auth.revokeMySession(sessionId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.mySessions });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.mySessions });
       toast.show({ title: "선택한 기기를 로그아웃했어요.", color: "success" });
     },
   });
 
   const revokeOthersMutation = useMutation({
-    mutationFn: () => coworkApi.auth.revokeOtherSessions(),
+    mutationFn: () => fellowApi.auth.revokeOtherSessions(),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.mySessions });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.mySessions });
       toast.show({
         title:
           res.revokedCount > 0
@@ -126,16 +126,16 @@ function AccountSecurityDeveloperPage() {
   });
 
   const revokeGrantMutation = useMutation({
-    mutationFn: (clientId: string) => coworkApi.oauth.revokeGrant(clientId),
+    mutationFn: (clientId: string) => fellowApi.oauth.revokeGrant(clientId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.oauthGrants });
       toast.show({ title: "외부 제품 연결을 해제했어요.", color: "success" });
     },
   });
 
   const changePasswordMutation = useMutation({
     mutationFn: (payload: { currentPassword: string; newPassword: string }) =>
-      coworkApi.auth.changePassword(payload),
+      fellowApi.auth.changePassword(payload),
     onSuccess: () => {
       setCurrentPassword("");
       setNewPassword("");
@@ -152,9 +152,9 @@ function AccountSecurityDeveloperPage() {
   });
 
   const createTokenMutation = useMutation({
-    mutationFn: coworkApi.tokens.create,
+    mutationFn: fellowApi.tokens.create,
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.tokens });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.tokens });
       setIssuedRawToken(res.rawToken);
       setTokenName("");
       setTokenFormError(null);
@@ -173,9 +173,9 @@ function AccountSecurityDeveloperPage() {
   });
 
   const revokeTokenMutation = useMutation({
-    mutationFn: coworkApi.tokens.revoke,
+    mutationFn: fellowApi.tokens.revoke,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.tokens });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.tokens });
       toast.show({ title: "토큰을 폐기했어요.", color: "neutral" });
     },
   });
@@ -215,9 +215,9 @@ function AccountSecurityDeveloperPage() {
   };
 
   const handleLogout = async () => {
-    await coworkApi.auth.logout();
-    queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
-    queryClient.removeQueries({ queryKey: coworkQueryKeys.mySessions });
+    await fellowApi.auth.logout();
+    queryClient.removeQueries({ queryKey: fellowQueryKeys.me });
+    queryClient.removeQueries({ queryKey: fellowQueryKeys.mySessions });
     toast.show({ title: "로그아웃했어요.", color: "neutral" });
     await navigate({ to: "/login" });
   };
@@ -235,16 +235,16 @@ function AccountSecurityDeveloperPage() {
   const availableScopes = isAdmin ? [...MEMBER_SCOPES, ...ADMIN_EXTRA_SCOPES] : MEMBER_SCOPES;
 
   const mcpBaseUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://cowork.example/mcp";
+    typeof window !== "undefined" ? `${window.location.origin}/mcp` : "https://fellow.example/mcp";
 
   const globalMcpJson = JSON.stringify(
     {
       mcpServers: {
-        cowork: {
+        fellow: {
           type: "http",
           url: mcpBaseUrl,
           headers: {
-            Authorization: "Bearer ${COWORK_PAT}",
+            Authorization: "Bearer ${FELLOW_PAT}",
           },
         },
       },
@@ -352,17 +352,17 @@ function AccountSecurityDeveloperPage() {
         </div>
       </section>
 
-      {/* 2. 연결된 외부 제품 (Cowork SSO) */}
+      {/* 2. 연결된 외부 제품 (Fellow SSO) */}
       <section
         aria-label="연결된 외부 제품"
         className="border-t border-surface pt-6 flex flex-col gap-3"
       >
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[12px] leading-4 font-semibold tracking-[0.02em] text-quiet">
-            연결된 외부 제품 (Cowork SSO)
+            연결된 외부 제품 (Fellow SSO)
           </h2>
           <p className="text-[12.5px] text-quiet">
-            내 Cowork 계정으로 연결을 승인한 제품이에요. 해제하면 토큰이 바로 폐기돼요.
+            내 Fellow 계정으로 연결을 승인한 제품이에요. 해제하면 토큰이 바로 폐기돼요.
           </p>
         </div>
 
@@ -418,7 +418,7 @@ function AccountSecurityDeveloperPage() {
               로컬 에이전트 MCP 토큰 (PAT)
             </h2>
             <p className="text-[12.5px] text-quiet">
-              Claude Code · Codex · Cursor에서 Cowork MCP에 연결할 때 써요.
+              Claude Code · Codex · Cursor에서 Fellow MCP에 연결할 때 써요.
             </p>
           </div>
           <Button
@@ -440,7 +440,7 @@ function AccountSecurityDeveloperPage() {
             <Callout color="warning" variant="filled-outlined">
               <p>
                 토큰 원문은 지금 화면에서만 1회 표시돼요. 복사해서{" "}
-                <code className="font-mono">COWORK_PAT</code> 환경변수에 보관해 주세요.
+                <code className="font-mono">FELLOW_PAT</code> 환경변수에 보관해 주세요.
               </p>
             </Callout>
             <CodeSnippet title="발급된 액세스 토큰 (1회 표시)" code={issuedRawToken} />
@@ -499,7 +499,7 @@ function AccountSecurityDeveloperPage() {
       </section>
 
       <ResponsiveFormDialog
-        id="cowork-change-password-dialog"
+        id="fellow-change-password-dialog"
         open={passwordOpen}
         label="비밀번호 변경"
         size="s"
@@ -572,7 +572,7 @@ function AccountSecurityDeveloperPage() {
       </ResponsiveFormDialog>
 
       <ResponsiveFormDialog
-        id="cowork-create-pat-dialog"
+        id="fellow-create-pat-dialog"
         open={createTokenOpen}
         label="새 액세스 토큰 발급"
         size="m"

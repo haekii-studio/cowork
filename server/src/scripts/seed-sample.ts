@@ -118,7 +118,7 @@ async function main(): Promise<void> {
       created++;
     }
     console.log(
-      `[cowork:seed:sample] 레이어 1 시드 완료 — 생성 ${created}건, 건너뜀 ${skipped}건`,
+      `[fellow:seed:sample] 레이어 1 시드 완료 — 생성 ${created}건, 건너뜀 ${skipped}건`,
     );
 
     try {
@@ -139,9 +139,9 @@ async function main(): Promise<void> {
         }),
         null,
       );
-      console.log("[cowork:seed:sample] 샘플 스킬 생성 완료: skill.sample-repo-check");
+      console.log("[fellow:seed:sample] 샘플 스킬 생성 완료: skill.sample-repo-check");
     } catch {
-      console.log("[cowork:seed:sample] 샘플 스킬이 이미 존재합니다.");
+      console.log("[fellow:seed:sample] 샘플 스킬이 이미 존재합니다.");
     }
 
     try {
@@ -165,9 +165,9 @@ async function main(): Promise<void> {
         }),
         null,
       );
-      console.log("[cowork:seed:sample] 샘플 MCP 생성 완료: mcp.github-sample");
+      console.log("[fellow:seed:sample] 샘플 MCP 생성 완료: mcp.github-sample");
     } catch {
-      console.log("[cowork:seed:sample] 샘플 MCP가 이미 존재합니다.");
+      console.log("[fellow:seed:sample] 샘플 MCP가 이미 존재합니다.");
     }
 
     const existingFeed = await feedQuery.list({
@@ -221,21 +221,21 @@ async function main(): Promise<void> {
 
       await feedFacade.publishSystemPost({
         authorType: "system",
-        authorName: "Cowork 워크스페이스",
-        authorHandle: "@cowork-hq",
+        authorName: "Fellow 워크스페이스",
+        authorHandle: "@fellow-hq",
         authorAvatarStyle: "aura",
         authorBadge: "공지",
         postKind: "announcement",
         visibility: "org",
-        title: "Cowork 피드 홈에 오신 것을 환영합니다",
+        title: "Fellow 피드 홈에 오신 것을 환영합니다",
         body: "스케줄러 에이전트의 정기 보고와 팀 소식, 온톨로지 변경 알림을 이 피드에서 한눈에 확인할 수 있습니다. 상단 글쓰기 버튼으로 팀원에게 소식을 공유하거나 이미지·링크 프리뷰·온톨로지 엔티티 참조를 첨부해 보세요.",
         entityRefs: ["glossary.layer-1"],
         tags: ["welcome", "feed"],
       });
 
-      console.log("[cowork:seed:sample] 샘플 에이전트 보고 및 피드 공지 3건 생성 완료");
+      console.log("[fellow:seed:sample] 샘플 에이전트 보고 및 피드 공지 3건 생성 완료");
     } else {
-      console.log("[cowork:seed:sample] 피드 게시물이 이미 존재해 샘플 피드 시드를 건너뜁니다.");
+      console.log("[fellow:seed:sample] 피드 게시물이 이미 존재해 샘플 피드 시드를 건너뜁니다.");
     }
   } finally {
     await app.close();
@@ -243,6 +243,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error("[cowork:seed:sample] 실패:", err);
+  console.error("[fellow:seed:sample] 실패:", err);
   process.exit(1);
 });

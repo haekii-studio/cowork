@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopCapabilities } from "@cowork/desktop-contract";
+import type { DesktopBridge, DesktopCapabilities } from "@fellow/desktop-contract";
 
 export const WEB_DEFAULT_CAPABILITIES: DesktopCapabilities = {
   multiHost: false,
@@ -10,7 +10,7 @@ export const WEB_DEFAULT_CAPABILITIES: DesktopCapabilities = {
 
 export function getDesktopBridge(): DesktopBridge | null {
   if (typeof window === "undefined") return null;
-  return window.coworkDesktop ?? null;
+  return window.fellowDesktop ?? window.coworkDesktop ?? null;
 }
 
 export function isDesktopRuntime(): boolean {

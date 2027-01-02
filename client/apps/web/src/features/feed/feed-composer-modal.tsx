@@ -13,12 +13,12 @@ import {
 } from "@haekii-studio/ui-react";
 import { FileDropzone } from "@/shared/ui/file-dropzone";
 import { Icon } from "@/shared/ui/icon";
-const CoworkRichDocument = lazy(() =>
-  import("@/shared/ui/rich-editor/cowork-rich-document").then((m) => ({
-    default: m.CoworkRichDocument,
+const FellowRichDocument = lazy(() =>
+  import("@/shared/ui/rich-editor/fellow-rich-document").then((m) => ({
+    default: m.FellowRichDocument,
   })),
 );
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   FeedLinkPreview,
@@ -68,8 +68,8 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
   const [tagsInput, setTagsInput] = useState("");
 
   const ontologyOptionsQuery = useQuery({
-    queryKey: coworkQueryKeys.ontologyList({ size: 25 }),
-    queryFn: () => coworkApi.ontology.list({ size: 25 }),
+    queryKey: fellowQueryKeys.ontologyList({ size: 25 }),
+    queryFn: () => fellowApi.ontology.list({ size: 25 }),
     enabled: open,
   });
 
@@ -110,7 +110,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
       dataBase64: string;
       alt: string;
     }) =>
-      coworkApi.feed
+      fellowApi.feed
         .uploadMedia({ mimeType: payload.mimeType, dataBase64: payload.dataBase64 })
         .then((res) => ({ ...res, alt: payload.alt })),
     onSuccess: (uploaded) => {
@@ -133,7 +133,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
   });
 
   const linkPreviewMutation = useMutation({
-    mutationFn: (url: string) => coworkApi.feed.linkPreview(url),
+    mutationFn: (url: string) => fellowApi.feed.linkPreview(url),
     onSuccess: (preview) => {
       setLinkPreviews((prev) => {
         if (prev.some((item) => item.url === preview.url)) return prev;
@@ -160,7 +160,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
         .map((t) => t.trim().replace(/^#/, "").toLowerCase())
         .filter((t) => t.length > 0 && t.length <= 32);
 
-      return coworkApi.feed.create({
+      return fellowApi.feed.create({
         title: title.trim() || undefined,
         body: body.trim(),
         postKind,
@@ -174,7 +174,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
       });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedRoot });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.feedRoot });
       toast.show({ title: "피드에 게시물을 등록했습니다.", color: "success" });
       resetForm();
       onClose();
@@ -263,15 +263,15 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
 
   return (
     <ModalDialog
-      id="cowork-feed-composer"
+      id="fellow-feed-composer"
       ref={dialogRef}
       size="l"
       label="새 피드 게시물 작성"
       onClose={handleClose}
     >
-      <form noValidate className="cowork-dialog-content" onSubmit={handleSubmit}>
-        <div className="cowork-row-between">
-          <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
+      <form noValidate className="fellow-dialog-content" onSubmit={handleSubmit}>
+        <div className="fellow-row-between">
+          <div className="fellow-row" style={{ gap: "var(--hkui-sys-space-xs)" }}>
             <Select
               variant="filled"
               size="s"
@@ -322,11 +322,11 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
           </Button>
         </div>
 
-        <div className="cowork-stack-xs">
+        <div className="fellow-stack-xs">
           <TextField
             variant="plain"
             size="l"
-            className="cowork-linear-title-field"
+            className="fellow-linear-title-field"
             aria-label="제목 (선택)"
             maxLength={160}
             placeholder="제목 (선택)"
@@ -342,7 +342,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                 </div>
               }
             >
-              <CoworkRichDocument
+              <FellowRichDocument
                 editable
                 value={body}
                 onChangeMarkdown={setBody}
@@ -354,7 +354,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
         </div>
 
         {/* 이미지 첨부 (이중 베젤 드롭존 + 정사각 라운드 썸네일 스트립) */}
-        <div className="cowork-stack-xs">
+        <div className="fellow-stack-xs">
           <input
             ref={fileInputRef}
             type="file"
@@ -379,17 +379,17 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               onFilesSelected={(files) => void handleFilesSelected(files)}
             />
           ) : (
-            <div className="cowork-att-thumb-strip">
+            <div className="fellow-att-thumb-strip">
               {media.map((item, idx) => (
-                <div key={`${item.url}-${idx}`} className="cowork-att-thumb-tile">
+                <div key={`${item.url}-${idx}`} className="fellow-att-thumb-tile">
                   <img
                     src={item.url}
                     alt={item.alt || "첨부 미리보기"}
-                    className="cowork-att-thumb-img"
+                    className="fellow-att-thumb-img"
                   />
                   <button
                     type="button"
-                    className="cowork-att-thumb-remove"
+                    className="fellow-att-thumb-remove"
                     aria-label="이미지 제거"
                     onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
                   >
@@ -400,7 +400,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               {media.length < 4 ? (
                 <button
                   type="button"
-                  className="cowork-att-thumb-add"
+                  className="fellow-att-thumb-add"
                   aria-label="이미지 더 추가"
                   disabled={uploadMutation.isPending}
                   onClick={() => fileInputRef.current?.click()}
@@ -417,7 +417,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
         </div>
 
         {/* 링크 프리뷰 · 관련 지식 · 태그 (선택 고급 옵션) */}
-        <details className="cowork-details-disclosure">
+        <details className="fellow-details-disclosure">
           <summary>
             링크 · 관련 지식 · 태그 추가 (선택
             {linkPreviews.length + entityRefs.length > 0
@@ -426,9 +426,9 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
             )
           </summary>
 
-          <div className="cowork-stack-m">
-            <div className="cowork-stack-xs">
-              <div className="cowork-row">
+          <div className="fellow-stack-m">
+            <div className="fellow-stack-xs">
+              <div className="fellow-row">
                 <div style={{ flex: 1, minWidth: "200px" }}>
                   <TextField
                     variant="filled"
@@ -462,10 +462,10 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               </div>
 
               {linkPreviews.length > 0 ? (
-                <div className="cowork-stack-xs">
+                <div className="fellow-stack-xs">
                   {linkPreviews.map((preview) => (
-                    <div key={preview.url} className="cowork-row-between">
-                      <span className="cowork-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div key={preview.url} className="fellow-row-between">
+                      <span className="fellow-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
                         <strong>{preview.title}</strong> ({preview.hostname})
                       </span>
                       <Button
@@ -485,15 +485,15 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               ) : null}
             </div>
 
-            <div className="cowork-composer-grid">
-              <div className="cowork-stack-xs">
+            <div className="fellow-composer-grid">
+              <div className="fellow-stack-xs">
                 <Field label="관련 지식 연결">
-                  <div className="cowork-row">
+                  <div className="fellow-row">
                     <div style={{ flex: 1, minWidth: "150px" }}>
                       <TextField
                         variant="filled"
                         size="s"
-                        list="cowork-ontology-entity-keys"
+                        list="fellow-ontology-entity-keys"
                         placeholder="예: product.sample-app"
                         value={entityRefInput}
                         onChange={(e) => setEntityRefInput(e.target.value)}
@@ -504,7 +504,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                           }
                         }}
                       />
-                      <datalist id="cowork-ontology-entity-keys">
+                      <datalist id="fellow-ontology-entity-keys">
                         {(ontologyOptionsQuery.data?.items ?? []).map((item) => (
                           <option key={item.entityKey} value={item.entityKey}>
                             {item.title}
@@ -518,10 +518,10 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
                   </div>
                 </Field>
                 {entityRefs.length > 0 ? (
-                  <div className="cowork-feed-chips">
+                  <div className="fellow-feed-chips">
                     {entityRefs.map((ref) => (
                       <Badge key={ref} color="brand" variant="outlined" size="xs">
-                        <span className="cowork-mono">{ref}</span>
+                        <span className="fellow-mono">{ref}</span>
                         <button
                           type="button"
                           aria-label={`${ref} 제거`}
@@ -556,8 +556,8 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
           </div>
         </details>
 
-        <div className="cowork-linear-footer">
-          <div className="cowork-row">
+        <div className="fellow-linear-footer">
+          <div className="fellow-row">
             <Button
               type="button"
               variant="filled"
@@ -575,7 +575,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
               이미지 {media.length > 0 ? `(${media.length}/4)` : ""}
             </Button>
             {isAdmin ? (
-              <label className="cowork-switch-label">
+              <label className="fellow-switch-label">
                 <Switch
                   size="s"
                   checked={pinned}
@@ -586,7 +586,7 @@ export function FeedComposerModal({ open, isAdmin, projects, onClose }: FeedComp
             ) : null}
           </div>
 
-          <div className="cowork-row">
+          <div className="fellow-row">
             <Button type="button" variant="plain" size="s" onClick={handleClose}>
               취소
             </Button>

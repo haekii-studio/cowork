@@ -1,9 +1,9 @@
 {
-  "name": "@cowork/desktop-contract",
+  "name": "@fellow/desktop-contract",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Cowork 데스크톱 Electron Main ↔ Renderer IPC 계약(순수 TypeScript · Zod v4)",
+  "description": "Fellow 데스크톱 Electron Main ↔ Renderer IPC 계약(순수 TypeScript · Zod v4)",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

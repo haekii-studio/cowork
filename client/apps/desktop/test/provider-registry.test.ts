@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import type { LocalProviderKind } from "@cowork/desktop-contract";
+import type { LocalProviderKind } from "@fellow/desktop-contract";
 import { ProcessTreeTracker } from "../src/main/process/windows-job.js";
 import type {
   ActiveLoginHandle,
@@ -46,7 +46,7 @@ function makeStubDriver(
 }
 
 test("ProviderRegistry suppresses statusChanged broadcasts when only checkedAt changes", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-registry-test-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fellow-registry-test-"));
   try {
     const store = new ProviderStore(dir, mockCodec);
     await store.load();

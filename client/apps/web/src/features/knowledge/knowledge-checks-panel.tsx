@@ -6,7 +6,7 @@ import type {
   KnowledgeSchemaView,
   KnowledgeViolationKind,
 } from "@/shared/api/types";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { KNOWLEDGE_VIOLATION_LABELS } from "./knowledge-queries";
 
@@ -48,7 +48,7 @@ export function KnowledgeChecksPanel({
 
   if (totalCount === 0) {
     return (
-      <CoworkEmptyState
+      <FellowEmptyState
         stage
         kind="all-done"
         title="발견된 점검 이슈가 없어요"
@@ -73,7 +73,7 @@ export function KnowledgeChecksPanel({
   return (
     <div className="flex flex-col gap-5 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="cowork-pill-filter-rail">
+        <div className="fellow-pill-filter-rail">
           {filterChips.map((chip) => {
             const active = filter === chip.id;
             return (
@@ -228,7 +228,7 @@ function CandidateSection({
                     type="button"
                     variant="outlined"
                     size="xs"
-                    className="cowork-mono"
+                    className="fellow-mono"
                     onClick={() => onOpenEntityKey(key)}
                   >
                     {key}

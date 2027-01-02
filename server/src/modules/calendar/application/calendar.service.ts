@@ -716,7 +716,7 @@ export class CalendarService {
         to,
       });
       return {
-        calendarName: "Cowork 통합 캘린더",
+        calendarName: "Fellow 통합 캘린더",
         events: found.filter((e) => {
           const cal = calById.get(e.calendarId);
           return (

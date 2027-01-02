@@ -21,7 +21,7 @@ const SECRET_PATTERNS: ReadonlyArray<SecretPattern> = [
   { name: "Anthropic API 키", regex: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g },
   { name: "OpenAI 스타일 시크릿 키", regex: /\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b/g },
   { name: "Slack 토큰", regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g },
-  { name: "Cowork PAT 실물", regex: /\b(?:cowork|den)_pat_[A-Za-z0-9_-]{20,}\b/g },
+  { name: "Fellow PAT 실물", regex: /\b(?:fellow|cowork|den)_pat_[A-Za-z0-9_-]{20,}\b/g },
   { name: "PEM 개인키", regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |)?PRIVATE KEY-----/g },
   {
     name: "하드코딩된 인증 할당",

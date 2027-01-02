@@ -5,12 +5,12 @@ import type { DeviceType } from "../domain/session/device-agent.policy";
 
 @Injectable()
 export class HmacSessionSigner {
-  static readonly COOKIE_NAME = "cowork_session";
-  static readonly LEGACY_COOKIE_NAMES = ["den_session"] as const;
-  static readonly DEVICE_COOKIE_NAME = "cowork_device";
-  static readonly LEGACY_DEVICE_COOKIE_NAMES = ["den_device"] as const;
-  static readonly BEARER_PREFIX = "cowork_ses_";
-  static readonly LEGACY_BEARER_PREFIXES = ["coop_ses_"] as const;
+  static readonly COOKIE_NAME = "fellow_session";
+  static readonly LEGACY_COOKIE_NAMES = ["cowork_session", "den_session"] as const;
+  static readonly DEVICE_COOKIE_NAME = "fellow_device";
+  static readonly LEGACY_DEVICE_COOKIE_NAMES = ["cowork_device", "den_device"] as const;
+  static readonly BEARER_PREFIX = "fellow_ses_";
+  static readonly LEGACY_BEARER_PREFIXES = ["cowork_ses_", "coop_ses_"] as const;
   private static readonly MFA_CHALLENGE_TTL_SECONDS = 5 * 60;
   private static readonly DEVICE_LIMIT_CHALLENGE_TTL_SECONDS = 5 * 60;
 

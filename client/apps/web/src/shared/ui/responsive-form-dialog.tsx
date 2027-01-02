@@ -51,7 +51,7 @@ export function ResponsiveFormDialog({
         id={`${id}-fullpage`}
         ref={fullPageRef}
         aria-label={label}
-        className="cowork-mobile-fullpage-dialog"
+        className="fellow-mobile-fullpage-dialog"
         onCancel={(e) => {
           e.preventDefault();
           onClose();

@@ -1,4 +1,4 @@
-# Cowork 백엔드 구현 가이드 (NestJS 12 · Fastify 5 · Drizzle)
+# Fellow 백엔드 구현 가이드 (NestJS 12 · Fastify 5 · Drizzle)
 
 `server/` 작업 시 `backend-engineering` 스킬의 공통 원칙을 **NestJS 12 + Fastify 5 + Drizzle ORM + PostgreSQL 17 (`pgvector`)** 스택에 매핑하는 저장소 전용 규칙입니다.
 

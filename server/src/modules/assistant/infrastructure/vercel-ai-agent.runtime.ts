@@ -159,7 +159,7 @@ export class VercelAiAgentRuntime implements AgentRuntimePort {
     }
 
     const compat = createOpenAICompatible({
-      name: "cowork-openai-compatible",
+      name: "fellow-openai-compatible",
       apiKey: llm.apiKey,
       baseURL: llm.baseUrl || "https://api.openai.com/v1",
     });
@@ -265,12 +265,12 @@ export class VercelAiAgentRuntime implements AgentRuntimePort {
 
   private static isApprovalRequiredOutput(
     value: unknown,
-  ): value is { __coworkApprovalRequired: true; approvalId: string; message?: string } {
+  ): value is { __fellowApprovalRequired: true; approvalId: string; message?: string } {
     return (
       typeof value === "object" &&
       value !== null &&
-      "__coworkApprovalRequired" in value &&
-      (value as Record<string, unknown>).__coworkApprovalRequired === true &&
+      "__fellowApprovalRequired" in value &&
+      (value as Record<string, unknown>).__fellowApprovalRequired === true &&
       typeof (value as Record<string, unknown>).approvalId === "string"
     );
   }

@@ -73,7 +73,7 @@ export class LocalCasBlobStorage implements ArtifactBlobStoragePort {
   }
 
   private resolveBlobPath(sha256: string): string {
-    const rootDir = path.resolve(getEnv().COWORK_BLOB_DIR);
+    const rootDir = path.resolve(getEnv().FELLOW_BLOB_DIR);
     return path.join(rootDir, "sha256", sha256.slice(0, 2), sha256.slice(2, 4), sha256);
   }
 }

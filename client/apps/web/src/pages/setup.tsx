@@ -8,7 +8,7 @@ import {
   hasUsableActiveHost,
   saveActiveHostSession,
 } from "@/features/hosts";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import {
   PASSWORD_MAX_LENGTH,
@@ -17,7 +17,7 @@ import {
   validateNewPassword,
 } from "@/shared/lib/password-policy";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { FellowEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/setup")({
   validateSearch: (search: Record<string, unknown>): { preview?: string } => ({
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/setup")({
     }
     let alreadyInitialized = false;
     try {
-      const status = await coworkApi.auth.setupStatus();
+      const status = await fellowApi.auth.setupStatus();
       alreadyInitialized = !status.needsSetup;
     } catch {
       // 서버 일시 오류 시 초기 설정 화면을 유지합니다.
@@ -83,8 +83,8 @@ function InitialSetupPage() {
         }
       })()
     : typeof window !== "undefined"
-      ? window.location.host || "cowork.local"
-      : "cowork.local";
+      ? window.location.host || "fellow.local"
+      : "fellow.local";
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -123,7 +123,7 @@ function InitialSetupPage() {
 
     setSubmitting(true);
     try {
-      const user = await coworkApi.auth.setup({
+      const user = await fellowApi.auth.setup({
         displayName: ownerName.trim(),
         email: email.trim(),
         password,
@@ -134,14 +134,14 @@ function InitialSetupPage() {
           expiresAt: user.expiresAt ?? null,
         });
       }
-      queryClient.setQueryData(coworkQueryKeys.me, user);
+      queryClient.setQueryData(fellowQueryKeys.me, user);
 
       try {
-        const updatedBranding = await coworkApi.branding.update({
+        const updatedBranding = await fellowApi.branding.update({
           name: resolvedOrg,
           tagline: "팀의 대화와 사내 앱이 모이는 공간",
         });
-        queryClient.setQueryData(coworkQueryKeys.branding, updatedBranding);
+        queryClient.setQueryData(fellowQueryKeys.branding, updatedBranding);
       } catch {
         // 브랜딩 저장 실패가 최초 로그인 완료를 막지 않도록 합니다.
       }
@@ -170,8 +170,8 @@ function InitialSetupPage() {
       footer={
         <>
           <div className="flex items-center gap-2">
-            <CoworkEntryBrandMark useWorkspaceLogo={false} />
-            <span className="text-[13px] font-medium text-normal">Cowork</span>
+            <FellowEntryBrandMark useWorkspaceLogo={false} />
+            <span className="text-[13px] font-medium text-normal">Fellow</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[12px] text-quiet">{hostLabel}</span>

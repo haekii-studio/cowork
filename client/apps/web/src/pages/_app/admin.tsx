@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { meQueryOptions } from "@/shared/api/cowork-api";
+import { meQueryOptions } from "@/shared/api/fellow-api";
 import { hasAnyAdminPermission } from "@/shared/lib/permissions";
 
 export const Route = createFileRoute("/_app/admin")({

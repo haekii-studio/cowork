@@ -74,7 +74,7 @@ export class SkillEligibilityPolicy {
     targetPluginMcpRefs?: ReadonlyArray<string>;
     baseCapabilities?: ReadonlyArray<string>;
   }): string[] {
-    const caps = new Set<string>(["cowork-core"]);
+    const caps = new Set<string>(["fellow-core"]);
 
     for (const base of params?.baseCapabilities ?? []) {
       const normalized = base.trim().toLowerCase();
@@ -174,6 +174,10 @@ export class SkillEligibilityPolicy {
     }
 
     const metadata = SkillEligibilityPolicy.asRecord(frontmatter.metadata);
+    const fellowMeta = SkillEligibilityPolicy.asRecord(metadata?.fellow);
+    if (fellowMeta && Object.prototype.hasOwnProperty.call(fellowMeta, "requires")) {
+      return { found: true, value: fellowMeta.requires };
+    }
     const coworkMeta = SkillEligibilityPolicy.asRecord(metadata?.cowork);
     if (coworkMeta && Object.prototype.hasOwnProperty.call(coworkMeta, "requires")) {
       return { found: true, value: coworkMeta.requires };

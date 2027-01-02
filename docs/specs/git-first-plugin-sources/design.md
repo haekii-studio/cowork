@@ -47,16 +47,16 @@
 
 ### 2.1 순수 도메인 (`domain/git-connection/`) — NestJS/Drizzle/`fs` 의존 0
 
-- 기존 재사용: `git-connection.ts`, `git-connection-repo.ts`, `git-connection.repository.ts`, `git-host.client.port.ts`, `cowork-app-manifest.policy.ts`.
-- **보강 `cowork-app-manifest.policy.ts`**:
+- 기존 재사용: `git-connection.ts`, `git-connection-repo.ts`, `git-connection.repository.ts`, `git-host.client.port.ts`, `fellow-app-manifest.policy.ts`.
+- **보강 `fellow-app-manifest.policy.ts`**:
   - `detectAppSecurityEscalation`: 기존 Origin 비교에 더해 **`launchUrl` · `mcpUrl` 전체 URL 변경**까지 재승인 사유로 검출.
-- **신규 `plugin-repo-manifest.policy.ts`** (`.cowork-plugin/*` 전용 탐색):
+- **신규 `plugin-repo-manifest.policy.ts`** (`.fellow-plugin/*` 전용 탐색):
   - `parsePluginRepoBundle(snapshot)`:
-    - **`.cowork-plugin/marketplace.json`** 묶음 선언 시 1레포 = N플러그인 해석(경로 탈출 `..` 차단, 각 하위 `<source>/.cowork-plugin/plugin.json` 로드).
-    - 단일 저장소 시 **`.cowork-plugin/plugin.json`**만 진입점으로 인정(없으면 `NO_COWORK_PLUGIN_MANIFEST` 진단 + 0개 플러그인). `skills`(생략 시 `skills/*/SKILL.md` · `.agents/skills/*/SKILL.md`), `mcp`/`mcpServers`(생략 시 `<pluginRoot>/.mcp.json`), `logo`/`icon`/`iconUrl`(상대 경로, 생략 시 `.cowork-plugin/logo.{png,svg,webp,jpg,jpeg,gif}` 자동 감지, 외부 URL), `app: { ... }` 중첩 또는 최상위 앱 UI/OAuth 필드 파싱.
+    - **`.fellow-plugin/marketplace.json`** 묶음 선언 시 1레포 = N플러그인 해석(경로 탈출 `..` 차단, 각 하위 `<source>/.fellow-plugin/plugin.json` 로드).
+    - 단일 저장소 시 **`.fellow-plugin/plugin.json`**만 진입점으로 인정(없으면 `NO_FELLOW_PLUGIN_MANIFEST` 진단 + 0개 플러그인). `skills`(생략 시 `skills/*/SKILL.md` · `.agents/skills/*/SKILL.md`), `mcp`/`mcpServers`(생략 시 `<pluginRoot>/.mcp.json`), `logo`/`icon`/`iconUrl`(상대 경로, 생략 시 `.fellow-plugin/logo.{png,svg,webp,jpg,jpeg,gif}` 자동 감지, 외부 URL), `app: { ... }` 중첩 또는 최상위 앱 UI/OAuth 필드 파싱.
     - `.mcp.json` 내 `http`/`sse` 서버는 `plugin_mcp_servers` 대상으로 정규화하고, `stdio` 전용 서버는 오류 없이 `diagnostics`에 `info` 안내로 추가.
     - 모든 텍스트/헤더에 `scanSecretsInText` 적용 → 적발 시 **원문을 결과 객체·로그에 남기지 않고** `{ severity: "error", code: "SECRET_DETECTED", path, label }` 진단만 반환하며 해당 스킬/헤더 반영 차단.
-  - `parsePublicIndexManifest(rawJson)`: 공개 인덱스 저장소의 `.cowork-plugin/marketplace.json` 파싱(각 항목의 `repoUrl`은 공개 `http(s)` URL만 허용).
+  - `parsePublicIndexManifest(rawJson)`: 공개 인덱스 저장소의 `.fellow-plugin/marketplace.json` 파싱(각 항목의 `repoUrl`은 공개 `http(s)` URL만 허용).
 - **확장 `git-connection-repo.ts`**: `activationState`, `pluginCount`, `detectedManifests`, `diagnostics` 상태 전이 메서드 추가.
 
 ### 2.2 인프라 (`infrastructure/`)
@@ -64,10 +64,10 @@
 - **복원·확장 `drizzle-git-connection.repository.ts`**: `git show 459fc1d^:...` 기반 복원 후 신규 컬럼(`activation_state`, `plugin_count`, `detected_manifests_json`, `diagnostics_json`) 매핑.
 - **확장 `git-host.client.impl.ts`**:
   - 기존 보안 가드(SSRF · 메타데이터 IP 차단 · `redirect: "manual"` · `GIT_CONFIG_*` `http.extraHeader`) 100% 유지.
-  - `fetchRepositoryAssets`가 `.cowork-plugin/plugin.json`, `.cowork-plugin/marketplace.json`, 선언된 `skills/`·`.agents/skills/`·`.mcp.json`, 상대 로고 파일(최대 4MB, realpath 심볼릭 링크 탈출 차단)을 탐색.
-  - **후보 스캔(`scanRepositoryCandidates`)**: 저장소 트리 API(또는 얕은 클론 `--filter=blob:none` / `--depth 1`)로 `.cowork-plugin/plugin.json` 또는 `.cowork-plugin/marketplace.json` 존재 여부만 판별해 `candidate` 목록을 구성(그 외 저장소는 제외).
+  - `fetchRepositoryAssets`가 `.fellow-plugin/plugin.json`, `.fellow-plugin/marketplace.json`, 선언된 `skills/`·`.agents/skills/`·`.mcp.json`, 상대 로고 파일(최대 4MB, realpath 심볼릭 링크 탈출 차단)을 탐색.
+  - **후보 스캔(`scanRepositoryCandidates`)**: 저장소 트리 API(또는 얕은 클론 `--filter=blob:none` / `--depth 1`)로 `.fellow-plugin/plugin.json` 또는 `.fellow-plugin/marketplace.json` 존재 여부만 판별해 `candidate` 목록을 구성(그 외 저장소는 제외).
   - **무토큰 공개 클론(`fetchPublicRepositoryAssets`)**: 기존 `assertPublicHttpTarget` SSRF 가드 통과 후 인증 헤더 없이 클론.
-- **복원·확장 `git-poll.runner.ts`**: `git show 459fc1d^:...` 기반 복원 + `feed_sources` 공개 소스/인덱스 폴링 통합. 저장소별 in-flight 락(중복 동기화 방지), `ETag`/SHA 비교, `COWORK_DISABLE_SCHEDULER=1` 및 `NODE_ENV=test` 비활성화.
+- **복원·확장 `git-poll.runner.ts`**: `git show 459fc1d^:...` 기반 복원 + `feed_sources` 공개 소스/인덱스 폴링 통합. 저장소별 in-flight 락(중복 동기화 방지), `ETag`/SHA 비교, `FELLOW_DISABLE_SCHEDULER=1` 및 `NODE_ENV=test` 비활성화.
 
 ### 2.3 애플리케이션 · API (`application/git-connection/` · `plugin/` · `app/` · `item/`)
 
@@ -114,7 +114,7 @@
 - **사이드바 (`widgets/app-shell/builder-sidebar.tsx`)**: `홈` · `소스 연결`(`/builder/sources`) · `플러그인`(`/builder/plugins`) · `연결 테스트`(`/builder/tester`) + 개편 가이드 메뉴.
 - **신규 화면 `/builder/sources` (`pages/_app/builder/sources.tsx`)**:
   - 섹션 1: Git 호스팅 1:N 연결 카드(추가/편집 아코디언, 실시간 검증, 사설망 토글, 웹훅 URL/시크릿 복사·재발급).
-  - 섹션 2: 후보 저장소 스캔 & 수동 활성화 체크리스트(규격 감지 배지: `.cowork-plugin/marketplace.json`, `.cowork-plugin/plugin.json`, 경고 수).
+  - 섹션 2: 후보 저장소 스캔 & 수동 활성화 체크리스트(규격 감지 배지: `.fellow-plugin/marketplace.json`, `.fellow-plugin/plugin.json`, 경고 수).
   - 로고 미지정 플러그인은 하드코딩 파스텔 색 대신 라이트·다크 중립 토큰 타일(`bg-surface-lowered border border-surface`) + 도메인 Solar `duotone` 아이콘을 표시한다.
   - 섹션 3: 공개 URL 1줄 추가 · 공개 인덱스 레포 구독(무토큰).
   - 모든 폼·테이블·배지는 `@haekii-studio/ui-react` 컴포넌트 + `--hkui-sys-*` 토큰 + Solar 아이콘(`@/shared/ui/icon`)으로 조합.
@@ -136,16 +136,16 @@
 ## 4. 검증 계획
 
 1. **도메인 단위 테스트 (`server/test/`)**:
-   - `plugin-repo-manifest.policy.spec.ts`: `.cowork-plugin/plugin.json` & `.cowork-plugin/marketplace.json` 전용 탐색(비-Cowork `.claude-plugin/` 전용 저장소는 0개 + `NO_COWORK_PLUGIN_MANIFEST`), 상대 로고/자동 감지/경로 탈출 차단, `app: { ... }` 중첩/최상위, `.mcp.json`(`http`/`sse` 반영 + `stdio` 안내), 비밀키 차단(원문 비노출).
+   - `plugin-repo-manifest.policy.spec.ts`: `.fellow-plugin/plugin.json` & `.fellow-plugin/marketplace.json` 전용 탐색(비-Fellow `.claude-plugin/` 전용 저장소는 0개 + `NO_FELLOW_PLUGIN_MANIFEST`), 상대 로고/자동 감지/경로 탈출 차단, `app: { ... }` 중첩/최상위, `.mcp.json`(`http`/`sse` 반영 + `stdio` 안내), 비밀키 차단(원문 비노출).
    - `git-sources-sync.spec.ts`: 다중 연결 CRUD, 후보 스캔·수동 활성화, 슬러그 무중단 인계, SVG→PNG 로고 래스터화 및 SHA-256 재사용, 심볼릭 링크 탈출 차단, 공개 URL/인덱스 동기화, 웹훅 HMAC 서명 검증, 수동 쓰기 API `410 Gone` 검증.
-   - `cowork-app-manifest.policy.spec.ts`: `launchUrl` · `mcpUrl` 경로 변경 시 재승인 검출, Origin/스코프/권한 승격 검출.
+   - `fellow-app-manifest.policy.spec.ts`: `launchUrl` · `mcpUrl` 경로 변경 시 재승인 검출, Origin/스코프/권한 승격 검출.
 2. **통합 테스트**:
    - `git-sources-sync.spec.ts`: 다중 연결 CRUD(Base URL 변경 시 토큰 필수), 후보 스캔·수동 활성화, 슬러그 무중단 인계(기존 `id`/`oauth_client_id`/`assistant_equipments` 보존, 중복 슬러그 경고), 공개 URL/인덱스 동기화, 웹훅 HMAC 서명 검증, 수동 쓰기 API `410 Gone` 검증.
    - `plugin-sidebar-prefs.spec.ts`: 팀 기본 노출/순서 + 개인 숨김/재정렬 병합 + 초기화 검증.
    - `architecture-boundary.spec.ts`: 11개 AST 경계 규칙 통과.
 3. **프론트엔드 검증**:
    - `plugin-detail-tabs.spec.ts`(또는 기존 단위 테스트): 스킬 1개 + 파일 5개일 때 배지 `1` 확인.
-   - `client/` `pnpm --filter @cowork/web check` (typecheck · lint · build) 및 `server/` `pnpm check` 통과.
+   - `client/` `pnpm --filter @fellow/web check` (typecheck · lint · build) 및 `server/` `pnpm check` 통과.
    - 웹 수동 폼 잔재 grep 점검(`CreatePluginDialog`, `변경 저장` 폼, `둘러보기`, `설치됨` 탭).
 4. **운영 전환 체크(별도 실행)**:
    - 대상 `haekii-studio` 저장소들에 규격 파일 반영·`origin/main` 푸시 → 운영 배포(`0030` 마이그레이션 적용) → `/builder/sources` 연결·후보 활성화 → 기존 슬러그(`haekii-dev`, `haekiiui`, `design-workspace`, `record-tail` 등) 무중단 인계 확인.

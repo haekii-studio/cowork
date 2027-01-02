@@ -17,7 +17,7 @@ import {
   usePwaInstallState,
   type PwaInstallState,
 } from "@/shared/platform/pwa-install-store";
-import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { FellowEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon } from "@/shared/ui/icon";
 
 export const Route = createFileRoute("/install")({
@@ -223,7 +223,7 @@ function InstallAppPage() {
   const footer = (
     <>
       <span className="inline-flex items-center gap-2 min-w-0">
-        <CoworkEntryBrandMark branding={branding} size={20} />
+        <FellowEntryBrandMark branding={branding} size={20} />
         <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
       </span>
       <span className="inline-flex items-center gap-3 text-[12.5px] text-quiet shrink-0">

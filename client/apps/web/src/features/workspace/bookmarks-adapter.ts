@@ -1,7 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatMessageBookmarkView } from "@/shared/api/types";
 
@@ -18,8 +18,8 @@ const EMPTY_BOOKMARKS: SavedMessageBookmark[] = [];
  */
 export function useSavedBookmarks(): SavedMessageBookmark[] {
   const { data } = useQuery({
-    queryKey: coworkQueryKeys.messagingBookmarks,
-    queryFn: () => coworkApi.messaging.listBookmarks(),
+    queryKey: fellowQueryKeys.messagingBookmarks,
+    queryFn: () => fellowApi.messaging.listBookmarks(),
     staleTime: 20_000,
   });
   return data ?? EMPTY_BOOKMARKS;
@@ -32,14 +32,14 @@ export function useToggleMessageBookmark() {
 
   const addMutation = useMutation({
     mutationFn: ({ messageId }: { messageId: string; preview?: BookmarkPreviewInput }) =>
-      coworkApi.messaging.addBookmark(messageId),
+      fellowApi.messaging.addBookmark(messageId),
     onMutate: async ({ messageId, preview }) => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.messagingBookmarks });
       const previous = queryClient.getQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
       );
       queryClient.setQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
         (prev) => {
           const list = prev ?? [];
           if (list.some((b) => b.messageId === messageId)) return list;
@@ -58,7 +58,7 @@ export function useToggleMessageBookmark() {
     },
     onSuccess: (created) => {
       queryClient.setQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
         (prev) => {
           const list = prev ?? [];
           const exists = list.some((b) => b.messageId === created.messageId);
@@ -70,7 +70,7 @@ export function useToggleMessageBookmark() {
     },
     onError: (err, _vars, context) => {
       if (context) {
-        queryClient.setQueryData(coworkQueryKeys.messagingBookmarks, context.previous);
+        queryClient.setQueryData(fellowQueryKeys.messagingBookmarks, context.previous);
       }
       toast.show({
         title:
@@ -82,26 +82,26 @@ export function useToggleMessageBookmark() {
     },
     onSettled: (_data, _err, { messageId }) => {
       inFlightRef.current.delete(messageId);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingBookmarks });
     },
   });
 
   const removeMutation = useMutation({
-    mutationFn: (messageId: string) => coworkApi.messaging.removeBookmark(messageId),
+    mutationFn: (messageId: string) => fellowApi.messaging.removeBookmark(messageId),
     onMutate: async (messageId) => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.messagingBookmarks });
       const previous = queryClient.getQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
       );
       queryClient.setQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
         (prev) => (prev ?? []).filter((b) => b.messageId !== messageId),
       );
       return { previous };
     },
     onError: (err, _messageId, context) => {
       if (context) {
-        queryClient.setQueryData(coworkQueryKeys.messagingBookmarks, context.previous);
+        queryClient.setQueryData(fellowQueryKeys.messagingBookmarks, context.previous);
       }
       toast.show({
         title:
@@ -113,7 +113,7 @@ export function useToggleMessageBookmark() {
     },
     onSettled: (_data, _err, messageId) => {
       inFlightRef.current.delete(messageId);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingBookmarks });
     },
   });
 
@@ -144,21 +144,21 @@ export function useRemoveMessageBookmark() {
   const inFlightRef = useRef<Set<string>>(new Set());
 
   const mutation = useMutation({
-    mutationFn: (messageId: string) => coworkApi.messaging.removeBookmark(messageId),
+    mutationFn: (messageId: string) => fellowApi.messaging.removeBookmark(messageId),
     onMutate: async (messageId) => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.messagingBookmarks });
       const previous = queryClient.getQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
       );
       queryClient.setQueryData<SavedMessageBookmark[]>(
-        coworkQueryKeys.messagingBookmarks,
+        fellowQueryKeys.messagingBookmarks,
         (prev) => (prev ?? []).filter((b) => b.messageId !== messageId),
       );
       return { previous };
     },
     onError: (err, _messageId, context) => {
       if (context) {
-        queryClient.setQueryData(coworkQueryKeys.messagingBookmarks, context.previous);
+        queryClient.setQueryData(fellowQueryKeys.messagingBookmarks, context.previous);
       }
       toast.show({
         title:
@@ -170,7 +170,7 @@ export function useRemoveMessageBookmark() {
     },
     onSettled: (_data, _err, messageId) => {
       inFlightRef.current.delete(messageId);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingBookmarks });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingBookmarks });
     },
   });
 

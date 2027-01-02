@@ -15,16 +15,18 @@ import {
 
 describe("공통 시크릿 스캐너 및 커서 페이징", () => {
   it("실제 토큰 패턴은 탐지하고 환경변수 플레이스홀더는 허용한다", () => {
-    const safeText = 'Authorization: Bearer ${COWORK_PAT}\napi_key: "<YOUR_KEY>"\nenv: GITHUB_TOKEN';
+    const safeText = 'Authorization: Bearer ${FELLOW_PAT}\napi_key: "<YOUR_KEY>"\nenv: GITHUB_TOKEN';
     expect(scanSecretsInText(safeText)).toHaveLength(0);
 
     const fakeGhPrefix = ["gh", "p_"].join("");
     const leaked = `token: ${fakeGhPrefix}${"a".repeat(28)}`;
     expect(scanSecretsInText(leaked).length).toBeGreaterThan(0);
 
-    // 신규 cowork_pat_ 및 레거시 den_pat_ 실물 토큰 모두 시크릿 스캐너가 탐지한다.
+    // 신규 fellow_pat_ 및 레거시 cowork_pat_ · den_pat_ 실물 토큰 모두 시크릿 스캐너가 탐지한다.
+    const fakeFellowPat = `${["fellow", "_pat_"].join("")}${"a".repeat(24)}`;
     const fakeCoworkPat = `${["cowork", "_pat_"].join("")}${"b".repeat(24)}`;
     const fakeLegacyDenPat = `${["den", "_pat_"].join("")}${"c".repeat(24)}`;
+    expect(scanSecretsInText(`token: ${fakeFellowPat}`).length).toBeGreaterThan(0);
     expect(scanSecretsInText(`token: ${fakeCoworkPat}`).length).toBeGreaterThan(0);
     expect(scanSecretsInText(`token: ${fakeLegacyDenPat}`).length).toBeGreaterThan(0);
   });
@@ -54,7 +56,7 @@ describe("identity 도메인 정책", () => {
   it("PAT 만료·폐기 상태를 주입 시각 기준으로 정확히 판정한다", () => {
     const now = new Date("2026-12-17T00:00:00Z");
     const generated = PersonalAccessToken.generateRawToken();
-    expect(generated.rawToken.startsWith("cowork_pat_")).toBe(true);
+    expect(generated.rawToken.startsWith("fellow_pat_")).toBe(true);
 
     const pat = PersonalAccessToken.create({
       id: "00000000-0000-4000-8000-000000000001",

@@ -13,7 +13,7 @@ import {
 import { AgentConnectPluginModal } from "@/features/admin/agent-connect-plugin-modal";
 import { AgentContextBudgetCard } from "@/features/admin/agent-context-budget-card";
 import { PLUGIN_PERMISSION_OPTIONS } from "@/features/plugins";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AssistantProfileView,
@@ -24,7 +24,7 @@ import type {
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { CrewAvatarPicker, type CrewAvatarValue } from "@/shared/ui/crew-avatar-picker";
 import { resolveBotAvatarSpec } from "@/shared/ui/crew-avatars";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon, type IconName } from "@/shared/ui/icon";
@@ -79,17 +79,17 @@ function AdminAgentStudioPage() {
   const activeTab: StudioTab = searchTab ?? "basic";
 
   const botQuery = useQuery({
-    queryKey: coworkQueryKeys.assistantBot(botId),
-    queryFn: () => coworkApi.assistant.getBot(botId),
+    queryKey: fellowQueryKeys.assistantBot(botId),
+    queryFn: () => fellowApi.assistant.getBot(botId),
   });
   const providersQuery = useQuery({
-    queryKey: coworkQueryKeys.llmProviders,
-    queryFn: () => coworkApi.llmProviders.list(),
+    queryKey: fellowQueryKeys.llmProviders,
+    queryFn: () => fellowApi.llmProviders.list(),
   });
 
   if (botQuery.isLoading) {
     return (
-      <div className="cowork-v2-page items-center justify-center py-20">
+      <div className="fellow-v2-page items-center justify-center py-20">
         <Spinner label="에이전트 정보 불러오는 중" />
       </div>
     );
@@ -97,7 +97,7 @@ function AdminAgentStudioPage() {
 
   if (botQuery.isError || !botQuery.data) {
     return (
-      <div className="cowork-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
+      <div className="fellow-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
         <Link
           to="/admin/agents"
           className="inline-flex items-center gap-1 text-[13px] text-quiet hover:text-normal self-start"
@@ -187,14 +187,14 @@ function AgentStudioEditor({
   const [connectModalOpen, setConnectModalOpen] = useState(false);
 
   const contextBudgetQuery = useQuery({
-    queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
-    queryFn: () => coworkApi.assistant.getBotContextBudget(bot.id),
+    queryKey: fellowQueryKeys.assistantBotContextBudget(bot.id),
+    queryFn: () => fellowApi.assistant.getBotContextBudget(bot.id),
     enabled: activeTab === "connections",
   });
 
   const providerModelsQuery = useQuery({
-    queryKey: coworkQueryKeys.llmProviderModels(selectedProviderId),
-    queryFn: () => coworkApi.llmProviders.listModels(selectedProviderId),
+    queryKey: fellowQueryKeys.llmProviderModels(selectedProviderId),
+    queryFn: () => fellowApi.llmProviders.listModels(selectedProviderId),
     enabled: Boolean(selectedProviderId) && engine === "builtin",
     staleTime: 5 * 60 * 1000,
   });
@@ -220,8 +220,8 @@ function AgentStudioEditor({
   const handleRefreshModels = async () => {
     if (!selectedProviderId) return;
     try {
-      const fresh = await coworkApi.llmProviders.listModels(selectedProviderId, { refresh: true });
-      queryClient.setQueryData(coworkQueryKeys.llmProviderModels(selectedProviderId), fresh);
+      const fresh = await fellowApi.llmProviders.listModels(selectedProviderId, { refresh: true });
+      queryClient.setQueryData(fellowQueryKeys.llmProviderModels(selectedProviderId), fresh);
       if (fresh.source === "remote") {
         toast.show({ title: `${fresh.models.length}개 모델을 불러왔어요.`, color: "success" });
       } else if (fresh.errorMessage) {
@@ -267,7 +267,7 @@ function AgentStudioEditor({
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      await coworkApi.assistant.updateBot(bot.id, {
+      await fellowApi.assistant.updateBot(bot.id, {
         name: name.trim() || bot.name,
         description: description.trim(),
         avatarShape: avatarDraft.member,
@@ -289,15 +289,15 @@ function AgentStudioEditor({
     },
     onSuccess: () => {
       const invalidations = [
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBot(routeBotId) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
         queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+          queryKey: fellowQueryKeys.assistantBotContextBudget(bot.id),
         }),
       ];
       if (routeBotId !== bot.id) {
         invalidations.push(
-          queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) }),
+          queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBot(bot.id) }),
         );
       }
       void Promise.all(invalidations);
@@ -312,11 +312,11 @@ function AgentStudioEditor({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => coworkApi.assistant.deleteBot(bot.id),
+    mutationFn: () => fellowApi.assistant.deleteBot(bot.id),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms }),
       ]);
       setDeleteOpen(false);
       toast.show({ title: "에이전트를 삭제했어요.", color: "success" });
@@ -331,16 +331,16 @@ function AgentStudioEditor({
   });
 
   const unequipMutation = useMutation({
-    mutationFn: (canonicalKey: string) => coworkApi.assistant.unequipBot(bot.id, canonicalKey),
+    mutationFn: (canonicalKey: string) => fellowApi.assistant.unequipBot(bot.id, canonicalKey),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBot(routeBotId) }),
         queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+          queryKey: fellowQueryKeys.assistantBotContextBudget(bot.id),
         }),
       ]);
       if (routeBotId !== bot.id) {
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(bot.id) });
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBot(bot.id) });
       }
       toast.show({ title: "연결을 해제했어요.", color: "success" });
     },
@@ -357,7 +357,7 @@ function AgentStudioEditor({
       plugin: ContextBudgetConnectedPluginView;
       permissionMode: PluginPermissionMode;
     }) =>
-      coworkApi.plugins.updateAgentBinding(vars.plugin.slug, bot.id, {
+      fellowApi.plugins.updateAgentBinding(vars.plugin.slug, bot.id, {
         itemType: vars.plugin.itemType,
         enabled: !disabledEq.includes(vars.plugin.canonicalKey),
         permissionMode: vars.permissionMode,
@@ -365,10 +365,10 @@ function AgentStudioEditor({
     onSuccess: (_res, vars) => {
       void Promise.all([
         queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+          queryKey: fellowQueryKeys.assistantBotContextBudget(bot.id),
         }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(routeBotId) }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBot(routeBotId) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
       ]);
       toast.show({ title: `${vars.plugin.title} 권한을 변경했어요.`, color: "success" });
     },
@@ -382,13 +382,13 @@ function AgentStudioEditor({
 
   const refreshPluginMcpMutation = useMutation({
     mutationFn: (plugin: ContextBudgetConnectedPluginView) =>
-      coworkApi.plugins.refreshMcpTools(plugin.slug, { itemType: plugin.itemType }),
+      fellowApi.plugins.refreshMcpTools(plugin.slug, { itemType: plugin.itemType }),
     onSuccess: (res) => {
       void Promise.all([
         queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.assistantBotContextBudget(bot.id),
+          queryKey: fellowQueryKeys.assistantBotContextBudget(bot.id),
         }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
       ]);
       toast.show({
         title: `MCP 도구 ${res.totalToolCount}개를 새로고침했어요.`,
@@ -510,7 +510,7 @@ function AgentStudioEditor({
   );
 
   return (
-    <div className="cowork-v2-page">
+    <div className="fellow-v2-page">
       {/* 데스크톱 헤더 */}
       <header className="hidden md:flex px-10 pt-8 pb-0 shrink-0 flex-col">
         <Link
@@ -551,12 +551,12 @@ function AgentStudioEditor({
       </header>
 
       {/* 모바일 텔레그램식 헤더 */}
-      <header className="cowork-mobile-bar md:hidden" data-no-fade="">
-        <div className="cowork-mobile-bar-left">
+      <header className="fellow-mobile-bar md:hidden" data-no-fade="">
+        <div className="fellow-mobile-bar-left">
           <Link
             to="/admin/agents"
             aria-label="에이전트 목록으로 돌아가기"
-            className="cowork-liquid-glass-btn shrink-0"
+            className="fellow-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -988,7 +988,7 @@ function AgentStudioEditor({
                     <span className="hidden sm:inline-flex text-[11px] leading-4 px-2 py-0.5 rounded-selector bg-surface-lowered text-quiet whitespace-nowrap">
                       승인 후 쓰기
                     </span>
-                    <CoworkToggle
+                    <FellowToggle
                       checked={coreConn.knowledge}
                       ariaLabel="워크스페이스 지식 연결"
                       onChange={(next) => setCoreConn((prev) => ({ ...prev, knowledge: next }))}
@@ -1012,7 +1012,7 @@ function AgentStudioEditor({
                     <span className="hidden sm:inline-flex text-[11px] leading-4 px-2 py-0.5 rounded-selector bg-surface-lowered text-quiet whitespace-nowrap">
                       승인 후 쓰기
                     </span>
-                    <CoworkToggle
+                    <FellowToggle
                       checked={coreConn.feed}
                       ariaLabel="팀 피드 연결"
                       onChange={(next) => setCoreConn((prev) => ({ ...prev, feed: next }))}
@@ -1033,7 +1033,7 @@ function AgentStudioEditor({
                       </span>
                     </div>
                   </div>
-                  <CoworkToggle
+                  <FellowToggle
                     checked={coreConn.memory}
                     ariaLabel="장기 기억 연결"
                     onChange={(next) => setCoreConn((prev) => ({ ...prev, memory: next }))}
@@ -1154,7 +1154,7 @@ function AgentStudioEditor({
                           >
                             {permLabel}
                           </Badge>
-                          <CoworkToggle
+                          <FellowToggle
                             checked={enabled}
                             ariaLabel={`${plugin.title} 활성화`}
                             onChange={(next) => toggleEquipment(plugin.canonicalKey, next)}

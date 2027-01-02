@@ -1,0 +1,11 @@
+{
+  "slug": "fellow",
+  "title": "Fellow",
+  "version": "0.5.2",
+  "category": "collab",
+  "logo": "./assets/logo.svg",
+  "skills": "./skills",
+  "description": "모든 프로젝트 기본 플러그인: Remote MCP(/mcp) 연결 · 프로젝트 격리 온보딩 · 지식베이스 조회/초안 제안 · .agents/context.lock.json 동기화 · 카탈로그 탐색",
+  "homepage": "https://github.com/haekii-studio/fellow",
+  "tags": ["fellow", "mcp", "knowledge", "context-sync"]
+}

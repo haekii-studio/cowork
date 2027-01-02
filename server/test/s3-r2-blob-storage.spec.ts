@@ -190,13 +190,13 @@ describe("S3SigV4Client", () => {
 
 describe("RoutingBlobStorage · StorageSettingsService 통합 (목 S3 서버)", () => {
   const tempDirs: string[] = [];
-  const origBlobDir = process.env.COWORK_BLOB_DIR;
+  const origBlobDir = process.env.FELLOW_BLOB_DIR;
 
   afterEach(async () => {
     if (origBlobDir === undefined) {
-      delete process.env.COWORK_BLOB_DIR;
+      delete process.env.FELLOW_BLOB_DIR;
     } else {
-      process.env.COWORK_BLOB_DIR = origBlobDir;
+      process.env.FELLOW_BLOB_DIR = origBlobDir;
     }
     while (tempDirs.length > 0) {
       const dir = tempDirs.pop()!;
@@ -205,14 +205,14 @@ describe("RoutingBlobStorage · StorageSettingsService 통합 (목 S3 서버)", 
   });
 
   it("원격 PUT/중복 생략/GET과 기존 로컬 블롭 폴백, local_cas 전환 캐시 무효화를 검증한다", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "cowork-r2-test-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "fellow-r2-test-"));
     tempDirs.push(tmpDir);
-    process.env.COWORK_BLOB_DIR = tmpDir;
+    process.env.FELLOW_BLOB_DIR = tmpDir;
 
     const mockS3 = await startMockS3Server();
     try {
       const env = getEnv();
-      const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+      const masterSecret = env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
       let storedSettings: WorkspaceStorageSettings | null = WorkspaceStorageSettings.reconstitute({
         id: 1,
         driver: "custom",

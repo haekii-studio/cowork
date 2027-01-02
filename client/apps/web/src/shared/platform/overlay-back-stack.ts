@@ -8,7 +8,7 @@ interface OverlayEntry {
   close: () => void;
 }
 
-const OVERLAY_STATE_KEY = "__coworkOverlayId";
+const OVERLAY_STATE_KEY = "__fellowOverlayId";
 const stack: OverlayEntry[] = [];
 let seq = 0;
 let ignoreNextPopCount = 0;
@@ -94,7 +94,7 @@ export function useOverlayBackClose(open: boolean, onClose: () => void): void {
       return;
     }
     seq += 1;
-    const id = `cowork-overlay-${seq}`;
+    const id = `fellow-overlay-${seq}`;
     pushOverlay(id, () => {
       onCloseRef.current();
     });

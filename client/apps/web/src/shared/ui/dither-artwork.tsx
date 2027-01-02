@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { useCoworkTheme, type CoworkArtworkDitherStyle } from "@/shared/model/theme-store";
+import { useFellowTheme, type FellowArtworkDitherStyle } from "@/shared/model/theme-store";
 import { isImageKnownLoaded, markImageLoaded } from "@/shared/lib/image-cache";
 
 export interface DitherArtworkProps {
@@ -20,7 +20,7 @@ export interface DitherArtworkProps {
   /** 우측을 아치형 도트로 투명하게 녹여낼지 여부 */
   fadeRight?: boolean;
   /** 디더링 방식 강제 지정 (생략 시 사용자 화면 설정 artworkDitherStyle을 따름) */
-  ditherStyle?: CoworkArtworkDitherStyle;
+  ditherStyle?: FellowArtworkDitherStyle;
   /** 물결 쉬머 강제 제어 (생략 시 사용자 화면 설정 artworkShimmer를 따름) */
   shimmer?: boolean;
   className?: string;
@@ -55,7 +55,7 @@ const ART_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
   [36, 52, 76], // deep alpine shadow
 ];
 
-const STYLE_INDEX: Record<CoworkArtworkDitherStyle, number> = {
+const STYLE_INDEX: Record<FellowArtworkDitherStyle, number> = {
   bayer: 0,
   halftone: 1,
   palette: 2,
@@ -440,7 +440,7 @@ function renderCanvas2DFallback(
     zoom: number;
     fadeBottom: boolean;
     fadeRight: boolean;
-    ditherStyle: CoworkArtworkDitherStyle;
+    ditherStyle: FellowArtworkDitherStyle;
   },
 ): void {
   const W = canvas.width;
@@ -640,7 +640,7 @@ export function DitherArtwork({
   className,
   style,
 }: DitherArtworkProps) {
-  const { artworkShimmer, artworkDitherStyle } = useCoworkTheme();
+  const { artworkShimmer, artworkDitherStyle } = useFellowTheme();
   const shimmerEnabled = shimmer ?? artworkShimmer;
   const activeStyle = ditherStyle ?? artworkDitherStyle;
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -810,13 +810,13 @@ export function DitherArtwork({
 
   const fallbackPos = `${Math.round(focalX * 100)}% ${Math.round(focalY * 100)}%`;
   const mergedStyle: CSSProperties | undefined = dominantColor
-    ? ({ ...style, "--cowork-art-dominant": dominantColor } as CSSProperties)
+    ? ({ ...style, "--fellow-art-dominant": dominantColor } as CSSProperties)
     : style;
 
   return (
     <div
       ref={wrapRef}
-      className={className ? `cowork-dither-art ${className}` : "cowork-dither-art"}
+      className={className ? `fellow-dither-art ${className}` : "fellow-dither-art"}
       data-fade-bottom={fadeBottom ? "" : undefined}
       data-fade-right={fadeRight ? "" : undefined}
       style={mergedStyle}
@@ -825,10 +825,10 @@ export function DitherArtwork({
       <img
         src={src}
         alt=""
-        className="cowork-dither-art-fallback"
+        className="fellow-dither-art-fallback"
         style={{ objectPosition: fallbackPos }}
       />
-      <canvas ref={canvasRef} className="cowork-dither-art-canvas" />
+      <canvas ref={canvasRef} className="fellow-dither-art-canvas" />
     </div>
   );
 }

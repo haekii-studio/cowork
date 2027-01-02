@@ -193,11 +193,11 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
   });
 
   it("VAPID 키 미설정 시 최초 1회 생성해 SecretBox로 암호화 저장하고 복호화해 재사용한다", async () => {
-    delete process.env.COWORK_VAPID_PUBLIC_KEY;
-    delete process.env.COWORK_VAPID_PRIVATE_KEY;
-    delete process.env.COWORK_VAPID_SUBJECT;
-    process.env.COWORK_SECRET_KEY = TEST_MASTER_SECRET;
-    process.env.COWORK_PUBLIC_URL = "https://cowork.example.test";
+    delete process.env.FELLOW_VAPID_PUBLIC_KEY;
+    delete process.env.FELLOW_VAPID_PRIVATE_KEY;
+    delete process.env.FELLOW_VAPID_SUBJECT;
+    process.env.FELLOW_SECRET_KEY = TEST_MASTER_SECRET;
+    process.env.FELLOW_PUBLIC_URL = "https://fellow.example.test";
     resetEnvCacheForTest();
 
     const configRepo = new InMemoryPushConfigRepo();
@@ -228,7 +228,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
     expect(first).toEqual({
       publicKey: "fake-vapid-public-key",
       privateKey: "fake-vapid-private-key",
-      subject: "https://cowork.example.test",
+      subject: "https://fellow.example.test",
     });
     expect(second).toEqual(first);
     expect(configRepo.insertCount).toBe(1);
@@ -245,7 +245,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       id: "default",
       vapidPublicKey: "existing-public-key",
       vapidPrivateKeyEncrypted: roundTripped,
-      vapidSubject: "mailto:noreply@cowork.local",
+      vapidSubject: "mailto:noreply@fellow.local",
       createdAt: FIXED_NOW,
       updatedAt: FIXED_NOW,
     };
@@ -264,16 +264,16 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
     expect(loaded).toEqual({
       publicKey: "existing-public-key",
       privateKey: "existing-private-key",
-      subject: "mailto:noreply@cowork.local",
+      subject: "mailto:noreply@fellow.local",
     });
     expect(gateway.generateVapidKeys).toHaveBeenCalledTimes(1);
   });
 
   it("404/410 응답 시 즉시 만료, 일반 오류 시 실패 누적, 성공 시 초기화한다", async () => {
     vi.useFakeTimers();
-    process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
-    process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
-    process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
+    process.env.FELLOW_VAPID_PUBLIC_KEY = "env-vapid-pub";
+    process.env.FELLOW_VAPID_PRIVATE_KEY = "env-vapid-priv";
+    process.env.FELLOW_VAPID_SUBJECT = "mailto:ops@example.test";
     resetEnvCacheForTest();
 
     const subOk = makeSub("sub-ok");
@@ -341,7 +341,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       deepLinkPath: "/messages/abc123def456",
       roomId: "room-1",
       roomPublicId: "abc123def456",
-      tag: "cowork:room:room-1",
+      tag: "fellow:room:room-1",
       unreadCountByUser: new Map([["user-1", 2]]),
     });
     await vi.advanceTimersByTimeAsync(ChatPushCoalescer.BURST_DEBOUNCE_MS);
@@ -373,9 +373,9 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
       makeSub("sub-auth", "user-1", "https://user:pass@push.example.test/sub"),
     ).toThrow(DomainRuleViolation);
 
-    process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
-    process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
-    process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
+    process.env.FELLOW_VAPID_PUBLIC_KEY = "env-vapid-pub";
+    process.env.FELLOW_VAPID_PRIVATE_KEY = "env-vapid-priv";
+    process.env.FELLOW_VAPID_SUBJECT = "mailto:ops@example.test";
     resetEnvCacheForTest();
 
     const subRepo = new InMemoryPushSubscriptionRepo();
@@ -471,9 +471,9 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
 
   it("같은 방 연타는 2초 묶음·10초 쿨다운 후 Trailing 1회만 보내고 다른 방은 즉시 버스트 발송한다", async () => {
     vi.useFakeTimers();
-    process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
-    process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
-    process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
+    process.env.FELLOW_VAPID_PUBLIC_KEY = "env-vapid-pub";
+    process.env.FELLOW_VAPID_PRIVATE_KEY = "env-vapid-priv";
+    process.env.FELLOW_VAPID_SUBJECT = "mailto:ops@example.test";
     resetEnvCacheForTest();
 
     let currentMs = FIXED_NOW.getTime();
@@ -531,7 +531,7 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
         body,
         deepLinkPath: `/messages/${roomId}`,
         roomId,
-        tag: `cowork:room:${roomId}`,
+        tag: `fellow:room:${roomId}`,
       });
 
     await sendToRoom("room-a", "첫 메시지");
@@ -552,18 +552,18 @@ describe("PushSubscription 수명주기 및 PushDispatcher", () => {
     await vi.advanceTimersByTimeAsync(5_001);
     expect(sentPayloads).toHaveLength(3);
     expect(sentPayloads.map((p) => ({ tag: p.tag, silent: p.silent, renotify: p.renotify, title: p.title }))).toEqual([
-      { tag: "cowork:room:room-a", silent: false, renotify: true, title: "테스트 사용자" },
-      { tag: "cowork:room:room-b", silent: false, renotify: true, title: "테스트 사용자" },
-      { tag: "cowork:room:room-a", silent: false, renotify: true, title: "테스트 사용자 (2)" },
+      { tag: "fellow:room:room-a", silent: false, renotify: true, title: "테스트 사용자" },
+      { tag: "fellow:room:room-b", silent: false, renotify: true, title: "테스트 사용자" },
+      { tag: "fellow:room:room-a", silent: false, renotify: true, title: "테스트 사용자 (2)" },
     ]);
     expect(sentPayloads[2]!.body).toBe("쿨다운 중 1 / 쿨다운 중 2");
     coalescer.onModuleDestroy();
   });
 
   it("PushSubscription.isMobileDevice()를 판별하고 활성 열람 시 일반 멘션은 억제·승인 요청은 즉시 발송한다", async () => {
-    process.env.COWORK_VAPID_PUBLIC_KEY = "env-vapid-pub";
-    process.env.COWORK_VAPID_PRIVATE_KEY = "env-vapid-priv";
-    process.env.COWORK_VAPID_SUBJECT = "mailto:ops@example.test";
+    process.env.FELLOW_VAPID_PUBLIC_KEY = "env-vapid-pub";
+    process.env.FELLOW_VAPID_PRIVATE_KEY = "env-vapid-priv";
+    process.env.FELLOW_VAPID_SUBJECT = "mailto:ops@example.test";
     resetEnvCacheForTest();
 
     const makeLabeled = (id: string, provider: "web_push" | "fcm" | "apns", deviceLabel: string) =>

@@ -9,7 +9,7 @@ import {
   resolveDomains,
   type RoleDomainLevelMap,
 } from "@/features/admin";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { PermissionDomainId, RoleView, UserView } from "@/shared/api/types";
@@ -35,16 +35,16 @@ export const Route = createFileRoute("/_app/admin/roles_/$roleId")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.roles,
-        queryFn: () => coworkApi.roles.list(),
+        queryKey: fellowQueryKeys.roles,
+        queryFn: () => fellowApi.roles.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.permissionCatalog,
-        queryFn: () => coworkApi.roles.permissions(),
+        queryKey: fellowQueryKeys.permissionCatalog,
+        queryFn: () => fellowApi.roles.permissions(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.users,
-        queryFn: () => coworkApi.auth.listUsers(),
+        queryKey: fellowQueryKeys.users,
+        queryFn: () => fellowApi.auth.listUsers(),
       }),
     ]),
   component: AdminRoleDetailPage,
@@ -84,21 +84,21 @@ function AdminRoleDetailPage() {
 
   const { data: me } = useQuery(meQueryOptions());
   const rolesQuery = useQuery({
-    queryKey: coworkQueryKeys.roles,
-    queryFn: () => coworkApi.roles.list(),
+    queryKey: fellowQueryKeys.roles,
+    queryFn: () => fellowApi.roles.list(),
   });
   const catalogQuery = useQuery({
-    queryKey: coworkQueryKeys.permissionCatalog,
-    queryFn: () => coworkApi.roles.permissions(),
+    queryKey: fellowQueryKeys.permissionCatalog,
+    queryFn: () => fellowApi.roles.permissions(),
   });
   const usersQuery = useQuery({
-    queryKey: coworkQueryKeys.users,
-    queryFn: () => coworkApi.auth.listUsers(),
+    queryKey: fellowQueryKeys.users,
+    queryFn: () => fellowApi.auth.listUsers(),
   });
 
   if (rolesQuery.isLoading) {
     return (
-      <div className="cowork-v2-page items-center justify-center py-20">
+      <div className="fellow-v2-page items-center justify-center py-20">
         <Spinner label="역할 정보 불러오는 중" />
       </div>
     );
@@ -109,7 +109,7 @@ function AdminRoleDetailPage() {
 
   if (!role) {
     return (
-      <div className="cowork-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
+      <div className="fellow-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
         <Link to="/admin/roles" className="inline-flex items-center gap-1 text-[13px] text-quiet hover:text-normal self-start">
           <Icon name="arrow-left" size={14} />
           <span>역할</span>
@@ -245,16 +245,16 @@ function RoleDetailEditor({
   const saveMutation = useMutation({
     mutationFn: () => {
       const permissions = buildPermissionsFromDomainLevels(levels, domains);
-      return coworkApi.roles.update(role.id, {
+      return fellowApi.roles.update(role.id, {
         name: name.trim() || role.name,
         description: description.trim(),
         permissions,
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.me });
       toast.show({ title: "변경 사항을 저장했어요.", color: "success" });
     },
     onError: (err) => {
@@ -266,11 +266,11 @@ function RoleDetailEditor({
   });
 
   const membersMutation = useMutation({
-    mutationFn: (nextIds: string[]) => coworkApi.roles.replaceMembers(role.id, nextIds),
+    mutationFn: (nextIds: string[]) => fellowApi.roles.replaceMembers(role.id, nextIds),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.me });
     },
     onError: (err) => {
       toast.show({
@@ -282,10 +282,10 @@ function RoleDetailEditor({
 
   const deleteMutation = useMutation({
     mutationFn: () =>
-      coworkApi.roles.remove(role.id, role.memberCount > 0 ? resolvedFallbackId : undefined),
+      fellowApi.roles.remove(role.id, role.memberCount > 0 ? resolvedFallbackId : undefined),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
       toast.show({ title: "역할을 삭제했어요.", color: "success" });
       setDeleteOpen(false);
       void navigate({ to: "/admin/roles" });
@@ -300,14 +300,14 @@ function RoleDetailEditor({
 
   const transferMutation = useMutation({
     mutationFn: () =>
-      coworkApi.roles.transferOwnership({
+      fellowApi.roles.transferOwnership({
         targetUserId: resolvedTransferTargetId,
         previousOwnerNextRoleId: resolvedTransferNextRoleId || undefined,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.me });
       setTransferOpen(false);
       toast.show({ title: "소유자 권한을 이전했어요.", color: "success" });
     },
@@ -382,7 +382,7 @@ function RoleDetailEditor({
   );
 
   return (
-    <div className="cowork-v2-page">
+    <div className="fellow-v2-page">
       {/* 데스크톱 헤더 */}
       <header className="hidden md:flex px-10 pt-8 pb-4 flex-col gap-3 shrink-0">
         <Link
@@ -418,9 +418,9 @@ function RoleDetailEditor({
       </header>
 
       {/* 모바일 텔레그램식 중앙 대형 헤더 */}
-      <header className="cowork-mobile-bar md:hidden" data-hero="">
-        <div className="cowork-mobile-bar-left">
-          <Link to="/admin/roles" aria-label="역할 목록" className="cowork-liquid-glass-btn shrink-0">
+      <header className="fellow-mobile-bar md:hidden" data-hero="">
+        <div className="fellow-mobile-bar-left">
+          <Link to="/admin/roles" aria-label="역할 목록" className="fellow-liquid-glass-btn shrink-0">
             <Icon name="arrow-left" size={18} />
           </Link>
         </div>
@@ -683,7 +683,7 @@ function RoleDetailEditor({
           ) : (
             <>
               <div className="hidden md:block -mx-3.5">
-                <table className="cowork-table" aria-label="배정 멤버 목록">
+                <table className="fellow-table" aria-label="배정 멤버 목록">
                   <thead>
                     <tr>
                       <th className="w-[46%]">멤버</th>
@@ -818,20 +818,20 @@ function RoleDetailEditor({
 
       {/* 멤버 배정 (데스크톱 모달 / 모바일 풀페이지) */}
       <ResponsiveFormDialog
-        id="cowork-role-assign-modal"
+        id="fellow-role-assign-modal"
         open={assignOpen}
         label="멤버 배정"
         onClose={() => setAssignOpen(false)}
       >
         <div className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"}>
           {isMobile ? (
-            <header className="cowork-mobile-bar border-b border-surface/70">
-              <div className="cowork-mobile-bar-left min-w-0">
+            <header className="fellow-mobile-bar border-b border-surface/70">
+              <div className="fellow-mobile-bar-left min-w-0">
                 <button
                   type="button"
                   aria-label="닫기"
                   onClick={() => setAssignOpen(false)}
-                  className="cowork-liquid-glass-btn shrink-0"
+                  className="fellow-liquid-glass-btn shrink-0"
                 >
                   <Icon name="arrow-left" size={18} />
                 </button>

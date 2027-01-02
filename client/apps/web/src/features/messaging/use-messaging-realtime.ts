@@ -2,7 +2,7 @@ import { useCallback, useEffect, type Dispatch, type RefObject, type SetStateAct
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type {
   ChatMessageView,
   ChatMessagesPageView,
@@ -70,13 +70,13 @@ export function useMessagingRealtime({
             });
           }
           if (activeRoomIdRef.current === ev.roomId && ev.message.senderUserId !== currentUserId) {
-            void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
+            void fellowApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
           break;
         }
         case "message.updated": {
           queryClient.setQueryData<ChatMessagesPageView>(
-            coworkQueryKeys.messagingMessages(ev.roomId),
+            fellowQueryKeys.messagingMessages(ev.roomId),
             (old) => {
               if (!old || !old.items.some((m) => m.id === ev.message.id)) return old;
               return {
@@ -97,7 +97,7 @@ export function useMessagingRealtime({
         }
         case "message.deleted": {
           void queryClient.invalidateQueries({
-            queryKey: coworkQueryKeys.messagingMessages(ev.roomId),
+            queryKey: fellowQueryKeys.messagingMessages(ev.roomId),
           });
           setExtraMessagesByRoom((prev) => {
             const list = prev[ev.roomId];
@@ -113,7 +113,7 @@ export function useMessagingRealtime({
         }
         case "reaction.updated": {
           void queryClient.invalidateQueries({
-            queryKey: coworkQueryKeys.messagingMessages(ev.roomId),
+            queryKey: fellowQueryKeys.messagingMessages(ev.roomId),
           });
           setExtraMessagesByRoom((prev) => {
             const list = prev[ev.roomId];
@@ -148,7 +148,7 @@ export function useMessagingRealtime({
           }
           if (activeRoomIdRef.current === ev.roomId) {
             void queryClient.invalidateQueries({
-              queryKey: coworkQueryKeys.messagingRoom(ev.roomId),
+              queryKey: fellowQueryKeys.messagingRoom(ev.roomId),
             });
           }
           break;
@@ -217,7 +217,7 @@ export function useMessagingRealtime({
             [ev.roomId]: mergeMessagesBySeq(prev[ev.roomId] ?? [], [ev.message]),
           }));
           if (activeRoomIdRef.current === ev.roomId) {
-            void coworkApi.messaging.markRead(ev.roomId, ev.message.seq);
+            void fellowApi.messaging.markRead(ev.roomId, ev.message.seq);
           }
           break;
         }
@@ -236,7 +236,7 @@ export function useMessagingRealtime({
         }
         case "approval.updated": {
           void queryClient.invalidateQueries({
-            queryKey: coworkQueryKeys.messagingMessages(ev.roomId),
+            queryKey: fellowQueryKeys.messagingMessages(ev.roomId),
           });
           setExtraMessagesByRoom((prev) => {
             const list = prev[ev.roomId];
@@ -260,10 +260,10 @@ export function useMessagingRealtime({
         case "schedule.updated":
         case "schedule.deleted": {
           void queryClient.invalidateQueries({
-            queryKey: coworkQueryKeys.messagingSchedules(ev.roomId),
+            queryKey: fellowQueryKeys.messagingSchedules(ev.roomId),
           });
           void queryClient.invalidateQueries({
-            queryKey: coworkQueryKeys.messagingRoom(ev.roomId),
+            queryKey: fellowQueryKeys.messagingRoom(ev.roomId),
           });
           break;
         }
@@ -290,7 +290,7 @@ export function useMessagingRealtime({
       0,
     );
     if (maxSeq > 0) {
-      void coworkApi.messaging.listMessages(rid, { afterSeq: maxSeq, limit: 100 }).then((page) => {
+      void fellowApi.messaging.listMessages(rid, { afterSeq: maxSeq, limit: 100 }).then((page) => {
         if (page.items.length > 0) {
           setExtraMessagesByRoom((prev) => ({
             ...prev,
@@ -298,14 +298,14 @@ export function useMessagingRealtime({
           }));
           const latestSyncedSeq = page.items[page.items.length - 1]!.seq;
           if (activeRoomIdRef.current === rid && latestSyncedSeq > 0) {
-            void coworkApi.messaging.markRead(rid, latestSyncedSeq).then(() => {
-              void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+            void fellowApi.messaging.markRead(rid, latestSyncedSeq).then(() => {
+              void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
             });
           }
         }
       });
     } else {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(rid) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingMessages(rid) });
     }
   }, [activeMessagesRef, activeRoomIdRef, optimisticIds, queryClient, setExtraMessagesByRoom]);
 
@@ -322,8 +322,8 @@ export function useMessagingRealtime({
     const summary = rooms.find((r) => r.id === activeRoomId);
     if (summary && summary.unreadCount > 0) {
       sendRead(activeRoomId, latestSeqInActiveRoom);
-      void coworkApi.messaging.markRead(activeRoomId, latestSeqInActiveRoom).then(() => {
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      void fellowApi.messaging.markRead(activeRoomId, latestSeqInActiveRoom).then(() => {
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       });
     }
   }, [activeRoomId, latestSeqInActiveRoom, rooms, sendRead, queryClient]);

@@ -18,7 +18,7 @@ import { PluginAgentRegistry } from "../src/modules/catalog/plugin-agent.registr
 import { AppInstallation } from "../src/modules/catalog/domain/app/app-installation";
 import { AppManifest } from "../src/modules/catalog/domain/app/app-manifest";
 import type { AppRepository } from "../src/modules/catalog/domain/app/app.repository";
-import { parseCoworkAppJson } from "../src/modules/catalog/domain/git-connection/cowork-app-manifest.policy";
+import { parseFellowAppJson } from "../src/modules/catalog/domain/git-connection/fellow-app-manifest.policy";
 import { CatalogItem } from "../src/modules/catalog/domain/item/catalog-item";
 import type {
   CatalogItemRepository,
@@ -554,7 +554,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
       enabled: false,
       permissionMode: "ask_write",
       updatedAt: null,
-      agentCapabilities: ["cowork-core", "mcp:leave-app"],
+      agentCapabilities: ["fellow-core", "mcp:leave-app"],
       eligibleSkillCount: 0,
       totalSkillCount: 0,
       ineligibleSkills: [],
@@ -728,7 +728,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
     expect(AiSdkMcpClient.isWriteTool("getUserProfile", "사용자 프로필을 조회합니다")).toBe(false);
   });
 
-  it("AppManifest와 cowork-app.json 매니페스트 정책이 skill 역량을 허용한다", () => {
+  it("AppManifest와 fellow-app.json 매니페스트 정책이 skill 역량을 허용한다", () => {
     const manifest = AppManifest.create({
       catalogItemId: "app-skill-1",
       launchUrl: "https://ui.example.org/",
@@ -738,7 +738,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
     });
     expect(manifest.capabilities).toEqual(["ui", "skill"]);
 
-    const parsed = parseCoworkAppJson(
+    const parsed = parseFellowAppJson(
       JSON.stringify({
         slug: "unified-ui",
         title: "통합 UI",
@@ -746,7 +746,7 @@ describe("ADR-0014 통합 플러그인 카탈로그 & 에이전트 N:M 연결", 
         launchUrl: "https://ui.example.org/",
         capabilities: ["ui", "skill", "a2ui"],
       }),
-      "cowork-app.json",
+      "fellow-app.json",
     );
     expect(parsed.capabilities).toEqual(["ui", "skill", "a2ui"]);
   });

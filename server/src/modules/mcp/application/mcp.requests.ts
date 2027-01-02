@@ -15,7 +15,7 @@ export const projectContextArgSchema = z
       .min(2)
       .max(64)
       .describe(
-        "저장소 .cowork-project.json 또는 .agents/context.lock.json (하위 호환 .den-project.json)의 비비밀 project 슬러그",
+        "저장소 .fellow-project.json 또는 .agents/context.lock.json (하위 호환 .cowork-project.json · .den-project.json)의 비비밀 project 슬러그",
       ),
     markerToken: z
       .string()
@@ -34,7 +34,7 @@ const ontologyDomainGroupSchema = z
   .describe("도메인 그룹 슬러그 (TBox 유형 사전 기준, 예: hosts, services, domains, products, policies 또는 사용자 정의 유형)");
 
 export const mcpToolSchemas = {
-  coworkInitProject: {
+  fellowInitProject: {
     slug: z
       .string()
       .trim()
@@ -64,7 +64,7 @@ export const mcpToolSchemas = {
       .describe("주요 파일·폴더 경로 신호 (예: server/package.json, web/vite.config.ts)"),
     keywords: z.array(z.string().trim().min(1)).max(30).optional().describe("추가 작업 키워드"),
   },
-  coworkProjectContext: {
+  fellowProjectContext: {
     project_context: projectContextArgSchema,
   },
   ontologySearch: {
@@ -205,14 +205,14 @@ export const mcpToolSchemas = {
     reason: z.string().trim().min(2).max(500).describe("교체 사유"),
     project_context: projectContextArgSchema,
   },
-  coworkRecommendContext: {
+  fellowRecommendContext: {
     stacks: z.array(z.string().trim().min(1)).max(30).optional().describe("감지된 프레임워크/언어 목록 (예: nestjs, react, typescript)"),
     files: z.array(z.string().trim().min(1)).max(50).optional().describe("주요 파일/폴더 경로 신호 (예: server/package.json, web/vite.config.ts)"),
     keywords: z.array(z.string().trim().min(1)).max(30).optional().describe("추가 작업 키워드"),
     existing_keys: z.array(z.string().trim().min(1)).max(100).optional().describe(".agents/context.lock.json에 이미 채택된 canonicalKey 목록"),
     project_context: projectContextArgSchema,
   },
-  coworkPullContext: {
+  fellowPullContext: {
     canonical_keys: z
       .array(z.string().trim().min(3))
       .min(1)
@@ -220,7 +220,7 @@ export const mcpToolSchemas = {
       .describe("채택·업데이트할 플러그인/스킬/가이드 키 (예: bundle.fullstack, app.ui-kit, skill.code-review, guide.server-nestjs)"),
     project_context: projectContextArgSchema,
   },
-  coworkCheckDrift: {
+  fellowCheckDrift: {
     items: z
       .array(
         z.object({
@@ -236,13 +236,13 @@ export const mcpToolSchemas = {
       .describe(".agents/context.lock.json의 채택 항목과 현재 파일 해시 목록"),
     project_context: projectContextArgSchema,
   },
-  coworkFreezeContext: {
+  fellowFreezeContext: {
     canonical_key: z.string().trim().min(3).describe("프리징 또는 해제할 항목 키"),
     reason: z.string().trim().max(300).optional().describe("이 프로젝트에서 독자 유지(프리징)하는 사유"),
     unfreeze: z.boolean().optional().describe("true이면 프리징을 해제하고 추적(tracked)으로 복귀"),
     project_context: projectContextArgSchema,
   },
-  coworkProposeUpstream: {
+  fellowProposeUpstream: {
     canonical_key: z.string().trim().min(3).describe("개선안을 역기여할 원본 카탈로그 항목 키"),
     base_version: z.string().trim().min(1).describe(".agents/context.lock.json 기준 버전"),
     content_body: z.string().nullable().optional().describe("개선된 마크다운 본문(guide 본문 또는 SKILL.md)"),

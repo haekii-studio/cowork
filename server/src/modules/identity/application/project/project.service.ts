@@ -146,7 +146,7 @@ export class ProjectService {
       }),
     );
 
-    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, "");
     const summary: ProjectSummary = {
       id: project.id,
       publicId: project.publicId,
@@ -163,7 +163,7 @@ export class ProjectService {
       project: summary,
       mcpJson: {
         mcpServers: {
-          cowork: {
+          fellow: {
             type: "http",
             url: `${publicUrl}/mcp?project=${project.slug}`,
           },
@@ -201,12 +201,12 @@ export class ProjectService {
 
   async getSnippets(principal: AuthPrincipal, slug: string): Promise<ProjectSnippetsView> {
     const project = await this.getProjectBySlug(principal, slug);
-    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, "");
 
     return {
       mcpJson: {
         mcpServers: {
-          cowork: {
+          fellow: {
             type: "http",
             url: `${publicUrl}/mcp?project=${project.slug}`,
           },

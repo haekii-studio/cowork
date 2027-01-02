@@ -12,9 +12,9 @@ import {
   type MobilePushDelaySeconds,
 } from "@/features/account";
 import { PushDevicesSection } from "@/features/notifications";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -23,8 +23,8 @@ import { SettingRow } from "@/shared/ui/setting-row";
 export const Route = createFileRoute("/_app/account/notifications")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.myPreferences,
-      queryFn: () => coworkApi.auth.getMyPreferences(),
+      queryKey: fellowQueryKeys.myPreferences,
+      queryFn: () => fellowApi.auth.getMyPreferences(),
       staleTime: 30_000,
     }),
   component: AccountNotificationsPage,
@@ -178,7 +178,7 @@ function AccountNotificationsEditor({
               정한 시간 동안은 멘션과 메시지 알림을 조용히 모아 두어요.
             </p>
           </div>
-          <CoworkToggle
+          <FellowToggle
             checked={draft.dndEnabled}
             ariaLabel="방해 금지 예약"
             onChange={(next) => setDraft((prev) => ({ ...prev, dndEnabled: next }))}
@@ -214,7 +214,7 @@ function AccountNotificationsEditor({
               <span className="text-[14px] md:text-[13px] font-medium text-normal min-w-0 flex-1 pr-1 break-keep">
                 주말(토 · 일) 전체 무음
               </span>
-              <CoworkToggle
+              <FellowToggle
                 checked={draft.dndWeekends}
                 ariaLabel="주말 전체 무음"
                 onChange={(next) => setDraft((prev) => ({ ...prev, dndWeekends: next }))}
@@ -230,7 +230,7 @@ function AccountNotificationsEditor({
           title="데스크톱 · 모바일 푸시 알림"
           description="창이 닫혀 있을 때도 멘션과 DM을 받아요."
           control={
-            <CoworkToggle
+            <FellowToggle
               checked={draft.pushEnabled}
               ariaLabel="데스크톱 및 모바일 푸시 알림"
               onChange={(next) => setDraft((prev) => ({ ...prev, pushEnabled: next }))}
@@ -269,7 +269,7 @@ function AccountNotificationsEditor({
           title="오프라인 이메일 요약"
           description="30분 이상 읽지 않은 멘션만 메일로 모아서 보내요."
           control={
-            <CoworkToggle
+            <FellowToggle
               checked={draft.emailDigestEnabled}
               ariaLabel="오프라인 이메일 요약"
               onChange={(next) => setDraft((prev) => ({ ...prev, emailDigestEnabled: next }))}
@@ -281,7 +281,7 @@ function AccountNotificationsEditor({
           title="에이전트 승인 요청 우선 알림"
           description="방해 금지 중에도 쓰기 승인 요청은 즉시 알려요."
           control={
-            <CoworkToggle
+            <FellowToggle
               checked={draft.approvalPriorityEnabled}
               ariaLabel="에이전트 승인 요청 우선 알림"
               onChange={(next) => setDraft((prev) => ({ ...prev, approvalPriorityEnabled: next }))}
@@ -293,7 +293,7 @@ function AccountNotificationsEditor({
           title="알림음 재생"
           description="새 멘션이나 승인 요청이 도착할 때 짧은 효과음을 재생해요."
           control={
-            <CoworkToggle
+            <FellowToggle
               checked={draft.soundEnabled}
               ariaLabel="알림음 재생"
               onChange={(next) => setDraft((prev) => ({ ...prev, soundEnabled: next }))}

@@ -1,4 +1,4 @@
-# Cowork 단일 앱 컨테이너(NestJS API + Remote MCP + 정적 웹/PWA) 멀티스테이지 빌드
+# Fellow 단일 앱 컨테이너(NestJS API + Remote MCP + 정적 웹/PWA) 멀티스테이지 빌드
 FROM node:24-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
@@ -11,10 +11,10 @@ ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 COPY client/pnpm-workspace.yaml client/package.json client/pnpm-lock.yaml ./
 COPY client/packages/desktop-contract/package.json ./packages/desktop-contract/
 COPY client/apps/web/package.json ./apps/web/
-RUN pnpm install --frozen-lockfile --filter @cowork/web...
+RUN pnpm install --frozen-lockfile --filter @fellow/web...
 COPY client/packages/desktop-contract ./packages/desktop-contract
 COPY client/apps/web ./apps/web
-RUN pnpm --filter @cowork/web... build
+RUN pnpm --filter @fellow/web... build
 
 # 2. 백엔드 빌드 (server/)
 FROM base AS server-builder
@@ -36,7 +36,7 @@ RUN apt-get update \
 
 ENV NODE_ENV=production
 ENV PORT=3000
-ENV COWORK_STATIC_DIR=/app/public
+ENV FELLOW_STATIC_DIR=/app/public
 
 COPY --from=server-builder /build/server/package.json ./package.json
 COPY --from=server-builder /build/server/node_modules ./node_modules

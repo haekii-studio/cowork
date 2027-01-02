@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Callout, Field, RadioGroup, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PermissionKey, RoleView } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
@@ -76,14 +76,14 @@ export function AdminRoleCreateModal({
 
   const createMutation = useMutation({
     mutationFn: () =>
-      coworkApi.roles.create({
+      fellowApi.roles.create({
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim() || undefined,
         permissions: resolveSeedPermissions(),
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.roles });
       toast.show({ title: `'${created.name}' 역할을 만들었어요.`, color: "success" });
       onCreated?.(created);
       onClose();
@@ -120,13 +120,13 @@ export function AdminRoleCreateModal({
   const content = (
     <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="cowork-mobile-bar border-b border-surface/70">
-          <div className="cowork-mobile-bar-left min-w-0">
+        <header className="fellow-mobile-bar border-b border-surface/70">
+          <div className="fellow-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={onClose}
-              className="cowork-liquid-glass-btn shrink-0"
+              className="fellow-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -255,7 +255,7 @@ export function AdminRoleCreateModal({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-role-create-modal"
+      id="fellow-role-create-modal"
       open={open}
       label="새 역할 만들기"
       onClose={onClose}

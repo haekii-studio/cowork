@@ -11,13 +11,13 @@ import {
   getBuilderSourceSubtitle,
 } from "@/features/builder";
 import { PluginIconTile } from "@/features/plugins";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { PluginSummaryView } from "@/shared/api/types";
 import { canViewBuilderSources, hasPermission } from "@/shared/lib/permissions";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
@@ -26,8 +26,8 @@ type SortMode = "recent" | "name";
 export const Route = createFileRoute("/_app/builder/plugins/")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.plugins({ source: "all", capability: "all" }),
-      queryFn: () => coworkApi.plugins.list({ source: "all", capability: "all" }),
+      queryKey: fellowQueryKeys.plugins({ source: "all", capability: "all" }),
+      queryFn: () => fellowApi.plugins.list({ source: "all", capability: "all" }),
     }),
   component: BuilderPluginsPage,
 });
@@ -73,21 +73,21 @@ function BuilderPluginsPage() {
   }, [openMenuKey]);
 
   const pluginsQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ source: "all", capability: "all" }),
-    queryFn: () => coworkApi.plugins.list({ source: "all", capability: "all" }),
+    queryKey: fellowQueryKeys.plugins({ source: "all", capability: "all" }),
+    queryFn: () => fellowApi.plugins.list({ source: "all", capability: "all" }),
   });
 
   const invalidateAll = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.builderSources }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.adminNavApps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.builderSources }),
     ]);
 
   const syncMutation = useMutation({
     mutationFn: (plugin: PluginSummaryView) =>
-      coworkApi.plugins.sync(plugin.slug, plugin.itemType),
+      fellowApi.plugins.sync(plugin.slug, plugin.itemType),
     onSuccess: (res, plugin) => {
       void invalidateAll();
       setOpenMenuKey(null);
@@ -107,7 +107,7 @@ function BuilderPluginsPage() {
 
   const uninstallMutation = useMutation({
     mutationFn: (plugin: PluginSummaryView) =>
-      coworkApi.plugins.uninstall(plugin.slug, plugin.itemType),
+      fellowApi.plugins.uninstall(plugin.slug, plugin.itemType),
     onSuccess: (_res, plugin) => {
       void invalidateAll();
       setOpenMenuKey(null);
@@ -218,13 +218,13 @@ function BuilderPluginsPage() {
               <Spinner label="플러그인 목록 불러오는 중" />
             </div>
           ) : pluginsQuery.isError ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               kind="error"
               title="플러그인 목록을 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
             />
           ) : allCount === 0 ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               kind="empty"
               title="아직 동기화된 플러그인이 없어요"
               description={
@@ -246,7 +246,7 @@ function BuilderPluginsPage() {
               }
             />
           ) : filteredPlugins.length === 0 ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               kind="search"
               title="검색 결과가 없어요"
               description="다른 키워드로 다시 검색해 보세요."
@@ -364,14 +364,14 @@ function BuilderPluginsPage() {
                           <div
                             role="menu"
                             aria-label={`${plugin.title} 작업`}
-                            className="cowork-menu-popover absolute right-0 top-8 z-40 min-w-[172px]"
+                            className="fellow-menu-popover absolute right-0 top-8 z-40 min-w-[172px]"
                           >
                             <Link
                               to="/builder/plugins/$slug"
                               params={{ slug: plugin.slug }}
                               search={{ itemType: plugin.itemType, tab: "overview" }}
                               role="menuitem"
-                              className="cowork-menu-item"
+                              className="fellow-menu-item"
                               onClick={() => setOpenMenuKey(null)}
                             >
                               <Icon name="info" size={15} className="text-quiet" />
@@ -381,7 +381,7 @@ function BuilderPluginsPage() {
                               <button
                                 type="button"
                                 role="menuitem"
-                                className="cowork-menu-item"
+                                className="fellow-menu-item"
                                 onClick={() => syncMutation.mutate(plugin)}
                               >
                                 <Icon name="refresh" size={15} className="text-quiet" />
@@ -392,7 +392,7 @@ function BuilderPluginsPage() {
                               to="/builder/tester"
                               search={{ slug: plugin.slug, itemType: plugin.itemType }}
                               role="menuitem"
-                              className="cowork-menu-item"
+                              className="fellow-menu-item"
                               onClick={() => setOpenMenuKey(null)}
                             >
                               <Icon name="workflow" size={15} className="text-quiet" />
@@ -403,7 +403,7 @@ function BuilderPluginsPage() {
                               params={{ slug: plugin.slug }}
                               search={{ itemType: plugin.itemType }}
                               role="menuitem"
-                              className="cowork-menu-item"
+                              className="fellow-menu-item"
                               onClick={() => setOpenMenuKey(null)}
                             >
                               <Icon name="external-link" size={15} className="text-quiet" />
@@ -415,7 +415,7 @@ function BuilderPluginsPage() {
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="cowork-menu-item"
+                                  className="fellow-menu-item"
                                   onClick={() => uninstallMutation.mutate(plugin)}
                                 >
                                   <Icon name="close" size={15} className="text-quiet" />

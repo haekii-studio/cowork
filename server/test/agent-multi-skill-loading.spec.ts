@@ -69,7 +69,7 @@ describe("ADR-0018 Slice 2: 멀티 스킬 온디맨드 로딩 · 동적 예산 A
       defaultModel: options.modelId ?? "claude-sonnet-4-5",
       apiKeyEncrypted: encryptSecret(
         "dummy-api-key-123456",
-        env.COWORK_SECRET_KEY ?? env.SESSION_SECRET,
+        env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET,
       ),
       apiKeyHint: "dumm...3456",
       isDefault: true,

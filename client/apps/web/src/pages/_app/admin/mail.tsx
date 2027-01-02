@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminSmtpPanel } from "@/features/admin/admin-smtp-panel";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 
 export const Route = createFileRoute("/_app/admin/mail")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.smtpSettings,
-      queryFn: () => coworkApi.smtp.get(),
+      queryKey: fellowQueryKeys.smtpSettings,
+      queryFn: () => fellowApi.smtp.get(),
     }),
   component: AdminMailPage,
 });

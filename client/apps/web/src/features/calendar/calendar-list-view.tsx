@@ -3,7 +3,7 @@ import { format, isToday } from "date-fns";
 import { ko } from "date-fns/locale";
 import { Badge, Button } from "@haekii-studio/ui-react";
 import type { CalendarEventOccurrenceView } from "@/shared/api/types";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { CALENDAR_SCOPE_LABELS, resolveCalendarPalette } from "./calendar-colors";
 import { formatTimeShort, getEventDaySpan, safeParseIso } from "./calendar-date";
@@ -48,7 +48,7 @@ export function CalendarListView({
   if (groups.length === 0) {
     return (
       <div className="flex-1 min-h-0 flex items-center justify-center p-6">
-        <CoworkEmptyState
+        <FellowEmptyState
           kind="empty"
           size="m"
           title="표시할 일정이 없어요"

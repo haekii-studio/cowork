@@ -27,8 +27,8 @@ export const AGENT_ENGINE_META: Record<
   { label: string; shortLabel: string; badge?: string; desc: string }
 > = {
   builtin: {
-    label: "Cowork 기본",
-    shortLabel: "Cowork 기본",
+    label: "Fellow 기본",
+    shortLabel: "Fellow 기본",
     badge: "내장",
     desc: "등록된 AI 키로 실행해요",
   },

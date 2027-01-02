@@ -4,7 +4,7 @@ import {
   hasUsableActiveHost,
   useHostCatalogState,
 } from "@/features/hosts";
-import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, meQueryOptions } from "@/shared/api/fellow-api";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { AppShell } from "@/widgets/app-shell";
 
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_app")({
     }
     let needsSetup = false;
     try {
-      const status = await coworkApi.auth.setupStatus();
+      const status = await fellowApi.auth.setupStatus();
       needsSetup = status.needsSetup;
     } catch {
       // 서버 일시 오류 시 로그인 화면으로 폴백합니다.

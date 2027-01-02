@@ -28,8 +28,8 @@ export function parseDeviceAgent(userAgentRaw: string | undefined | null): Parse
     };
   }
 
-  // 데스크톱 앱(Cowork Desktop)은 OS 표기와 별도 클라이언트 이름을 명확히 노출해 기기 목록에서 구분합니다.
-  if (/Cowork Desktop|Co-op Desktop|Electron/i.test(ua)) {
+  // 데스크톱 앱(Fellow Desktop)은 OS 표기와 별도 클라이언트 이름을 명확히 노출해 기기 목록에서 구분합니다.
+  if (/Fellow Desktop|Cowork Desktop|Co-op Desktop|Electron/i.test(ua)) {
     let desktopOs = "기타 OS";
     if (/Windows NT|win32/i.test(ua)) desktopOs = "Windows";
     else if (/Mac OS X|Macintosh|darwin/i.test(ua)) desktopOs = "macOS";
@@ -37,8 +37,8 @@ export function parseDeviceAgent(userAgentRaw: string | undefined | null): Parse
     return {
       deviceType: "desktop",
       os: desktopOs,
-      browser: "Cowork Desktop",
-      defaultDeviceName: `${desktopOs} · Cowork Desktop`,
+      browser: "Fellow Desktop",
+      defaultDeviceName: `${desktopOs} · Fellow Desktop`,
     };
   }
 

@@ -9,7 +9,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   CreatedGitConnectionView,
@@ -87,7 +87,7 @@ export function GitConnectionDialog({
       if (!token.trim()) {
         throw new Error("연결 테스트에 사용할 읽기 전용 토큰을 입력해 주세요.");
       }
-      return coworkApi.builder.sources.verifyConnection({
+      return fellowApi.builder.sources.verifyConnection({
         provider,
         baseUrl: baseUrl.trim(),
         token: token.trim(),
@@ -126,7 +126,7 @@ export function GitConnectionDialog({
       const validInterval = Number.isFinite(interval) && interval >= 60 ? Math.round(interval) : 300;
 
       if (editingConnection) {
-        const updated = await coworkApi.builder.sources.updateConnection(editingConnection.id, {
+        const updated = await fellowApi.builder.sources.updateConnection(editingConnection.id, {
           name: trimmedName,
           baseUrl: trimmedUrl,
           token: trimmedToken || undefined,
@@ -135,7 +135,7 @@ export function GitConnectionDialog({
         });
         return { kind: "updated" as const, updated };
       }
-      const created = await coworkApi.builder.sources.createConnection({
+      const created = await fellowApi.builder.sources.createConnection({
         name: trimmedName,
         provider,
         baseUrl: trimmedUrl,
@@ -147,7 +147,7 @@ export function GitConnectionDialog({
       return { kind: "created" as const, created };
     },
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.builderSources });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.builderSources });
       if (res.kind === "created") {
         toast.show({
           title: `'${res.created.connection.name}' Git 연결을 추가했어요.`,

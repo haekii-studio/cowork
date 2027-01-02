@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Callout, TextField, useToast } from "@haekii-studio/ui-react";
-import type { LocalProviderKind, LocalProviderSummary } from "@cowork/desktop-contract";
+import type { LocalProviderKind, LocalProviderSummary } from "@fellow/desktop-contract";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -160,7 +160,7 @@ export function AddProviderWizardModal({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-add-local-provider-dialog"
+      id="fellow-add-local-provider-dialog"
       open={open}
       label="제공자 추가"
       size="m"

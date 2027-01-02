@@ -36,8 +36,8 @@ export class CalendarDeepLinkPolicy {
     }
 
     try {
-      const parsed = new URL(trimmed, "https://cowork.local");
-      if (parsed.origin !== "https://cowork.local") {
+      const parsed = new URL(trimmed, "https://fellow.local");
+      if (parsed.origin !== "https://fellow.local") {
         throw new DomainRuleViolation("딥링크 경로는 동일 오리진 상대 경로여야 합니다.", [
           { field: "deepLinkPath", message: "외부 주소는 허용되지 않습니다." },
         ]);

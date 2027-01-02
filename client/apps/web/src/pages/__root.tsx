@@ -6,11 +6,11 @@ import { RouteProgressBar } from "@/app/router/route-progress-bar";
 import { DesktopHostBridgeSync } from "@/features/hosts";
 import { hasUsableActiveHost } from "@/features/hosts";
 import { PwaStatusBanners } from "@/features/pwa";
-import { brandingQueryOptions } from "@/shared/api/cowork-api";
+import { brandingQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 // 코드 분할 보존: AppShell·사이드바가 초기 index 번들에 함께 묶이지 않도록 타이틀바를 직접 import합니다.
 import { DesktopTitlebar } from "@/widgets/app-shell/desktop-titlebar";
 
@@ -47,8 +47,8 @@ function RootLayout() {
 
 function RootNotFound() {
   return (
-    <div style={{ minHeight: "calc(100dvh - var(--cowork-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
-      <CoworkEmptyState
+    <div style={{ minHeight: "calc(100dvh - var(--fellow-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
+      <FellowEmptyState
         stage
         kind="not-found"
         title="페이지를 찾을 수 없습니다"
@@ -82,8 +82,8 @@ function RootError({ error, reset }: ErrorComponentProps) {
         : "잠시 후 다시 시도하거나 홈으로 이동해 주세요.";
 
   return (
-    <div style={{ minHeight: "calc(100dvh - var(--cowork-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
-      <CoworkEmptyState
+    <div style={{ minHeight: "calc(100dvh - var(--fellow-titlebar-h, 0px))", display: "flex", alignItems: "center" }}>
+      <FellowEmptyState
         stage
         kind={kind}
         title={title}

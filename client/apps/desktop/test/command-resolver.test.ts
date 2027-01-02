@@ -87,7 +87,7 @@ test(
   "resolveSpawnSpec + spawnAndCollect executes .cmd inside spaced folder on Windows",
   { skip: process.platform !== "win32" },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork cmd space test "));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fellow cmd space test "));
     const cmdPath = path.join(tmpDir, "echo args.cmd");
     fs.writeFileSync(cmdPath, "@echo off\r\necho %*\r\n", "utf8");
     try {

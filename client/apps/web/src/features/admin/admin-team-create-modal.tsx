@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Callout, Combobox, Field, TextField, Textarea, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import {
   normalizeTeamSlug,
   resolveTeamColorStyle,
@@ -84,7 +84,7 @@ export function AdminTeamCreateModal({
 
   const createMutation = useMutation({
     mutationFn: () =>
-      coworkApi.teams.create({
+      fellowApi.teams.create({
         name: name.trim(),
         slug: normalizedSlug,
         description: description.trim() || undefined,
@@ -95,9 +95,9 @@ export function AdminTeamCreateModal({
         position: teams.filter((t) => (t.parentId ?? "") === parentId).length,
       }),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingDirectory });
       toast.show({ title: `'${created.name}' 팀을 만들었어요.`, color: "success" });
       onCreated?.(created);
       onClose();
@@ -134,13 +134,13 @@ export function AdminTeamCreateModal({
   const body = (
     <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="cowork-mobile-bar border-b border-surface/70">
-          <div className="cowork-mobile-bar-left min-w-0">
+        <header className="fellow-mobile-bar border-b border-surface/70">
+          <div className="fellow-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={onClose}
-              className="cowork-liquid-glass-btn shrink-0"
+              className="fellow-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -308,7 +308,7 @@ export function AdminTeamCreateModal({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-team-create-modal"
+      id="fellow-team-create-modal"
       open={open}
       label="새 팀 만들기"
       onClose={onClose}

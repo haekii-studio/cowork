@@ -7,8 +7,8 @@ import type {
   UserView,
 } from "./types";
 
-/** Cowork 웹 · 데스크톱 공용 TanStack Query 캐시 키 모음입니다. */
-export const coworkQueryKeys = {
+/** Fellow 웹 · 데스크톱 공용 TanStack Query 캐시 키 모음입니다. */
+export const fellowQueryKeys = {
   me: ["auth", "me"] as const,
   myPreferences: ["auth", "me", "preferences"] as const,
   mySessions: ["auth", "sessions"] as const,
@@ -104,7 +104,7 @@ export const coworkQueryKeys = {
 
 export const meQueryOptions = () =>
   queryOptions({
-    queryKey: coworkQueryKeys.me,
+    queryKey: fellowQueryKeys.me,
     queryFn: () => apiRequest<UserView>("/api/v1/auth/me"),
     staleTime: 30_000,
     retry: false,
@@ -113,7 +113,7 @@ export const meQueryOptions = () =>
 export const DEFAULT_BRANDING: PublicBrandingView = {
   hostId: undefined,
   serverVersion: undefined,
-  name: "Cowork",
+  name: "Fellow",
   tagline: "팀의 대화와 사내 앱이 모이는 공간",
   themeColor: "#14161B",
   hasCustomLogo: false,
@@ -128,7 +128,7 @@ export const DEFAULT_BRANDING: PublicBrandingView = {
 
 export const brandingQueryOptions = () =>
   queryOptions({
-    queryKey: coworkQueryKeys.branding,
+    queryKey: fellowQueryKeys.branding,
     queryFn: () => apiRequest<PublicBrandingView>("/api/v1/branding"),
     staleTime: 60_000,
     retry: 1,

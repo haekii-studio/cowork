@@ -9,13 +9,13 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type {
   CatalogItemType,
   CatalogSkillFileSummary,
   PluginSkillSummary,
 } from "@/shared/api/types";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import {
   resolveRelativeDocPath,
   stripYamlFrontmatter,
@@ -260,8 +260,8 @@ export function PluginSkillsExplorer({
   const resolvedSkillSlug = activeSkillSummary?.slug ?? "";
 
   const skillDetailQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginSkillDetail(pluginSlug, resolvedSkillSlug, itemType),
-    queryFn: () => coworkApi.plugins.getPluginSkillDetail(pluginSlug, resolvedSkillSlug, itemType),
+    queryKey: fellowQueryKeys.pluginSkillDetail(pluginSlug, resolvedSkillSlug, itemType),
+    queryFn: () => fellowApi.plugins.getPluginSkillDetail(pluginSlug, resolvedSkillSlug, itemType),
     enabled: Boolean(hasPackageSkills && resolvedSkillSlug),
   });
 
@@ -312,22 +312,22 @@ export function PluginSkillsExplorer({
 
   const subFileQuery = useQuery({
     queryKey: hasPackageSkills
-      ? coworkQueryKeys.pluginSkillEntryFile(
+      ? fellowQueryKeys.pluginSkillEntryFile(
           pluginSlug,
           resolvedSkillSlug,
           resolvedFilePath,
           itemType,
         )
-      : coworkQueryKeys.pluginSkillFile(pluginSlug, resolvedFilePath, itemType),
+      : fellowQueryKeys.pluginSkillFile(pluginSlug, resolvedFilePath, itemType),
     queryFn: () =>
       hasPackageSkills
-        ? coworkApi.plugins.getPluginSkillFile(
+        ? fellowApi.plugins.getPluginSkillFile(
             pluginSlug,
             resolvedSkillSlug,
             resolvedFilePath,
             itemType,
           )
-        : coworkApi.plugins.getSkillFile(pluginSlug, resolvedFilePath, itemType),
+        : fellowApi.plugins.getSkillFile(pluginSlug, resolvedFilePath, itemType),
     enabled: Boolean(step === 3 && isSubFile && (!hasPackageSkills || resolvedSkillSlug)),
   });
 
@@ -351,13 +351,13 @@ export function PluginSkillsExplorer({
   const rawDownloadUrl = isSubFile
     ? subFileQuery.data?.downloadUrl ||
       (hasPackageSkills
-        ? coworkApi.plugins.getPluginSkillFileRawUrl(
+        ? fellowApi.plugins.getPluginSkillFileRawUrl(
             pluginSlug,
             resolvedSkillSlug,
             resolvedFilePath,
             itemType,
           )
-        : coworkApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedFilePath, itemType))
+        : fellowApi.plugins.getSkillFileRawUrl(pluginSlug, resolvedFilePath, itemType))
     : null;
 
   const activeRequires = useMemo(
@@ -416,7 +416,7 @@ export function PluginSkillsExplorer({
 
   if (!hasPackageSkills && !fallbackContentBody?.trim() && fallbackFiles.length === 0) {
     return (
-      <CoworkEmptyState
+      <FellowEmptyState
         kind="empty"
         title="등록된 스킬 문서가 아직 없어요"
         description="연결된 Git 저장소에 SKILL.md 또는 참조 문서를 추가하고 동기화하면 이곳에 표시돼요."
@@ -424,7 +424,7 @@ export function PluginSkillsExplorer({
     );
   }
 
-  const animClass = direction === "back" ? "cowork-drill-back" : "cowork-drill-forward";
+  const animClass = direction === "back" ? "fellow-drill-back" : "fellow-drill-forward";
   const dirSegments = locDir ? locDir.split("/").filter(Boolean) : [];
   const stepKey = `s${step}:${resolvedSkillSlug}:${locDir}:${resolvedFilePath}`;
   const canReturnToSkillList = hasPackageSkills && skills.length >= 2;
@@ -511,7 +511,7 @@ export function PluginSkillsExplorer({
         </div>
 
         {filteredSkills.length === 0 ? (
-          <CoworkEmptyState
+          <FellowEmptyState
             size="s"
             kind="search"
             title="조건에 맞는 스킬이 없어요"
@@ -716,7 +716,7 @@ export function PluginSkillsExplorer({
             </div>
           </Callout>
         ) : dirListing.folders.length === 0 && dirListing.files.length === 0 ? (
-          <CoworkEmptyState
+          <FellowEmptyState
             size="s"
             kind="empty"
             title="이 폴더에는 표시할 파일이 없어요"
@@ -881,7 +881,7 @@ export function PluginSkillsExplorer({
     }
     if (contentFormat === "code" || viewMode === "raw") {
       return (
-        <pre className="cowork-code !m-0 rounded-field border border-surface bg-surface-lowered/40 p-4 overflow-x-auto text-[12px] leading-[1.6]">
+        <pre className="fellow-code !m-0 rounded-field border border-surface bg-surface-lowered/40 p-4 overflow-x-auto text-[12px] leading-[1.6]">
           {currentContent}
         </pre>
       );
@@ -902,7 +902,7 @@ export function PluginSkillsExplorer({
             ) : null}
           </div>
         ) : null}
-        <div className="cowork-doc-markdown min-w-0 overflow-x-auto">
+        <div className="fellow-doc-markdown min-w-0 overflow-x-auto">
           <ChatMarkdown
             content={currentContent}
             stripFrontmatter

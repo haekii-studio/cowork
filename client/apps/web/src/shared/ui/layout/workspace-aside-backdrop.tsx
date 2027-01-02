@@ -31,7 +31,7 @@ export function WorkspaceAsideBackdrop({
   return (
     <button
       type="button"
-      className="cowork-ws-aside-backdrop"
+      className="fellow-ws-aside-backdrop"
       aria-label={label}
       onClick={onClose}
     />

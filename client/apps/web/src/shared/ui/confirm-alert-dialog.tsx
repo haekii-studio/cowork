@@ -51,12 +51,12 @@ export function ConfirmAlertDialog({
       describedBy={descId}
       onClose={onCancel}
     >
-      <div className="cowork-dialog-content">
-        <h2 className="cowork-dialog-title">{title}</h2>
-        <div id={descId} className="cowork-muted">
+      <div className="fellow-dialog-content">
+        <h2 className="fellow-dialog-title">{title}</h2>
+        <div id={descId} className="fellow-muted">
           {description}
         </div>
-        <div className="cowork-row-end">
+        <div className="fellow-row-end">
           <Button type="button" variant="outlined" size="m" disabled={loading} onClick={onCancel}>
             {cancelLabel}
           </Button>

@@ -63,7 +63,7 @@ export class AssistantToolBuilder {
       {
         name: "workspace_overview",
         description:
-          "현재 Cowork 워크스페이스의 브랜딩(이름·소개·버전), 등록된 조직 에이전트, 활성 AI 프로바이더(키 제외), 활성 멤버 수를 조회합니다.",
+          "현재 Fellow 워크스페이스의 브랜딩(이름·소개·버전), 등록된 조직 에이전트, 활성 AI 프로바이더(키 제외), 활성 멤버 수를 조회합니다.",
         source: "core",
         inputJsonSchema: { type: "object", properties: {} },
         execute: async () => {
@@ -592,7 +592,7 @@ export class AssistantToolBuilder {
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
             return {
-              __coworkApprovalRequired: true,
+              __fellowApprovalRequired: true,
               approvalId,
               message:
                 "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인하면 needs-review 초안으로 등록됩니다.",
@@ -613,7 +613,7 @@ export class AssistantToolBuilder {
           });
           onApprovalCreated(approval);
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId: approval.id,
             message:
               "사용자 승인 대기 카드를 생성했습니다. 사용자가 승인하면 needs-review 초안으로 등록됩니다.",
@@ -709,7 +709,7 @@ export class AssistantToolBuilder {
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
             return {
-              __coworkApprovalRequired: true,
+              __fellowApprovalRequired: true,
               approvalId,
               message:
                 "사용자 승인 대기 카드를 생성했습니다. 승인하면 원본을 유지한 채 변경 제안 큐(kb_proposals)에 등록됩니다.",
@@ -730,7 +730,7 @@ export class AssistantToolBuilder {
           });
           onApprovalCreated(approval);
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId: approval.id,
             message:
               "사용자 승인 대기 카드를 생성했습니다. 승인하면 원본을 유지한 채 변경 제안 큐(kb_proposals)에 등록됩니다.",
@@ -829,7 +829,7 @@ export class AssistantToolBuilder {
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
             return {
-              __coworkApprovalRequired: true,
+              __fellowApprovalRequired: true,
               approvalId,
               message:
                 "지식베이스 교체 승인 대기 카드를 생성했습니다. 권한자가 승인하면 기존 항목을 마감하고 신규 항목으로 교체합니다.",
@@ -850,7 +850,7 @@ export class AssistantToolBuilder {
           });
           onApprovalCreated(approval);
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId: approval.id,
             message:
               "지식베이스 교체 승인 대기 카드를 생성했습니다. 권한자가 승인하면 기존 항목을 마감하고 신규 항목으로 교체합니다.",
@@ -860,7 +860,7 @@ export class AssistantToolBuilder {
       {
         name: "feed_publish_post",
         description:
-          "Cowork 팀 피드 홈에 에이전트 보고서 또는 요약 소식을 게시합니다. 즉시 게시되지 않고 사용자 승인 카드가 생성됩니다.",
+          "Fellow 팀 피드 홈에 에이전트 보고서 또는 요약 소식을 게시합니다. 즉시 게시되지 않고 사용자 승인 카드가 생성됩니다.",
         source: "core",
         inputJsonSchema: {
           type: "object",
@@ -893,7 +893,7 @@ export class AssistantToolBuilder {
           if (createExternalApproval) {
             const approvalId = await createExternalApproval(proposal);
             return {
-              __coworkApprovalRequired: true,
+              __fellowApprovalRequired: true,
               approvalId,
               message:
                 "피드 게시 승인 대기 카드를 생성했습니다. 사용자가 승인하면 팀 피드에 게시됩니다.",
@@ -915,7 +915,7 @@ export class AssistantToolBuilder {
           });
           onApprovalCreated(approval);
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId: approval.id,
             message: "피드 게시 승인 대기 카드를 생성했습니다. 사용자가 승인하면 팀 피드에 게시됩니다.",
           };
@@ -957,7 +957,7 @@ export class AssistantToolBuilder {
               if (createExternalApproval) {
                 const approvalId = await createExternalApproval(proposal);
                 return {
-                  __coworkApprovalRequired: true,
+                  __fellowApprovalRequired: true,
                   approvalId,
                   message: "워크스페이스 브랜딩 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
                 };
@@ -977,7 +977,7 @@ export class AssistantToolBuilder {
               });
               onApprovalCreated(approval);
               return {
-                __coworkApprovalRequired: true,
+                __fellowApprovalRequired: true,
                 approvalId: approval.id,
                 message: "워크스페이스 브랜딩 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
               };
@@ -1025,7 +1025,7 @@ export class AssistantToolBuilder {
               if (createExternalApproval) {
                 const approvalId = await createExternalApproval(proposal);
                 return {
-                  __coworkApprovalRequired: true,
+                  __fellowApprovalRequired: true,
                   approvalId,
                   message: "에이전트 설정 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
                 };
@@ -1045,7 +1045,7 @@ export class AssistantToolBuilder {
               });
               onApprovalCreated(approval);
               return {
-                __coworkApprovalRequired: true,
+                __fellowApprovalRequired: true,
                 approvalId: approval.id,
                 message: "에이전트 설정 변경 승인 카드를 생성했습니다. 승인하면 바로 반영됩니다.",
               };
@@ -1062,10 +1062,10 @@ export class AssistantToolBuilder {
         toolArgs: Record<string, unknown>;
       },
       message: string,
-    ): Promise<{ __coworkApprovalRequired: true; approvalId: string; message: string }> => {
+    ): Promise<{ __fellowApprovalRequired: true; approvalId: string; message: string }> => {
       if (createExternalApproval) {
         const approvalId = await createExternalApproval(proposal);
-        return { __coworkApprovalRequired: true, approvalId, message };
+        return { __fellowApprovalRequired: true, approvalId, message };
       }
       const approval = AssistantApproval.createPending({
         id: crypto.randomUUID(),
@@ -1081,7 +1081,7 @@ export class AssistantToolBuilder {
         await this.repo.saveApproval(approval);
       });
       onApprovalCreated(approval);
-      return { __coworkApprovalRequired: true, approvalId: approval.id, message };
+      return { __fellowApprovalRequired: true, approvalId: approval.id, message };
     };
 
     const calendarTools: AgentRuntimeTool[] = this.calendar
@@ -1541,7 +1541,7 @@ export class AssistantToolBuilder {
 
       const res = await this.feed.publishSystemPost({
         authorType: "agent",
-        authorName: "Cowork 에이전트",
+        authorName: "Fellow 에이전트",
         authorHandle: `@assistant-${principal.email.split("@")[0] ?? "user"}`,
         authorAvatarStyle: "pastel",
         authorBadge: "에이전트 보고",

@@ -1,4 +1,4 @@
-import type { DesktopBridge } from "@cowork/desktop-contract";
+import type { DesktopBridge } from "@fellow/desktop-contract";
 import { sanitizeDeepLinkPath } from "@/shared/lib/deep-link";
 import { getDesktopBridge, isDesktopRuntime } from "./runtime";
 
@@ -22,12 +22,12 @@ interface NavigatorWithBadge {
   clearAppBadge?: () => Promise<void>;
 }
 
-let baseDocumentTitle = typeof document !== "undefined" ? document.title : "Cowork";
+let baseDocumentTitle = typeof document !== "undefined" ? document.title : "Fellow";
 let currentUnreadTitleCount = 0;
 
 function applyDocumentTitle(): void {
   if (typeof document === "undefined") return;
-  const safeBase = baseDocumentTitle.trim() || "Cowork";
+  const safeBase = baseDocumentTitle.trim() || "Fellow";
   document.title = currentUnreadTitleCount > 0 ? `(${currentUnreadTitleCount}) ${safeBase}` : safeBase;
 }
 
@@ -36,7 +36,7 @@ function applyDocumentTitle(): void {
  * 미확인 건수가 있으면 `(N) 기본 제목` 형식을 그대로 유지합니다.
  */
 export function setBaseDocumentTitle(title: string): void {
-  baseDocumentTitle = title.trim() || "Cowork";
+  baseDocumentTitle = title.trim() || "Fellow";
   applyDocumentTitle();
 }
 
@@ -74,7 +74,7 @@ export async function closeRoomNotifications(
   if ("serviceWorker" in navigator) {
     try {
       navigator.serviceWorker.controller?.postMessage({
-        type: "cowork:close-room-notifications",
+        type: "fellow:close-room-notifications",
         roomId,
         roomPublicId: roomPublicId ?? null,
       });

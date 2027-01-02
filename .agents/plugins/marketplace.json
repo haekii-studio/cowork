@@ -1,14 +1,14 @@
 {
-  "name": "cowork",
+  "name": "fellow",
   "interface": {
-    "displayName": "Cowork"
+    "displayName": "Fellow"
   },
   "plugins": [
     {
-      "name": "cowork",
+      "name": "fellow",
       "source": {
         "source": "local",
-        "path": "./plugins/cowork"
+        "path": "./plugins/fellow"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -17,10 +17,10 @@
       "category": "Productivity"
     },
     {
-      "name": "cowork-builder",
+      "name": "fellow-builder",
       "source": {
         "source": "local",
-        "path": "./plugins/cowork-builder"
+        "path": "./plugins/fellow-builder"
       },
       "policy": {
         "installation": "AVAILABLE",

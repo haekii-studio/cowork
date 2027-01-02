@@ -42,7 +42,7 @@ export function UserAvatar({
   style,
 }: UserAvatarProps) {
   const spec = resolveUserAvatarSpec({
-    seed: seed ?? name ?? "cowork",
+    seed: seed ?? name ?? "fellow",
     member,
     style: avatarStyle,
     bgColor,

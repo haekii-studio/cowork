@@ -38,7 +38,17 @@ function readStoredWidth(
 ): number {
   if (typeof window === "undefined") return defaultWidth;
   try {
-    const raw = Number.parseInt(window.localStorage.getItem(storageKey) ?? "", 10);
+    const candidates = [storageKey];
+    if (storageKey.startsWith("fellow:")) {
+      const rest = storageKey.slice("fellow:".length);
+      candidates.push(`cowork:${rest}`, `coop:${rest}`, `den:${rest}`);
+    }
+    let stored: string | null = null;
+    for (const key of candidates) {
+      stored = window.localStorage.getItem(key);
+      if (stored !== null) break;
+    }
+    const raw = Number.parseInt(stored ?? "", 10);
     if (!Number.isFinite(raw)) return defaultWidth;
     return clampWidth(raw, minWidth, maxWidth);
   } catch {

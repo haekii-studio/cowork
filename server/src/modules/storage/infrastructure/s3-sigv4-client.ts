@@ -13,7 +13,7 @@ import {
 export class S3SigV4Client {
   private static readonly REQUEST_TIMEOUT_MS = 15_000;
   private static readonly PROBE_TIMEOUT_MS = 8_000;
-  private static readonly PROBE_PAYLOAD = "cowork-storage-probe";
+  private static readonly PROBE_PAYLOAD = "fellow-storage-probe";
 
   async validateEndpoint(driver: RemoteStorageDriver, endpoint: string): Promise<URL> {
     const trimmed = endpoint.trim();

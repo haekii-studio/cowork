@@ -24,7 +24,7 @@ export class McpServerFactory {
     const instructions = await this.buildInstructions(ctx);
     const server = new McpServer(
       {
-        name: "cowork",
+        name: "fellow",
         version: "0.3.3",
       },
       {
@@ -44,10 +44,10 @@ export class McpServerFactory {
 
     if (!ctx.boundProject) {
       return [
-        "Cowork Remote MCP 서버에 전역 모드로 연결되었습니다.",
+        "Fellow Remote MCP 서버에 전역 모드로 연결되었습니다.",
         "1. 회사 공통 지식베이스·플러그인 조회 및 제안·생성(`ontology_search`, `ontology_pinned_summary`, `ontology_get`, `ontology_impact`, `ontology_schema`, `ontology_check`, `ontology_create`, `ontology_propose_change`, `ontology_supersede`, `catalog_search`, `catalog_get_skill`, `catalog_get_mcp_spec`)은 OAuth 2.1 브라우저 로그인 또는 PAT 토큰으로 즉시 호출할 수 있습니다.",
-        "2. 프로젝트 파일 동기화(`cowork_project_context`, `cowork_recommend_context`, `cowork_pull_context`, `cowork_check_drift`, `cowork_freeze_context`, `cowork_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.cowork-project.json`의 `project_context: { project }`가 필요합니다.",
-        "3. 사용자가 명시적으로 'Cowork로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `cowork_init_project`를 호출하세요.",
+        "2. 프로젝트 파일 동기화(`fellow_project_context`, `fellow_recommend_context`, `fellow_pull_context`, `fellow_check_drift`, `fellow_freeze_context`, `fellow_propose_upstream`)는 저장소 루트의 `.agents/context.lock.json` 또는 `.fellow-project.json`의 `project_context: { project }`가 필요합니다.",
+        "3. 사용자가 명시적으로 'Fellow로 온보딩해 줘'라고 요청한 경우 현재 저장소를 파악한 뒤 `fellow_init_project`를 호출하세요.",
       ].join("\n") + pinnedBlock;
     }
 
@@ -59,11 +59,11 @@ export class McpServerFactory {
       .join("\n");
 
     return [
-      `Cowork Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
+      `Fellow Remote MCP에 프로젝트 '${project.slug}'(${project.name}) 문맥으로 연결되었습니다.`,
       project.ontologyProductKey ? `연결 제품 지식베이스: ${project.ontologyProductKey}` : "",
       policyLines ? `적용 정책 요약:\n${policyLines}` : "",
       pinnedSummary.markdown || "",
-      "규칙: `.agents/context.lock.json` 기준으로 모든 스킬·규칙의 단일 Git 원본을 `.agents/skills/<skill-slug>/`에 배치합니다. `agents_routed` 필수 규칙만 루트 `AGENTS.md` 라우팅 표에 기록하고, `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/` 등 참여 에이전트별 경로는 로컬 심링크(Windows 정션)로 연결한 뒤 `.gitignore`로 제외하세요. 온보딩·검진·업데이트·프리징·역기여가 필요하면 `cowork_*_context` / `cowork_propose_upstream` 도구를 호출하세요.",
+      "규칙: `.agents/context.lock.json` 기준으로 모든 스킬·규칙의 단일 Git 원본을 `.agents/skills/<skill-slug>/`에 배치합니다. `agents_routed` 필수 규칙만 루트 `AGENTS.md` 라우팅 표에 기록하고, `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/` 등 참여 에이전트별 경로는 로컬 심링크(Windows 정션)로 연결한 뒤 `.gitignore`로 제외하세요. 온보딩·검진·업데이트·프리징·역기여가 필요하면 `fellow_*_context` / `fellow_propose_upstream` 도구를 호출하세요.",
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -102,7 +102,7 @@ export class McpServerFactory {
         userId: ctx.principal.userId,
         patId: ctx.principal.patId ?? null,
         projectSlug: projectContextArg?.project ?? projectSlug,
-        guardMode: message.includes("COWORK_PROJECT_GUARD_REQUIRED") ? "rejected" : guardMode,
+        guardMode: message.includes("FELLOW_PROJECT_GUARD_REQUIRED") ? "rejected" : guardMode,
         method: "tools/call",
         targetName: toolName,
         status: "denied",
@@ -139,7 +139,7 @@ export class McpServerFactory {
         userId: ctx.principal.userId,
         patId: ctx.principal.patId ?? null,
         projectSlug: projectContextArg?.project ?? ctx.boundProject?.project.slug ?? null,
-        guardMode: message.includes("COWORK_PROJECT_GUARD_REQUIRED") ? "rejected" : "project_query",
+        guardMode: message.includes("FELLOW_PROJECT_GUARD_REQUIRED") ? "rejected" : "project_query",
         method: "tools/call",
         targetName: toolName,
         status: "denied",
@@ -151,12 +151,12 @@ export class McpServerFactory {
 
   private registerTools(server: McpServer, ctx: McpRequestContext): void {
     server.registerTool(
-      "cowork_init_project",
+      "fellow_init_project",
       {
-        title: "새·기존 저장소를 Cowork에 원클릭 온보딩 (자동 등록 + 추천)",
+        title: "새·기존 저장소를 Fellow에 원클릭 온보딩 (자동 등록 + 추천)",
         description:
-          "사용자가 명시적으로 현재 저장소를 Cowork 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 비비밀 폴더 표식 project_context(project), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
-        inputSchema: mcpToolSchemas.coworkInitProject,
+          "사용자가 명시적으로 현재 저장소를 Fellow 조직에 온보딩/등록해 달라고 요청했을 때만 호출합니다. 개인·외부 프로젝트에서는 절대 자동 호출하지 마세요. 프로젝트를 자동 등록(또는 기존 조회)하고 .mcp.json 스니펫, 비비밀 폴더 표식 project_context(project), 스택 맞춤 가이드·스킬·번들 추천 목록을 한 번에 반환합니다.",
+        inputSchema: mcpToolSchemas.fellowInitProject,
       },
       async ({ slug, name, repo_slug, visibility, stacks, files, keywords }) => {
         const started = Date.now();
@@ -178,7 +178,7 @@ export class McpServerFactory {
             projectSlug: onboarded.project.slug,
             guardMode: ctx.boundProject ? ctx.boundProject.guardMode : "initialize_open",
             method: "tools/call",
-            targetName: "cowork_init_project",
+            targetName: "fellow_init_project",
             status: "ok",
             latencyMs: Date.now() - started,
           });
@@ -205,9 +205,9 @@ export class McpServerFactory {
             nextSteps: [
               "1. 위 recommendations 목록을 사용자에게 보여주고 채택할 플러그인·스킬·가이드를 확인받으세요.",
               "2. 저장소 루트에 mcpJson 내용(토큰 없는 OAuth 2.1 URL)으로 .mcp.json을 생성하고 .gitignore에 .mcp.json 및 도구별 스킬 링크 경로(.claude/skills/, .cursor/skills/, .codex/skills/, .grok/skills/)를 추가하세요.",
-              "3. 사용자가 선택한 canonicalKey로 cowork_pull_context를 호출하세요(전역 연결이면 위 projectContext를 project_context 인자로 함께 전달).",
+              "3. 사용자가 선택한 canonicalKey로 fellow_pull_context를 호출하세요(전역 연결이면 위 projectContext를 project_context 인자로 함께 전달).",
               "4. 반환된 모든 스킬·규칙을 단일 Git 원본 경로(`.agents/skills/<slug>/`)와 `.agents/context.lock.json`에 기록하고, 루트 `AGENTS.md` 관리 블록에는 `agents_routed` 필수 규칙 라우팅 표만 반영하세요(일반 스킬 목록은 온디맨드 자동 탐색 유지를 위해 중복 기재하지 않습니다).",
-              "5. `.agents/skills/`를 직접 읽지 않는 로컬 도구를 위해 `.claude/skills/<slug>`, `.cursor/skills/<slug>`, `.codex/skills/<slug>`, `.grok/skills/<slug>` → `.agents/skills/<slug>` 심링크/정션을 연결(Git 제외)한 뒤 cowork_check_drift로 동기화 상태를 검증하세요.",
+              "5. `.agents/skills/`를 직접 읽지 않는 로컬 도구를 위해 `.claude/skills/<slug>`, `.cursor/skills/<slug>`, `.codex/skills/<slug>`, `.grok/skills/<slug>` → `.agents/skills/<slug>` 심링크/정션을 연결(Git 제외)한 뒤 fellow_check_drift로 동기화 상태를 검증하세요.",
             ],
           });
         } catch (err) {
@@ -218,7 +218,7 @@ export class McpServerFactory {
             projectSlug: slug,
             guardMode: "rejected",
             method: "tools/call",
-            targetName: "cowork_init_project",
+            targetName: "fellow_init_project",
             status: "denied",
             latencyMs: Date.now() - started,
           });
@@ -228,15 +228,15 @@ export class McpServerFactory {
     );
 
     server.registerTool(
-      "cowork_project_context",
+      "fellow_project_context",
       {
         title: "현재 프로젝트 온톨로지 및 번들 문맥 조회",
         description:
           "연결된 프로젝트의 제품 온톨로지, 적용 정책, 관련 도메인, 시크릿 위치표 및 추천 번들을 반환합니다.",
-        inputSchema: mcpToolSchemas.coworkProjectContext,
+        inputSchema: mcpToolSchemas.fellowProjectContext,
       },
       async ({ project_context }) =>
-        this.runGuardedTool(ctx, "cowork_project_context", project_context, async (access) => {
+        this.runGuardedTool(ctx, "fellow_project_context", project_context, async (access) => {
           const [ontologyBundle, bundles] = await Promise.all([
             this.ontology.getProjectContext(access.project.ontologyProductKey),
             this.catalog.listBundles(ctx.principal),
@@ -336,7 +336,7 @@ export class McpServerFactory {
       "ontology_get",
       {
         title: "레이어 1 엔티티 단건 상세 조회",
-        description: "entity_key(예: product.cowork, policy.no-secrets)의 속성과 연결 관계를 조회합니다.",
+        description: "entity_key(예: product.fellow, policy.no-secrets)의 속성과 연결 관계를 조회합니다.",
         inputSchema: mcpToolSchemas.ontologyGet,
       },
       async ({ entity_key, project_context }) =>
@@ -590,15 +590,15 @@ export class McpServerFactory {
     );
 
     server.registerTool(
-      "cowork_recommend_context",
+      "fellow_recommend_context",
       {
         title: "프로젝트 온보딩용 플러그인·스킬·가이드 추천",
         description:
           "저장소의 스택·파일 신호를 기반으로 `.agents/skills/` 단일 원본 경로에 채택할 만한 스킬·규칙·플러그인을 추천합니다.",
-        inputSchema: mcpToolSchemas.coworkRecommendContext,
+        inputSchema: mcpToolSchemas.fellowRecommendContext,
       },
       async ({ stacks, files, keywords, existing_keys, project_context }) =>
-        this.runGuardedTool(ctx, "cowork_recommend_context", project_context, () =>
+        this.runGuardedTool(ctx, "fellow_recommend_context", project_context, () =>
           this.catalog.recommendContext(
             {
               stacks,
@@ -612,15 +612,15 @@ export class McpServerFactory {
     );
 
     server.registerTool(
-      "cowork_pull_context",
+      "fellow_pull_context",
       {
         title: "선택한 플러그인·스킬·가이드를 `.agents/skills/` 단일 원본으로 가져오기",
         description:
           "선택한 플러그인·스킬·가이드의 전체 파일 본문, AGENTS.md `agents_routed` 라우팅 블록, `.agents/context.lock.json` 엔트리, 참여 에이전트 심링크 안내(`.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/`)를 반환합니다.",
-        inputSchema: mcpToolSchemas.coworkPullContext,
+        inputSchema: mcpToolSchemas.fellowPullContext,
       },
       async ({ canonical_keys, project_context }) =>
-        this.runGuardedTool(ctx, "cowork_pull_context", project_context, (access) =>
+        this.runGuardedTool(ctx, "fellow_pull_context", project_context, (access) =>
           this.catalog.pullContext(
             {
               projectId: access.project.id,
@@ -633,15 +633,15 @@ export class McpServerFactory {
     );
 
     server.registerTool(
-      "cowork_check_drift",
+      "fellow_check_drift",
       {
         title: "프로젝트 규칙·스킬 버전 및 로컬 수정(Drift) 검진",
         description:
           ".agents/context.lock.json과 로컬 파일 해시를 서버 최신 버전과 대조해 up_to_date / outdated / drifted / frozen 상태와 권장 액션을 반환합니다.",
-        inputSchema: mcpToolSchemas.coworkCheckDrift,
+        inputSchema: mcpToolSchemas.fellowCheckDrift,
       },
       async ({ items, project_context }) =>
-        this.runGuardedTool(ctx, "cowork_check_drift", project_context, (access) =>
+        this.runGuardedTool(ctx, "fellow_check_drift", project_context, (access) =>
           this.catalog.checkDrift(
             {
               projectId: access.project.id,
@@ -653,15 +653,15 @@ export class McpServerFactory {
     );
 
     server.registerTool(
-      "cowork_freeze_context",
+      "fellow_freeze_context",
       {
         title: "특정 규칙·스킬을 프로젝트 전용으로 프리징(또는 해제)",
         description:
           "이 프로젝트에서 독자 수정해 유지할 규칙·스킬을 frozen 상태로 고정하거나 tracked로 복귀시킵니다.",
-        inputSchema: mcpToolSchemas.coworkFreezeContext,
+        inputSchema: mcpToolSchemas.fellowFreezeContext,
       },
       async ({ canonical_key, reason, unfreeze, project_context }) =>
-        this.runGuardedTool(ctx, "cowork_freeze_context", project_context, (access) =>
+        this.runGuardedTool(ctx, "fellow_freeze_context", project_context, (access) =>
           this.catalog.freezeContext(
             {
               projectId: access.project.id,
@@ -675,15 +675,15 @@ export class McpServerFactory {
     );
 
     server.registerTool(
-      "cowork_propose_upstream",
+      "fellow_propose_upstream",
       {
         title: "프로젝트 로컬 규칙·스킬 개선안을 조직 표준으로 역기여 제안",
         description:
-          "프로젝트에서 검증된 가이드·스킬 수정본을 Cowork 운영자 검토 큐에 제안합니다. 승인 시 새 버전이 발행되어 다른 프로젝트에도 업데이트가 제안됩니다.",
-        inputSchema: mcpToolSchemas.coworkProposeUpstream,
+          "프로젝트에서 검증된 가이드·스킬 수정본을 Fellow 운영자 검토 큐에 제안합니다. 승인 시 새 버전이 발행되어 다른 프로젝트에도 업데이트가 제안됩니다.",
+        inputSchema: mcpToolSchemas.fellowProposeUpstream,
       },
       async ({ canonical_key, base_version, content_body, files, summary, project_context }) =>
-        this.runGuardedTool(ctx, "cowork_propose_upstream", project_context, (access) =>
+        this.runGuardedTool(ctx, "fellow_propose_upstream", project_context, (access) =>
           this.catalog.proposeUpstream(
             {
               projectId: access.project.id,
@@ -720,7 +720,7 @@ export class McpServerFactory {
 
     server.registerResource(
       "project-overview",
-      new ResourceTemplate("cowork://project/{slug}/overview", { list: undefined }),
+      new ResourceTemplate("fellow://project/{slug}/overview", { list: undefined }),
       {
         title: "프로젝트 온톨로지 개요",
         description: "프로젝트 요약, 적용 정책, 관련 도메인 마크다운",
@@ -777,7 +777,7 @@ export class McpServerFactory {
 
     server.registerResource(
       "ontology-entity",
-      new ResourceTemplate("cowork://ontology/{entity_key}", { list: undefined }),
+      new ResourceTemplate("fellow://ontology/{entity_key}", { list: undefined }),
       {
         title: "레이어 1 온톨로지 엔티티 스냅샷",
         mimeType: "application/json",
@@ -803,7 +803,7 @@ export class McpServerFactory {
 
     server.registerResource(
       "skill-body",
-      new ResourceTemplate("cowork://skills/{slug}/SKILL.md", { list: undefined }),
+      new ResourceTemplate("fellow://skills/{slug}/SKILL.md", { list: undefined }),
       {
         title: "스킬 본문 (SKILL.md)",
         mimeType: "text/markdown",
@@ -829,7 +829,7 @@ export class McpServerFactory {
 
     server.registerResource(
       "skill-reference-file",
-      new ResourceTemplate("cowork://skills/{slug}/{+rel_path}", { list: undefined }),
+      new ResourceTemplate("fellow://skills/{slug}/{+rel_path}", { list: undefined }),
       {
         title: "스킬 하위 참조 파일",
         mimeType: "text/markdown",
@@ -856,7 +856,7 @@ export class McpServerFactory {
 
     server.registerResource(
       "approved-mcps",
-      "cowork://mcps/approved",
+      "fellow://mcps/approved",
       {
         title: "승인된 MCP 레지스트리 목록",
         mimeType: "application/json",
@@ -879,11 +879,11 @@ export class McpServerFactory {
 
   private registerPrompts(server: McpServer): void {
     server.registerPrompt(
-      "cowork_onboard",
+      "fellow_onboard",
       {
-        title: "Cowork 프로젝트 원클릭 온보딩",
+        title: "Fellow 프로젝트 원클릭 온보딩",
         description:
-          "현재 저장소를 Cowork에 등록하고 스택에 맞는 조직 가이드·스킬을 추천·설치·검증합니다.",
+          "현재 저장소를 Fellow에 등록하고 스택에 맞는 조직 가이드·스킬을 추천·설치·검증합니다.",
       },
       () => ({
         messages: [
@@ -892,10 +892,10 @@ export class McpServerFactory {
             content: {
               type: "text",
               text: [
-                "현재 저장소를 Cowork 조직에 온보딩해 주세요.",
+                "현재 저장소를 Fellow 조직에 온보딩해 주세요.",
                 "1. 현재 폴더명, git remote, package.json / 주요 설정 파일을 조사해 프로젝트 슬러그·이름·스택·파일 신호를 파악하세요.",
-                "2. `cowork_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
-                "3. 승인받으면 토큰 없는 OAuth 2.1 URL 기반 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` · `.cursor/skills/` · `.codex/skills/` · `.grok/skills/` 포함) → `cowork_pull_context`로 모든 스킬·규칙을 단일 원본 `.agents/skills/<slug>/` 및 `.agents/context.lock.json`에 배치 → `AGENTS.md` 관리 블록에는 `agents_routed` 필수 규칙만 반영(일반 스킬 중복 기재 금지) → 참여 에이전트별 경로(`.claude/skills/<slug>`, `.cursor/skills/<slug>`, `.codex/skills/<slug>`, `.grok/skills/<slug>`) → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `cowork_check_drift`로 검증까지 완료해 주세요.",
+                "2. `fellow_init_project`를 호출해 프로젝트 등록 및 맞춤 추천 목록을 받아 사용자에게 보여주고 채택할 항목을 확인받으세요.",
+                "3. 승인받으면 토큰 없는 OAuth 2.1 URL 기반 `.mcp.json` 생성(.gitignore에 `.mcp.json` 및 `.claude/skills/` · `.cursor/skills/` · `.codex/skills/` · `.grok/skills/` 포함) → `fellow_pull_context`로 모든 스킬·규칙을 단일 원본 `.agents/skills/<slug>/` 및 `.agents/context.lock.json`에 배치 → `AGENTS.md` 관리 블록에는 `agents_routed` 필수 규칙만 반영(일반 스킬 중복 기재 금지) → 참여 에이전트별 경로(`.claude/skills/<slug>`, `.cursor/skills/<slug>`, `.codex/skills/<slug>`, `.grok/skills/<slug>`) → `.agents/skills/<slug>` 로컬 심링크/정션 연결 → `fellow_check_drift`로 검증까지 완료해 주세요.",
               ].join("\n"),
             },
           },
@@ -904,9 +904,9 @@ export class McpServerFactory {
     );
 
     server.registerPrompt(
-      "cowork_doctor",
+      "fellow_doctor",
       {
-        title: "Cowork 규칙·스킬 검진 및 업데이트",
+        title: "Fellow 규칙·스킬 검진 및 업데이트",
         description:
           ".agents/context.lock.json과 로컬 파일 해시를 서버 최신판과 비교해 업데이트·프리징·역기여를 안내합니다.",
       },
@@ -917,9 +917,9 @@ export class McpServerFactory {
             content: {
               type: "text",
               text: [
-                "현재 저장소의 `.agents/context.lock.json`을 읽고 각 가이드·스킬 파일의 현재 SHA-256 해시를 계산한 뒤 `cowork_check_drift`를 호출해 주세요.",
-                "- `outdated` 항목은 변경 요약을 보여주고 `cowork_pull_context` 업데이트 여부를 물어보세요.",
-                "- `drifted` 항목은 프로젝트 전용 프리징(`cowork_freeze_context`) 또는 조직 표준 역기여(`cowork_propose_upstream`) 중 선택지를 안내하세요.",
+                "현재 저장소의 `.agents/context.lock.json`을 읽고 각 가이드·스킬 파일의 현재 SHA-256 해시를 계산한 뒤 `fellow_check_drift`를 호출해 주세요.",
+                "- `outdated` 항목은 변경 요약을 보여주고 `fellow_pull_context` 업데이트 여부를 물어보세요.",
+                "- `drifted` 항목은 프로젝트 전용 프리징(`fellow_freeze_context`) 또는 조직 표준 역기여(`fellow_propose_upstream`) 중 선택지를 안내하세요.",
               ].join("\n"),
             },
           },

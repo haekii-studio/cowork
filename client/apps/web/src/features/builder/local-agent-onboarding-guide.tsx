@@ -159,7 +159,7 @@ export function LocalAgentOnboardingGuide({
                 size="s"
                 value={serverAlias}
                 onChange={(e) => onServerAliasChange(e.target.value)}
-                placeholder="예: cowork-acme"
+                placeholder="예: fellow-acme"
                 className="font-mono text-[12.5px]"
               />
             </Field>
@@ -307,16 +307,16 @@ export function LocalAgentOnboardingGuide({
         id="sec-verify"
         step={4}
         title="연결 확인 · Git 동기화 흐름"
-        description="플러그인 원본은 Git 저장소에만 두고, Cowork가 5분 자동 폴링·웹훅·지금 동기화로 읽어 와요."
+        description="플러그인 원본은 Git 저장소에만 두고, Fellow가 5분 자동 폴링·웹훅·지금 동기화로 읽어 와요."
         isLast
       >
         <DocFlowDiagram
-          ariaLabel="Git 저장소에서 Cowork로 자동 동기화되는 파이프라인"
+          ariaLabel="Git 저장소에서 Fellow로 자동 동기화되는 파이프라인"
           steps={[
-            { title: "1. Git 저장소 푸시", subtitle: ".cowork-plugin/plugin.json" },
+            { title: "1. Git 저장소 푸시", subtitle: ".fellow-plugin/plugin.json" },
             { title: "2. 자동 동기화", subtitle: "5분 폴링 · 웹훅 · 지금 동기화" },
             {
-              title: "3. Cowork 반영",
+              title: "3. Fellow 반영",
               subtitle: "로고 변환 · 비밀키 차단 · 재승인",
               accent: "info",
             },
@@ -349,7 +349,7 @@ export function LocalAgentOnboardingGuide({
               className="text-success-on-quiet shrink-0 mt-0.5"
             />
             <span className="text-normal">
-              로컬 에이전트에서 <DocInlineCode>cowork_check_drift</DocInlineCode> 호출 시{" "}
+              로컬 에이전트에서 <DocInlineCode>fellow_check_drift</DocInlineCode> 호출 시{" "}
               <DocInlineCode>up_to_date</DocInlineCode> 상태를 확인해요.
             </span>
           </div>

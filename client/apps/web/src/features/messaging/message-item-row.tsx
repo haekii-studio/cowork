@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, useToast } from "@haekii-studio/ui-react";
 import { ProfileCard, type ProfileCardProfile } from "@/features/profile-card";
 import { useMyPresence } from "@/features/workspace";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type {
   AvatarArtStyle,
   ChatApprovalView,
@@ -19,7 +19,7 @@ import {
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { AttachmentCardList, type OnPreviewImage } from "@/shared/ui/rich-editor/attachment-components";
-import { CoworkRichMessageView } from "@/shared/ui/rich-editor/cowork-rich-message-view";
+import { FellowRichMessageView } from "@/shared/ui/rich-editor/fellow-rich-message-view";
 import { MessageContextMenu } from "./message-context-menu";
 
 const REACTION_DEFS: ReadonlyArray<{
@@ -426,10 +426,10 @@ export const MessageItemRow = memo(function MessageItemRow({
     const payload = isAgent
       ? { kind: "bot_dm" as const, targetBotId: message.senderBotId! }
       : { kind: "dm" as const, targetUserId: message.senderUserId! };
-    void coworkApi.messaging
+    void fellowApi.messaging
       .createOrOpenRoom(payload)
       .then(async (room) => {
-        await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
         await navigate({ to: "/messages/$roomId", params: { roomId: room.publicId ?? room.id } });
       })
       .catch((err) => {
@@ -454,7 +454,7 @@ export const MessageItemRow = memo(function MessageItemRow({
   ]);
 
   return (
-    <div className="cowork-msg-row-wrap">
+    <div className="fellow-msg-row-wrap">
       {dateDividerLabel ? (
         <div className="flex items-center gap-3 my-3 px-1" role="separator">
           <div className="h-px flex-1 bg-[color-mix(in_oklch,var(--hkui-sys-color-surface-border)_75%,transparent)]" />
@@ -490,7 +490,7 @@ export const MessageItemRow = memo(function MessageItemRow({
         </div>
       ) : (
         <article
-          className={`cowork-msg-row relative rounded-[10px] px-2 -mx-2 transition-colors ${
+          className={`fellow-msg-row relative rounded-[10px] px-2 -mx-2 transition-colors ${
             grouped ? "py-1" : "py-2 mt-1"
           } ${optimistic ? "opacity-75" : ""}`}
           data-actions-open={touchActionsOpen && !editing ? "" : undefined}
@@ -534,7 +534,7 @@ export const MessageItemRow = memo(function MessageItemRow({
             <div className="w-8 shrink-0 flex justify-center">
               {grouped ? (
                 <time
-                  className="cowork-msg-time-mini text-[10.5px] text-quiet/75 leading-[22px] whitespace-nowrap transition-opacity"
+                  className="fellow-msg-time-mini text-[10.5px] text-quiet/75 leading-[22px] whitespace-nowrap transition-opacity"
                   dateTime={message.createdAt}
                 >
                   {formatClockTime(message.createdAt)}
@@ -587,7 +587,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                     </span>
                   </ProfileCard>
                   {isAgent ? (
-                    <span className="cowork-ai-tag" aria-label="에이전트">
+                    <span className="fellow-ai-tag" aria-label="에이전트">
                       AI
                     </span>
                   ) : null}
@@ -736,7 +736,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                     </div>
                   ) : (
                     <>
-                      <CoworkRichMessageView
+                      <FellowRichMessageView
                         bodyText={message.bodyText}
                         bodyDoc={message.bodyDoc}
                       />
@@ -954,7 +954,7 @@ export const MessageItemRow = memo(function MessageItemRow({
           {/* 우상단 L2 호버 액션 툴바 */}
           {!message.deleted && !optimistic && !editing ? (
             <div
-              className="cowork-msg-toolbar absolute right-2 -top-3 z-10 h-8 px-1 rounded-[9px] cowork-l2-overlay inline-flex items-center gap-0.5 transition-opacity"
+              className="fellow-msg-toolbar absolute right-2 -top-3 z-10 h-8 px-1 rounded-[9px] fellow-l2-overlay inline-flex items-center gap-0.5 transition-opacity"
               role="toolbar"
               aria-label="메시지 동작"
             >
@@ -966,7 +966,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                     type="button"
                     aria-busy={pending || undefined}
                     disabled={pending}
-                    className={`cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center ${
+                    className={`fellow-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center ${
                       pending ? "opacity-55 cursor-wait" : ""
                     }`}
                     aria-label={`${def.label} 반응`}
@@ -979,7 +979,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               })}
               <button
                 type="button"
-                className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="fellow-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="답장"
                 title="답장"
                 onClick={() => onReply(message)}
@@ -988,7 +988,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               </button>
               <button
                 type="button"
-                className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                className="fellow-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                 aria-label="스레드 열기"
                 title="스레드"
                 onClick={() => onOpenThread(message)}
@@ -997,7 +997,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               </button>
               <button
                 type="button"
-                className={`cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active inline-flex items-center justify-center ${
+                className={`fellow-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active inline-flex items-center justify-center ${
                   bookmarked ? "text-normal" : "text-quiet hover:text-normal"
                 }`}
                 aria-label={bookmarked ? "북마크 해제" : "북마크 저장"}
@@ -1009,7 +1009,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               {isAgent && onOpenArtifact ? (
                 <button
                   type="button"
-                  className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="fellow-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="아티팩트로 열기"
                   title="아티팩트"
                   onClick={() => onOpenArtifact(message)}
@@ -1020,7 +1020,7 @@ export const MessageItemRow = memo(function MessageItemRow({
               {canEdit ? (
                 <button
                   type="button"
-                  className="cowork-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
+                  className="fellow-msg-action-btn w-7 h-7 rounded-[6px] hover:bg-surface-hover active:bg-surface-active text-quiet hover:text-normal inline-flex items-center justify-center"
                   aria-label="수정"
                   title="수정"
                   onClick={startEdit}
@@ -1044,7 +1044,7 @@ export const MessageItemRow = memo(function MessageItemRow({
                 ) : (
                   <button
                     type="button"
-                    className="cowork-msg-action-btn-danger w-7 h-7 rounded-[6px] hover:bg-danger-quiet text-quiet hover:text-danger-on-quiet inline-flex items-center justify-center"
+                    className="fellow-msg-action-btn-danger w-7 h-7 rounded-[6px] hover:bg-danger-quiet text-quiet hover:text-danger-on-quiet inline-flex items-center justify-center"
                     aria-label="삭제"
                     title="삭제"
                     onClick={() => setConfirmingDelete(true)}

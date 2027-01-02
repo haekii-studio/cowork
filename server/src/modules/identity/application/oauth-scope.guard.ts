@@ -14,7 +14,7 @@ import {
 import { IdentityErrorCode } from "./identity.error-code";
 
 /**
- * 외부 인앱 서버가 Bearer OAuth Access Token으로 Cowork 파운데이션 API에 접근할 때 스코프를 검증합니다.
+ * 외부 인앱 서버가 Bearer OAuth Access Token으로 Fellow 파운데이션 API에 접근할 때 스코프를 검증합니다.
  */
 @Injectable()
 export class OAuthScopeGuard implements CanActivate {

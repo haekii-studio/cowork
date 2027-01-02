@@ -55,7 +55,7 @@ export function CalendarManageDialog({
       open={open}
       label={editingCalendar ? "캘린더 설정" : "새 캘린더 만들기"}
       size="s"
-      className="cowork-flush-dialog"
+      className="fellow-flush-dialog"
       onClose={onClose}
     >
       {open ? (

@@ -13,13 +13,13 @@ import {
   type TeamQuickTemplate,
   type TeamTreeRow,
 } from "@/features/admin";
-import { DEFAULT_BRANDING, coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { DEFAULT_BRANDING, fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { TeamView } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 
@@ -32,16 +32,16 @@ export const Route = createFileRoute("/_app/admin/teams")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.teams,
-        queryFn: () => coworkApi.teams.list(),
+        queryKey: fellowQueryKeys.teams,
+        queryFn: () => fellowApi.teams.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.users,
-        queryFn: () => coworkApi.auth.listUsers(),
+        queryKey: fellowQueryKeys.users,
+        queryFn: () => fellowApi.auth.listUsers(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.branding,
-        queryFn: () => coworkApi.branding.get(),
+        queryKey: fellowQueryKeys.branding,
+        queryFn: () => fellowApi.branding.get(),
       }),
     ]),
   component: AdminTeamsPage,
@@ -60,16 +60,16 @@ function AdminTeamsPage() {
   const isMobile = useIsMobile();
 
   const teamsQuery = useQuery({
-    queryKey: coworkQueryKeys.teams,
-    queryFn: () => coworkApi.teams.list(),
+    queryKey: fellowQueryKeys.teams,
+    queryFn: () => fellowApi.teams.list(),
   });
   const usersQuery = useQuery({
-    queryKey: coworkQueryKeys.users,
-    queryFn: () => coworkApi.auth.listUsers(),
+    queryKey: fellowQueryKeys.users,
+    queryFn: () => fellowApi.auth.listUsers(),
   });
   const brandingQuery = useQuery({
-    queryKey: coworkQueryKeys.branding,
-    queryFn: () => coworkApi.branding.get(),
+    queryKey: fellowQueryKeys.branding,
+    queryFn: () => fellowApi.branding.get(),
   });
 
   const teams = useMemo(() => teamsQuery.data?.items ?? [], [teamsQuery.data?.items]);
@@ -140,11 +140,11 @@ function AdminTeamsPage() {
   const reorderMutation = useMutation({
     mutationFn: async (updates: Array<{ id: string; position: number }>) => {
       await Promise.all(
-        updates.map((u) => coworkApi.teams.update(u.id, { position: u.position })),
+        updates.map((u) => fellowApi.teams.update(u.id, { position: u.position })),
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
       toast.show({ title: "팀 순서를 변경했어요.", color: "success" });
     },
     onError: (err) => {
@@ -156,10 +156,10 @@ function AdminTeamsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.teams.remove(id),
+    mutationFn: (id: string) => fellowApi.teams.remove(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
       toast.show({ title: "팀을 삭제했어요.", color: "success" });
       setDeleteTarget(null);
     },
@@ -245,7 +245,7 @@ function AdminTeamsPage() {
 
   if (teamsQuery.isPending && teams.length === 0) {
     return (
-      <div className="cowork-v2-page items-center justify-center py-24">
+      <div className="fellow-v2-page items-center justify-center py-24">
         <Spinner />
       </div>
     );
@@ -254,13 +254,13 @@ function AdminTeamsPage() {
   // 4-T0 / 4-T0M: 0개 빈 상태 (상단 CTA · 검색 · 보기 전환 탭 숨김)
   if (teams.length === 0) {
     return (
-      <div className="cowork-v2-page">
-        <header className="cowork-mobile-bar md:hidden">
-          <div className="cowork-mobile-bar-left">
+      <div className="fellow-v2-page">
+        <header className="fellow-mobile-bar md:hidden">
+          <div className="fellow-mobile-bar-left">
             <Link
               to="/admin"
               aria-label="설정 목록으로 돌아가기"
-              className="cowork-liquid-glass-btn"
+              className="fellow-liquid-glass-btn"
             >
               <Icon name="arrow-left" size={18} />
             </Link>
@@ -285,7 +285,7 @@ function AdminTeamsPage() {
 
           <div className="flex-1 flex flex-col justify-center md:flex-none md:justify-start gap-5 md:gap-6 md:pt-8">
             <div>
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 title="아직 만든 팀이 없어요"
                 description="필요할 때 팀을 만들어 소속을 나눌 수 있어요."
@@ -356,14 +356,14 @@ function AdminTeamsPage() {
       : "멤버 계정과 문서는 그대로 유지돼요. 되돌릴 수 없으니 신중하게 확인해 주세요.";
 
   return (
-    <div className="cowork-v2-page" ref={menuContainerRef}>
+    <div className="fellow-v2-page" ref={menuContainerRef}>
       {/* 모바일 플로팅 56px 헤더 */}
-      <header className="cowork-mobile-bar md:hidden">
-        <div className="cowork-mobile-bar-left">
+      <header className="fellow-mobile-bar md:hidden">
+        <div className="fellow-mobile-bar-left">
           <Link
             to="/admin"
             aria-label="설정 목록으로 돌아가기"
-            className="cowork-liquid-glass-btn"
+            className="fellow-liquid-glass-btn"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -371,7 +371,7 @@ function AdminTeamsPage() {
             팀
           </h1>
         </div>
-        <div className="cowork-mobile-bar-right">
+        <div className="fellow-mobile-bar-right">
           {viewMode === "list" ? (
             <button
               type="button"
@@ -381,7 +381,7 @@ function AdminTeamsPage() {
                 setMobileSearchOpen((prev) => !prev);
                 if (mobileSearchOpen) setSearchText("");
               }}
-              className="cowork-liquid-glass-btn"
+              className="fellow-liquid-glass-btn"
             >
               <Icon name="search" size={17} />
             </button>
@@ -390,7 +390,7 @@ function AdminTeamsPage() {
             type="button"
             aria-label="팀 만들기"
             onClick={() => openCreateModal()}
-            className="cowork-liquid-primary-pill w-9 h-9 px-0 rounded-full"
+            className="fellow-liquid-primary-pill w-9 h-9 px-0 rounded-full"
           >
             <Icon name="plus" size={17} />
           </button>
@@ -446,7 +446,7 @@ function AdminTeamsPage() {
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="cowork-liquid-primary-pill px-4 shrink-0"
+            className="fellow-liquid-primary-pill px-4 shrink-0"
           >
             <Icon name="plus" size={15} />
             <span>팀 만들기</span>

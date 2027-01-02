@@ -3,16 +3,16 @@ interface ShellIconProps {
   className?: string;
 }
 
-interface CoworkBrandMarkProps {
+interface FellowBrandMarkProps {
   size?: number | "full";
   className?: string;
 }
 
 /**
- * 기본 Cowork 브랜드 로고 마크 (시안 C 2×2 모듈러 허브 심볼).
+ * 기본 Fellow 브랜드 로고 마크 (시안 C 2×2 모듈러 허브 심볼).
  * 커스텀 로고가 없을 때 40px 통합 바, 설정, 진입 화면, 모바일 홈 등에 공용으로 사용합니다.
  */
-export function CoworkBrandMark({ size = 16, className }: CoworkBrandMarkProps) {
+export function FellowBrandMark({ size = 16, className }: FellowBrandMarkProps) {
   const dim = size === "full" ? undefined : size;
   return (
     <svg

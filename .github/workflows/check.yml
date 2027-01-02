@@ -51,7 +51,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: client/pnpm-lock.yaml
       - name: Install web workspace dependencies
-        run: pnpm install --frozen-lockfile --filter @cowork/web...
+        run: pnpm install --frozen-lockfile --filter @fellow/web...
       - name: Run web check
         run: pnpm check:web
 
@@ -74,8 +74,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: client/pnpm-lock.yaml
       - name: Install desktop workspace dependencies
-        run: pnpm install --frozen-lockfile --filter @cowork/desktop...
+        run: pnpm install --frozen-lockfile --filter @fellow/desktop...
       - name: Run desktop check
         run: pnpm check:desktop
       - name: Run desktop unit tests
-        run: pnpm --filter @cowork/desktop test
+        run: pnpm --filter @fellow/desktop test

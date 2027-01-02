@@ -201,7 +201,7 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
     it("OAuthClient는 허용 스코프를 정규화하고 요청 스코프 포함 여부를 검사한다", () => {
       const client = OAuthClient.create({
         id: "cli-1",
-        clientId: "cowork_app_123",
+        clientId: "fellow_app_123",
         clientSecretHash: "sec-hash",
         appSlug: "leave-app",
         name: "근태 미니앱",
@@ -220,7 +220,7 @@ describe("파운데이션 · 인앱 플랫폼 도메인 규칙", () => {
       const grant = OAuthGrant.create({
         id: "gr-1",
         userId: "u-1",
-        clientId: "cowork_app_123",
+        clientId: "fellow_app_123",
         approvedScopes: ["identity:read"],
         now: NOW,
       });

@@ -51,7 +51,7 @@ describe("ADR-0020: 기능 0개 플러그인 422 차단·역량 기반 자격 �
       defaultModel: "claude-sonnet-4-5",
       apiKeyEncrypted: encryptSecret(
         "dummy-key-1234567890",
-        env.COWORK_SECRET_KEY ?? env.SESSION_SECRET,
+        env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET,
       ),
       apiKeyHint: "dumm...7890",
       isDefault: true,
@@ -306,7 +306,7 @@ describe("ADR-0020: 기능 0개 플러그인 422 차단·역량 기반 자격 �
     expect(bindingsBefore.hasSkill).toBe(true);
     expect(bindingsBefore.hasMcp).toBe(false);
     expect(bindingsBefore.agents[0]).toMatchObject({
-      agentCapabilities: ["cowork-core"],
+      agentCapabilities: ["fellow-core"],
       eligibleSkillCount: 1,
       totalSkillCount: 3,
       ineligibleSkills: [
@@ -346,7 +346,7 @@ describe("ADR-0020: 기능 0개 플러그인 422 차단·역량 기반 자격 �
 
     const bindingsAfter = await h.bindingService.listPluginAgents(adminPrincipal, "mixed-pack", "bundle");
     expect(bindingsAfter.agents[0]).toMatchObject({
-      agentCapabilities: ["cowork-core", "mcp:cloudflare"],
+      agentCapabilities: ["fellow-core", "mcp:cloudflare"],
       eligibleSkillCount: 2,
       totalSkillCount: 3,
     });

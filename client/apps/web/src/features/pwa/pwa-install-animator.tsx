@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@haekii-studio/ui-react";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkBrandMark } from "@/shared/ui/shell-icons";
+import { FellowBrandMark } from "@/shared/ui/shell-icons";
 
 export type InstallGuideScenario =
   | "ios"
@@ -135,14 +135,14 @@ function IosShareGlyph({ size = 15 }: { size?: number }) {
 
 function MiniSkeletonPage({ workspaceName }: { workspaceName: string }) {
   return (
-    <div className="cowork-pwa-anim-body">
+    <div className="fellow-pwa-anim-body">
       <div className="flex items-center gap-2">
         <span className="w-7 h-7 rounded-[8px] bg-brand text-brand-on-loud inline-flex items-center justify-center shrink-0">
-          <CoworkBrandMark size={14} />
+          <FellowBrandMark size={14} />
         </span>
         <div className="min-w-0">
           <div className="text-[11px] font-semibold text-normal truncate">{workspaceName}</div>
-          <div className="text-[10px] text-quiet truncate">cowork</div>
+          <div className="text-[10px] text-quiet truncate">fellow</div>
         </div>
       </div>
       <div className="rounded-[8px] border border-surface bg-surface-lowered p-2 flex flex-col gap-1.5">
@@ -157,26 +157,26 @@ function MiniSkeletonPage({ workspaceName }: { workspaceName: string }) {
 
 function HomeGridScene({ workspaceName }: { workspaceName: string }) {
   return (
-    <div className="cowork-pwa-anim-home">
-      <div className="cowork-pwa-anim-grid">
+    <div className="fellow-pwa-anim-home">
+      <div className="fellow-pwa-anim-grid">
         {["메모", "사진", "지도", "음악", "메일", "시계"].map((name) => (
-          <div key={name} className="cowork-pwa-anim-tile">
-            <span className="cowork-pwa-anim-tile-box" />
+          <div key={name} className="fellow-pwa-anim-tile">
+            <span className="fellow-pwa-anim-tile-box" />
             <span>{name}</span>
           </div>
         ))}
-        <div className="cowork-pwa-anim-tile">
-          <span className="cowork-pwa-anim-tile-app">
-            <CoworkBrandMark size={16} />
-            <span className="cowork-pwa-anim-tile-check">
+        <div className="fellow-pwa-anim-tile">
+          <span className="fellow-pwa-anim-tile-app">
+            <FellowBrandMark size={16} />
+            <span className="fellow-pwa-anim-tile-check">
               <Icon name="check" size={9} />
             </span>
-            <span className="cowork-pwa-anim-ring" />
+            <span className="fellow-pwa-anim-ring" />
           </span>
           <span className="font-semibold text-normal truncate max-w-[54px]">{workspaceName}</span>
         </div>
       </div>
-      <div className="cowork-pwa-anim-callout" data-tone="success">
+      <div className="fellow-pwa-anim-callout" data-tone="success">
         <Icon name="check-circle" size={12} />
         <span>주소창 없이 앱처럼 열려요</span>
       </div>
@@ -258,14 +258,14 @@ export function PwaInstallAnimator({
       if (safeStep === 0) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>9:41</span>
-              <span className="cowork-pwa-anim-notch" />
+              <span className="fellow-pwa-anim-notch" />
               <span>89%</span>
             </div>
             <MiniSkeletonPage workspaceName={workspaceName} />
-            <div className="cowork-pwa-anim-bar flex-col" data-pos="bottom">
-              <div className="cowork-pwa-anim-callout">여기 ‘공유’ 버튼 ↓</div>
+            <div className="fellow-pwa-anim-bar flex-col" data-pos="bottom">
+              <div className="fellow-pwa-anim-callout">여기 ‘공유’ 버튼 ↓</div>
               <div className="w-full flex items-center justify-around pt-1">
                 <span className="text-quiet opacity-50">
                   <Icon name="chevron-left" size={14} />
@@ -273,10 +273,10 @@ export function PwaInstallAnimator({
                 <span className="text-quiet opacity-50">
                   <Icon name="chevron-right" size={14} />
                 </span>
-                <span className="cowork-pwa-anim-target w-8 h-8">
+                <span className="fellow-pwa-anim-target w-8 h-8">
                   <IosShareGlyph size={16} />
-                  <span className="cowork-pwa-anim-ring" />
-                  <span className="cowork-pwa-anim-tap" />
+                  <span className="fellow-pwa-anim-ring" />
+                  <span className="fellow-pwa-anim-tap" />
                 </span>
                 <span className="text-quiet opacity-50">
                   <Icon name="bookmark" size={13} />
@@ -292,37 +292,37 @@ export function PwaInstallAnimator({
       if (safeStep === 1) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>9:41</span>
-              <span className="cowork-pwa-anim-notch" />
+              <span className="fellow-pwa-anim-notch" />
               <span>89%</span>
             </div>
             <div className="relative flex-1 min-h-0 flex flex-col">
               <div className="opacity-35 flex-1 flex flex-col">
                 <MiniSkeletonPage workspaceName={workspaceName} />
               </div>
-              <div className="cowork-pwa-anim-overlay">
-                <div className="cowork-pwa-anim-sheet">
+              <div className="fellow-pwa-anim-overlay">
+                <div className="fellow-pwa-anim-sheet">
                   <div className="w-8 h-1 rounded-full bg-[var(--hkui-sys-color-surface-border)] mx-auto" />
                   <div className="rounded-[10px] border border-surface bg-surface overflow-hidden">
-                    <div className="cowork-pwa-anim-row opacity-55">
+                    <div className="fellow-pwa-anim-row opacity-55">
                       <span>복사하기</span>
                       <Icon name="copy" size={12} />
                     </div>
-                    <div className="cowork-pwa-anim-row" data-active="true">
+                    <div className="fellow-pwa-anim-row" data-active="true">
                       <span>홈 화면에 추가</span>
                       <span className="relative inline-flex">
                         <Icon name="plus" size={13} />
-                        <span className="cowork-pwa-anim-ring" />
-                        <span className="cowork-pwa-anim-tap" />
+                        <span className="fellow-pwa-anim-ring" />
+                        <span className="fellow-pwa-anim-tap" />
                       </span>
                     </div>
-                    <div className="cowork-pwa-anim-row opacity-55">
+                    <div className="fellow-pwa-anim-row opacity-55">
                       <span>책갈피 추가</span>
                       <Icon name="star" size={12} />
                     </div>
                   </div>
-                  <div className="cowork-pwa-anim-callout">‘홈 화면에 추가’ 선택 ↑</div>
+                  <div className="fellow-pwa-anim-callout">‘홈 화면에 추가’ 선택 ↑</div>
                 </div>
               </div>
             </div>
@@ -331,9 +331,9 @@ export function PwaInstallAnimator({
       }
       return (
         <>
-          <div className="cowork-pwa-anim-status">
+          <div className="fellow-pwa-anim-status">
             <span>9:41</span>
-            <span className="cowork-pwa-anim-notch" />
+            <span className="fellow-pwa-anim-notch" />
             <span>89%</span>
           </div>
           <HomeGridScene workspaceName={workspaceName} />
@@ -345,36 +345,36 @@ export function PwaInstallAnimator({
       if (safeStep === 0) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>1:19</span>
               <span>89%</span>
             </div>
-            <div className="cowork-pwa-anim-bar" data-pos="top">
-              <div className="cowork-pwa-anim-url">
+            <div className="fellow-pwa-anim-bar" data-pos="top">
+              <div className="fellow-pwa-anim-url">
                 <span className="truncate">/install</span>
               </div>
               <Icon name="menu-dots-vertical" variant="solid" size={14} className="text-quiet" />
             </div>
             <div className="relative flex-1 min-h-0 flex flex-col">
               <MiniSkeletonPage workspaceName={workspaceName} />
-              <div className="cowork-pwa-anim-menu">
-                <div className="cowork-pwa-anim-row opacity-55">
+              <div className="fellow-pwa-anim-menu">
+                <div className="fellow-pwa-anim-row opacity-55">
                   <span>새 탭</span>
                 </div>
-                <div className="cowork-pwa-anim-row" data-active="true">
+                <div className="fellow-pwa-anim-row" data-active="true">
                   <span className="truncate">{workspaceName} 열기</span>
                   <span className="relative inline-flex shrink-0">
                     <Icon name="external-link" size={12} />
-                    <span className="cowork-pwa-anim-ring" />
-                    <span className="cowork-pwa-anim-tap" />
+                    <span className="fellow-pwa-anim-ring" />
+                    <span className="fellow-pwa-anim-tap" />
                   </span>
                 </div>
-                <div className="cowork-pwa-anim-row opacity-55">
+                <div className="fellow-pwa-anim-row opacity-55">
                   <span>공유</span>
                 </div>
               </div>
               <div className="absolute bottom-3 inset-x-0 flex justify-center px-2">
-                <div className="cowork-pwa-anim-callout" data-tone="success">
+                <div className="fellow-pwa-anim-callout" data-tone="success">
                   이미 설치되어 ‘열기’로 떠요
                 </div>
               </div>
@@ -384,7 +384,7 @@ export function PwaInstallAnimator({
       }
       return (
         <>
-          <div className="cowork-pwa-anim-status">
+          <div className="fellow-pwa-anim-status">
             <span>1:19</span>
             <span>89%</span>
           </div>
@@ -397,34 +397,34 @@ export function PwaInstallAnimator({
       if (safeStep === 0) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>1:19</span>
               <span>89%</span>
             </div>
-            <div className="cowork-pwa-anim-bar" data-pos="top">
-              <div className="cowork-pwa-anim-url">
+            <div className="fellow-pwa-anim-bar" data-pos="top">
+              <div className="fellow-pwa-anim-url">
                 <span className="truncate">/install</span>
               </div>
             </div>
-            <div className="cowork-pwa-anim-body justify-center items-center text-center gap-3">
+            <div className="fellow-pwa-anim-body justify-center items-center text-center gap-3">
               <span className="w-10 h-10 rounded-[12px] bg-brand text-brand-on-loud inline-flex items-center justify-center">
-                <CoworkBrandMark size={20} />
+                <FellowBrandMark size={20} />
               </span>
               <div className="text-[12px] font-semibold text-normal">{workspaceName} 설치</div>
               <div className="relative w-full max-w-[180px] h-9 rounded-field bg-brand text-brand-on-loud text-[11.5px] font-semibold flex items-center justify-center gap-1.5">
                 <Icon name="download" size={13} />
                 <span>앱 바로 설치하기</span>
-                <span className="cowork-pwa-anim-ring" />
-                <span className="cowork-pwa-anim-tap" />
+                <span className="fellow-pwa-anim-ring" />
+                <span className="fellow-pwa-anim-tap" />
               </div>
-              <div className="cowork-pwa-anim-callout">한 번 누르면 팝업 열림 ↑</div>
+              <div className="fellow-pwa-anim-callout">한 번 누르면 팝업 열림 ↑</div>
             </div>
           </>
         );
       }
       return (
         <>
-          <div className="cowork-pwa-anim-status">
+          <div className="fellow-pwa-anim-status">
             <span>1:19</span>
             <span>89%</span>
           </div>
@@ -432,11 +432,11 @@ export function PwaInstallAnimator({
             <div className="opacity-35 flex-1 flex flex-col">
               <HomeGridScene workspaceName={workspaceName} />
             </div>
-            <div className="cowork-pwa-anim-overlay" data-align="center">
-              <div className="cowork-pwa-anim-modal">
+            <div className="fellow-pwa-anim-overlay" data-align="center">
+              <div className="fellow-pwa-anim-modal">
                 <div className="flex items-center gap-2">
                   <span className="w-8 h-8 rounded-[8px] bg-brand text-brand-on-loud inline-flex items-center justify-center shrink-0">
-                    <CoworkBrandMark size={16} />
+                    <FellowBrandMark size={16} />
                   </span>
                   <div className="min-w-0">
                     <div className="text-[11.5px] font-semibold text-normal truncate">
@@ -449,8 +449,8 @@ export function PwaInstallAnimator({
                   <span className="text-[11px] text-quiet px-2 py-1">취소</span>
                   <span className="relative px-3 py-1 rounded-field bg-[var(--hkui-sys-color-info-fill-loud)] text-[var(--hkui-sys-color-info-on-loud)] text-[11px] font-semibold">
                     설치
-                    <span className="cowork-pwa-anim-ring" />
-                    <span className="cowork-pwa-anim-tap" />
+                    <span className="fellow-pwa-anim-ring" />
+                    <span className="fellow-pwa-anim-tap" />
                   </span>
                 </div>
               </div>
@@ -464,24 +464,24 @@ export function PwaInstallAnimator({
       if (safeStep === 0) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>1:19</span>
               <span>89%</span>
             </div>
-            <div className="cowork-pwa-anim-bar" data-pos="top">
-              <div className="cowork-pwa-anim-url">
+            <div className="fellow-pwa-anim-bar" data-pos="top">
+              <div className="fellow-pwa-anim-url">
                 <span className="truncate">/install</span>
               </div>
-              <span className="cowork-pwa-anim-target w-7 h-7">
+              <span className="fellow-pwa-anim-target w-7 h-7">
                 <Icon name="menu-dots-vertical" variant="solid" size={14} />
-                <span className="cowork-pwa-anim-ring" />
-                <span className="cowork-pwa-anim-tap" />
+                <span className="fellow-pwa-anim-ring" />
+                <span className="fellow-pwa-anim-tap" />
               </span>
             </div>
             <div className="relative flex-1 min-h-0 flex flex-col">
               <MiniSkeletonPage workspaceName={workspaceName} />
               <div className="absolute top-2 right-2">
-                <div className="cowork-pwa-anim-callout">오른쪽 위 ⋮ 탭 ↑</div>
+                <div className="fellow-pwa-anim-callout">오른쪽 위 ⋮ 탭 ↑</div>
               </div>
             </div>
           </>
@@ -490,31 +490,31 @@ export function PwaInstallAnimator({
       if (safeStep === 1) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>1:19</span>
               <span>89%</span>
             </div>
-            <div className="cowork-pwa-anim-bar" data-pos="top">
-              <div className="cowork-pwa-anim-url">
+            <div className="fellow-pwa-anim-bar" data-pos="top">
+              <div className="fellow-pwa-anim-url">
                 <span className="truncate">/install</span>
               </div>
               <Icon name="menu-dots-vertical" variant="solid" size={14} className="text-quiet" />
             </div>
             <div className="relative flex-1 min-h-0 flex flex-col">
               <MiniSkeletonPage workspaceName={workspaceName} />
-              <div className="cowork-pwa-anim-menu">
-                <div className="cowork-pwa-anim-row opacity-55">
+              <div className="fellow-pwa-anim-menu">
+                <div className="fellow-pwa-anim-row opacity-55">
                   <span>번역</span>
                 </div>
-                <div className="cowork-pwa-anim-row" data-active="true">
+                <div className="fellow-pwa-anim-row" data-active="true">
                   <span>앱 설치</span>
                   <span className="relative inline-flex">
                     <Icon name="download" size={12} />
-                    <span className="cowork-pwa-anim-ring" />
-                    <span className="cowork-pwa-anim-tap" />
+                    <span className="fellow-pwa-anim-ring" />
+                    <span className="fellow-pwa-anim-tap" />
                   </span>
                 </div>
-                <div className="cowork-pwa-anim-row opacity-55">
+                <div className="fellow-pwa-anim-row opacity-55">
                   <span>설정</span>
                 </div>
               </div>
@@ -524,7 +524,7 @@ export function PwaInstallAnimator({
       }
       return (
         <>
-          <div className="cowork-pwa-anim-status">
+          <div className="fellow-pwa-anim-status">
             <span>1:19</span>
             <span>89%</span>
           </div>
@@ -537,25 +537,25 @@ export function PwaInstallAnimator({
       if (safeStep === 0) {
         return (
           <>
-            <div className="cowork-pwa-anim-status">
+            <div className="fellow-pwa-anim-status">
               <span>1:19</span>
               <span>89%</span>
             </div>
-            <div className="cowork-pwa-anim-bar" data-pos="top">
+            <div className="fellow-pwa-anim-bar" data-pos="top">
               <Icon name="close" size={12} className="text-quiet" />
               <span className="text-[11px] font-semibold text-normal truncate">
                 {inAppBrowserName ?? "인앱"} 브라우저
               </span>
               <span className="w-3" />
             </div>
-            <div className="cowork-pwa-anim-body justify-center">
+            <div className="fellow-pwa-anim-body justify-center">
               <div className="rounded-[8px] border border-[var(--hkui-sys-color-warning-border-normal)] bg-[var(--hkui-sys-color-warning-fill-quiet)] text-[var(--hkui-sys-color-warning-on-quiet)] p-2.5 text-[11px] leading-4">
                 인앱 안에서는 앱 설치와 푸시 알림이 제한돼요.
               </div>
               <div className="h-7 rounded-[8px] bg-surface-lowered opacity-70" />
               <div className="h-7 rounded-[8px] bg-surface-lowered opacity-50" />
             </div>
-            <div className="cowork-pwa-anim-bar" data-pos="bottom">
+            <div className="fellow-pwa-anim-bar" data-pos="bottom">
               <span className="text-quiet opacity-50">
                 <Icon name="chevron-left" size={14} />
               </span>
@@ -565,10 +565,10 @@ export function PwaInstallAnimator({
               <span className="text-quiet opacity-50">
                 <Icon name="refresh" size={13} />
               </span>
-              <span className="cowork-pwa-anim-target w-7 h-7">
+              <span className="fellow-pwa-anim-target w-7 h-7">
                 <Icon name="menu-dots-vertical" variant="solid" size={14} />
-                <span className="cowork-pwa-anim-ring" />
-                <span className="cowork-pwa-anim-tap" />
+                <span className="fellow-pwa-anim-ring" />
+                <span className="fellow-pwa-anim-tap" />
               </span>
             </div>
           </>
@@ -576,7 +576,7 @@ export function PwaInstallAnimator({
       }
       return (
         <>
-          <div className="cowork-pwa-anim-status">
+          <div className="fellow-pwa-anim-status">
             <span>1:19</span>
             <span>89%</span>
           </div>
@@ -584,22 +584,22 @@ export function PwaInstallAnimator({
             <div className="opacity-35 flex-1 flex flex-col">
               <MiniSkeletonPage workspaceName={workspaceName} />
             </div>
-            <div className="cowork-pwa-anim-overlay">
-              <div className="cowork-pwa-anim-sheet">
+            <div className="fellow-pwa-anim-overlay">
+              <div className="fellow-pwa-anim-sheet">
                 <div className="w-8 h-1 rounded-full bg-[var(--hkui-sys-color-surface-border)] mx-auto" />
-                <div className="cowork-pwa-anim-row opacity-55">
+                <div className="fellow-pwa-anim-row opacity-55">
                   <span>URL 복사</span>
                   <Icon name="copy" size={12} />
                 </div>
-                <div className="cowork-pwa-anim-row" data-active="true">
+                <div className="fellow-pwa-anim-row" data-active="true">
                   <span>다른 브라우저로 열기</span>
                   <span className="relative inline-flex">
                     <Icon name="external-link" size={12} />
-                    <span className="cowork-pwa-anim-ring" />
-                    <span className="cowork-pwa-anim-tap" />
+                    <span className="fellow-pwa-anim-ring" />
+                    <span className="fellow-pwa-anim-tap" />
                   </span>
                 </div>
-                <div className="cowork-pwa-anim-callout">외부 브라우저로 이동</div>
+                <div className="fellow-pwa-anim-callout">외부 브라우저로 이동</div>
               </div>
             </div>
           </div>
@@ -611,25 +611,25 @@ export function PwaInstallAnimator({
     if (safeStep === 0) {
       return (
         <>
-          <div className="cowork-pwa-anim-bar" data-pos="top">
+          <div className="fellow-pwa-anim-bar" data-pos="top">
             <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
               <span className="w-2 h-2 rounded-full bg-[var(--hkui-sys-color-surface-border)]" />
               <span className="w-2 h-2 rounded-full bg-[var(--hkui-sys-color-surface-border)]" />
               <span className="w-2 h-2 rounded-full bg-[var(--hkui-sys-color-surface-border)]" />
             </div>
-            <div className="cowork-pwa-anim-url">
+            <div className="fellow-pwa-anim-url">
               <span className="truncate">https://.../install</span>
-              <span className="cowork-pwa-anim-target w-5 h-5 shrink-0">
+              <span className="fellow-pwa-anim-target w-5 h-5 shrink-0">
                 <Icon name="monitor" size={12} />
-                <span className="cowork-pwa-anim-ring" />
-                <span className="cowork-pwa-anim-tap" />
+                <span className="fellow-pwa-anim-ring" />
+                <span className="fellow-pwa-anim-tap" />
               </span>
             </div>
           </div>
-          <div className="cowork-pwa-anim-body justify-center items-center text-center gap-2">
-            <div className="cowork-pwa-anim-callout">주소창 오른쪽 설치 아이콘 클릭 ↑</div>
+          <div className="fellow-pwa-anim-body justify-center items-center text-center gap-2">
+            <div className="fellow-pwa-anim-callout">주소창 오른쪽 설치 아이콘 클릭 ↑</div>
             <span className="w-9 h-9 rounded-[10px] bg-brand text-brand-on-loud inline-flex items-center justify-center">
-              <CoworkBrandMark size={18} />
+              <FellowBrandMark size={18} />
             </span>
             <div className="text-[11.5px] font-semibold text-normal">
               {workspaceName} 데스크톱 앱 설치
@@ -640,21 +640,21 @@ export function PwaInstallAnimator({
     }
     return (
       <>
-        <div className="cowork-pwa-anim-bar" data-pos="top">
+        <div className="fellow-pwa-anim-bar" data-pos="top">
           <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
             <span className="w-2 h-2 rounded-full bg-[var(--hkui-sys-color-surface-border)]" />
             <span className="w-2 h-2 rounded-full bg-[var(--hkui-sys-color-surface-border)]" />
             <span className="w-2 h-2 rounded-full bg-[var(--hkui-sys-color-surface-border)]" />
           </div>
-          <div className="cowork-pwa-anim-url">
+          <div className="fellow-pwa-anim-url">
             <span className="truncate">https://.../install</span>
           </div>
         </div>
-        <div className="cowork-pwa-anim-body items-center justify-center">
-          <div className="cowork-pwa-anim-modal">
+        <div className="fellow-pwa-anim-body items-center justify-center">
+          <div className="fellow-pwa-anim-modal">
             <div className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-[7px] bg-brand text-brand-on-loud inline-flex items-center justify-center shrink-0">
-                <CoworkBrandMark size={14} />
+                <FellowBrandMark size={14} />
               </span>
               <span className="text-[11px] font-semibold text-normal truncate">
                 {workspaceName} 설치할까요?
@@ -664,16 +664,16 @@ export function PwaInstallAnimator({
               <span className="text-[10.5px] text-quiet px-2 py-0.5">취소</span>
               <span className="relative px-2.5 py-0.5 rounded-field bg-[var(--hkui-sys-color-info-fill-loud)] text-[var(--hkui-sys-color-info-on-loud)] text-[10.5px] font-semibold">
                 설치
-                <span className="cowork-pwa-anim-ring" />
-                <span className="cowork-pwa-anim-tap" />
+                <span className="fellow-pwa-anim-ring" />
+                <span className="fellow-pwa-anim-tap" />
               </span>
             </div>
           </div>
         </div>
-        <div className="cowork-pwa-anim-bar justify-center gap-2" data-pos="bottom">
+        <div className="fellow-pwa-anim-bar justify-center gap-2" data-pos="bottom">
           <span className="w-6 h-6 rounded-[6px] bg-[var(--hkui-sys-color-surface-border)] opacity-50" />
-          <span className="cowork-pwa-anim-tile-app !w-6 !h-6 !rounded-[6px]">
-            <CoworkBrandMark size={12} />
+          <span className="fellow-pwa-anim-tile-app !w-6 !h-6 !rounded-[6px]">
+            <FellowBrandMark size={12} />
           </span>
           <span className="w-6 h-6 rounded-[6px] bg-[var(--hkui-sys-color-surface-border)] opacity-50" />
         </div>
@@ -682,7 +682,7 @@ export function PwaInstallAnimator({
   };
 
   return (
-    <div className="cowork-pwa-anim-wrap" data-paused={playing ? "false" : "true"}>
+    <div className="fellow-pwa-anim-wrap" data-paused={playing ? "false" : "true"}>
       {/* 단계 전환 버튼 + 재생 제어 */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-1">
@@ -718,17 +718,17 @@ export function PwaInstallAnimator({
       </div>
 
       {/* 진행 바 */}
-      <div className="cowork-pwa-anim-progress" aria-hidden="true">
+      <div className="fellow-pwa-anim-progress" aria-hidden="true">
         <div
           key={`${scenario}-${safeStep}-${playing ? "play" : "pause"}`}
-          className="cowork-pwa-anim-progress-fill"
+          className="fellow-pwa-anim-progress-fill"
           style={{ animationDuration: `${STEP_DURATION_MS}ms` }}
         />
       </div>
 
       {/* 디바이스 프레임 */}
-      <div className="cowork-pwa-anim-bezel" data-device={isDesktopFrame ? "desktop" : "phone"}>
-        <div className="cowork-pwa-anim-screen" role="img" aria-label={currentStep.title}>
+      <div className="fellow-pwa-anim-bezel" data-device={isDesktopFrame ? "desktop" : "phone"}>
+        <div className="fellow-pwa-anim-screen" role="img" aria-label={currentStep.title}>
           {renderFrameContent()}
         </div>
       </div>

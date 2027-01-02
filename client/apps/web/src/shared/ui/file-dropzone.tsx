@@ -62,7 +62,7 @@ export function FileDropzone({
 
   return (
     <div
-      className="cowork-dropzone-bezel"
+      className="fellow-dropzone-bezel"
       data-dragging={dragging ? "" : undefined}
       data-compact={compact ? "" : undefined}
       data-disabled={disabled || busy ? "" : undefined}
@@ -85,21 +85,21 @@ export function FileDropzone({
         role="button"
         tabIndex={disabled || busy ? -1 : 0}
         aria-disabled={disabled || busy}
-        className="cowork-dropzone-inner"
+        className="fellow-dropzone-inner"
         onClick={openPicker}
         onKeyDown={handleKeyDown}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <span className="cowork-dropzone-icon" aria-hidden="true">
+        <span className="fellow-dropzone-icon" aria-hidden="true">
           <Icon name="upload" variant="duotone" size={compact ? 18 : 22} />
         </span>
-        <div className="cowork-dropzone-copy">
-          <strong className="cowork-dropzone-title">
+        <div className="fellow-dropzone-copy">
+          <strong className="fellow-dropzone-title">
             {busy ? "파일을 처리하는 중..." : title}
           </strong>
-          <span className="cowork-dropzone-desc">{description}</span>
+          <span className="fellow-dropzone-desc">{description}</span>
         </div>
       </div>
     </div>

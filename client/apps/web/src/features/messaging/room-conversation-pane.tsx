@@ -16,7 +16,7 @@ import {
   useSavedBookmarks,
   useToggleMessageBookmark,
 } from "@/features/workspace";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type {
   AssistantToolCallRecord,
   AvatarArtStyle,
@@ -28,7 +28,7 @@ import type {
 } from "@/shared/api/types";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
 import { UserAvatar } from "@/shared/ui/user-avatar";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { generateUuid } from "@/shared/lib/random-uuid";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -37,10 +37,10 @@ import {
   type StagedUploadItem,
 } from "@/shared/ui/rich-editor/attachment-components";
 import {
-  CoworkChatComposerEditor,
+  FellowChatComposerEditor,
   type DenChatComposerHandle,
   type MentionCandidate,
-} from "@/shared/ui/rich-editor/cowork-chat-composer-editor";
+} from "@/shared/ui/rich-editor/fellow-chat-composer-editor";
 import { fileToBase64, readImageDimensions } from "@/shared/ui/rich-editor/file-utils";
 import { MessageItemRow } from "./message-item-row";
 import { resolveRoomPref } from "./room-prefs-adapter";
@@ -271,8 +271,8 @@ export function RoomConversationPane({
   }, [messages]);
 
   const ontologySuggestQuery = useQuery({
-    queryKey: coworkQueryKeys.ontologyList({ size: 40 }),
-    queryFn: () => coworkApi.ontology.list({ size: 40 }),
+    queryKey: fellowQueryKeys.ontologyList({ size: 40 }),
+    queryFn: () => fellowApi.ontology.list({ size: 40 }),
     staleTime: 60_000,
   });
 
@@ -413,7 +413,7 @@ export function RoomConversationPane({
             fileToBase64(file),
             readImageDimensions(file),
           ]);
-          const uploaded = await coworkApi.messaging.uploadAttachment(room.id, {
+          const uploaded = await fellowApi.messaging.uploadAttachment(room.id, {
             fileName: file.name,
             mimeType: file.type || "application/octet-stream",
             contentBase64,
@@ -586,7 +586,7 @@ export function RoomConversationPane({
   return (
     <section
       {...getRootProps({
-        className: "cowork-ws-split-primary relative flex-1 min-w-0 h-full flex flex-col bg-surface",
+        className: "fellow-ws-split-primary relative flex-1 min-w-0 h-full flex flex-col bg-surface",
       })}
       aria-label={`${room.title} 대화`}
     >
@@ -596,7 +596,7 @@ export function RoomConversationPane({
         type="file"
         accept="image/*,video/*"
         multiple
-        className="cowork-sr-only"
+        className="fellow-sr-only"
         aria-label="사진 및 동영상 선택"
         onChange={(e) => {
           const picked = Array.from(e.target.files ?? []);
@@ -625,11 +625,11 @@ export function RoomConversationPane({
       ) : null}
 
       {/* 모바일 플로팅 유리 헤더 */}
-      <header className="cowork-mobile-bar">
-        <div className="cowork-mobile-bar-left">
+      <header className="fellow-mobile-bar">
+        <div className="fellow-mobile-bar-left">
           <button
             type="button"
-            className="cowork-liquid-glass-btn"
+            className="fellow-liquid-glass-btn"
             aria-label="대화 목록으로 돌아가기"
             onClick={onBackMobile}
           >
@@ -644,10 +644,10 @@ export function RoomConversationPane({
           <span className="text-[11px] text-quiet truncate">{headerSubtitle}</span>
         </div>
 
-        <div className="cowork-mobile-bar-right">
+        <div className="fellow-mobile-bar-right">
           <button
             type="button"
-            className="cowork-liquid-glass-btn"
+            className="fellow-liquid-glass-btn"
             aria-label="대화 설정"
             onClick={onOpenSettings}
           >
@@ -655,7 +655,7 @@ export function RoomConversationPane({
           </button>
           <button
             type="button"
-            className="cowork-liquid-glass-btn"
+            className="fellow-liquid-glass-btn"
             aria-label="참여자 목록 열기"
             onClick={onToggleParticipants}
           >
@@ -708,7 +708,7 @@ export function RoomConversationPane({
               {room.title}
             </h1>
             {room.kind === "bot_dm" ? (
-              <span className="cowork-ai-tag" aria-label="에이전트">
+              <span className="fellow-ai-tag" aria-label="에이전트">
                 AI
               </span>
             ) : null}
@@ -822,7 +822,7 @@ export function RoomConversationPane({
             </div>
           ) : messages.length === 0 && activeBotStreams.length === 0 ? (
             <div className="py-16">
-              <CoworkEmptyState
+              <FellowEmptyState
                 size="s"
                 kind="empty"
                 title={
@@ -937,7 +937,7 @@ export function RoomConversationPane({
                   <span className="text-[14px] font-semibold text-normal">
                     {stream.botName}
                   </span>
-                  <span className="cowork-ai-tag" aria-label="에이전트">
+                  <span className="fellow-ai-tag" aria-label="에이전트">
                     AI
                   </span>
                   <span className="text-[11.5px] text-quiet ml-1">
@@ -969,11 +969,11 @@ export function RoomConversationPane({
                 ) : null}
 
                 {stream.text ? (
-                  <div className="cowork-msg-prose">
+                  <div className="fellow-msg-prose">
                     <ChatMarkdown content={stream.text} />
                   </div>
                 ) : (
-                  <div className="cowork-msg-thinking-dots" aria-label="응답 준비 중">
+                  <div className="fellow-msg-thinking-dots" aria-label="응답 준비 중">
                     <span />
                     <span />
                     <span />
@@ -1050,7 +1050,7 @@ export function RoomConversationPane({
         {showScrollBottom ? (
           <button
             type="button"
-            className="fixed md:sticky bottom-24 md:bottom-2 left-1/2 -translate-x-1/2 h-8 px-3.5 rounded-full cowork-liquid-glass-capsule text-[12px] font-medium text-normal inline-flex items-center gap-1 z-20"
+            className="fixed md:sticky bottom-24 md:bottom-2 left-1/2 -translate-x-1/2 h-8 px-3.5 rounded-full fellow-liquid-glass-capsule text-[12px] font-medium text-normal inline-flex items-center gap-1 z-20"
             onClick={() => scrollToBottom("smooth")}
           >
             <Icon name="chevron-down" size={14} />
@@ -1060,7 +1060,7 @@ export function RoomConversationPane({
       </div>
 
       {/* 하단 컴포저 (데스크톱 max-w-[720px] 중앙 정렬) */}
-      <div className="cowork-msg-composer-wrap px-3 md:px-6 pb-4 md:pb-5 pt-2 shrink-0 bg-surface">
+      <div className="fellow-msg-composer-wrap px-3 md:px-6 pb-4 md:pb-5 pt-2 shrink-0 bg-surface">
         {failedLocalSyncs && failedLocalSyncs.length > 0 ? (
           <div className="max-w-[720px] mx-auto w-full mb-2 flex flex-col gap-1.5">
             {failedLocalSyncs.map((item) => (
@@ -1116,7 +1116,7 @@ export function RoomConversationPane({
           />
 
           <div className="px-2 pt-1.5">
-            <CoworkChatComposerEditor
+            <FellowChatComposerEditor
               ref={composerRef}
               showToolbar={showFormatBar}
               mentionCandidates={mentionCandidates}

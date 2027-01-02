@@ -14,7 +14,7 @@ export class CalendarIcsPolicy {
     const lines: string[] = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Cowork//Unified Calendar//KO",
+      "PRODID:-//Fellow//Unified Calendar//KO",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       `X-WR-CALNAME:${CalendarIcsPolicy.escapeText(calendarName)}`,
@@ -24,7 +24,7 @@ export class CalendarIcsPolicy {
 
     for (const event of events) {
       lines.push("BEGIN:VEVENT");
-      lines.push(`UID:${CalendarIcsPolicy.escapeText(`${event.id}@cowork`)}`);
+      lines.push(`UID:${CalendarIcsPolicy.escapeText(`${event.id}@fellow`)}`);
       lines.push(`DTSTAMP:${dtStamp}`);
       if (event.allDay) {
         lines.push(`DTSTART;VALUE=DATE:${CalendarIcsPolicy.formatDateOnly(event.startsAt)}`);

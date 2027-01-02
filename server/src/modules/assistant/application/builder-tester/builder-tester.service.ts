@@ -26,13 +26,14 @@ import type {
 } from "./builder-tester.views";
 
 /**
- * 빌더 연결 테스터에서 Cowork 내장 읽기 전용 도구('_cowork')와 원격 MCP 플러그인 도구를
+ * 빌더 연결 테스터에서 Fellow 내장 읽기 전용 도구('_fellow', 하위 호환 '_cowork')와 원격 MCP 플러그인 도구를
  * 탐색·실행하고 권한 검증, 시크릿 마스킹, 감사 로그를 일관되게 처리합니다.
  */
 @Injectable()
 export class BuilderTesterService {
-  private static readonly CORE_SLUG = "_cowork";
-  private static readonly CORE_TITLE = "Cowork 코어 (읽기 전용)";
+  private static readonly CORE_SLUG = "_fellow";
+  private static readonly LEGACY_CORE_SLUGS = new Set(["_cowork"]);
+  private static readonly CORE_TITLE = "Fellow 코어 (읽기 전용)";
   private static readonly CORE_ENDPOINT = "/mcp";
   private static readonly CORE_THREAD_ID = "builder-tester";
   private static readonly EXCLUDED_CORE_TOOLS = new Set(["memory_save"]);
@@ -54,11 +55,14 @@ export class BuilderTesterService {
     const normalizedSlug = slug.trim().toLowerCase();
     const canExecuteWrite = BuilderTesterService.canExecuteWrite(principal);
 
-    if (normalizedSlug === BuilderTesterService.CORE_SLUG) {
+    if (
+      normalizedSlug === BuilderTesterService.CORE_SLUG ||
+      BuilderTesterService.LEGACY_CORE_SLUGS.has(normalizedSlug)
+    ) {
       const coreTools = this.buildReadOnlyCoreTools(principal);
       return {
         pluginSlug: BuilderTesterService.CORE_SLUG,
-        canonicalKey: "core.cowork",
+        canonicalKey: "core.fellow",
         itemType: "core",
         title: BuilderTesterService.CORE_TITLE,
         transport: "core",
@@ -86,7 +90,7 @@ export class BuilderTesterService {
         connected: false,
         canExecuteWrite,
         warnings: [
-          "이 플러그인은 원격 MCP 엔드포인트(mcpUrl)를 노출하지 않습니다. MCP 서버가 연결된 플러그인이나 내장 '_cowork' 도구를 선택해 테스트하세요.",
+          "이 플러그인은 원격 MCP 엔드포인트(mcpUrl)를 노출하지 않습니다. MCP 서버가 연결된 플러그인이나 내장 '_fellow' 도구를 선택해 테스트하세요.",
         ],
         tools: [],
       };
@@ -157,7 +161,10 @@ export class BuilderTesterService {
     const normalizedSlug = slug.trim().toLowerCase();
     const args = body.args ?? {};
 
-    if (normalizedSlug === BuilderTesterService.CORE_SLUG) {
+    if (
+      normalizedSlug === BuilderTesterService.CORE_SLUG ||
+      BuilderTesterService.LEGACY_CORE_SLUGS.has(normalizedSlug)
+    ) {
       const coreTools = this.buildReadOnlyCoreTools(principal);
       const matched = coreTools.find((t) => t.name === body.toolName);
       if (!matched) {

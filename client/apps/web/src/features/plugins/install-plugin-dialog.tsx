@@ -9,7 +9,7 @@ import {
   Switch,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   PluginDetailView,
@@ -88,9 +88,9 @@ export function InstallPluginDialog({
 
   const agentsQuery = useQuery({
     queryKey: plugin
-      ? coworkQueryKeys.pluginAgents(plugin.slug, plugin.itemType)
+      ? fellowQueryKeys.pluginAgents(plugin.slug, plugin.itemType)
       : ["plugins", "agents", "none"],
-    queryFn: () => coworkApi.plugins.listAgents(plugin!.slug, plugin!.itemType),
+    queryFn: () => fellowApi.plugins.listAgents(plugin!.slug, plugin!.itemType),
     enabled: Boolean(open && plugin && hasAgentPayload),
   });
 
@@ -125,7 +125,7 @@ export function InstallPluginDialog({
         throw new Error("추가할 플러그인을 찾을 수 없어요.");
       }
 
-      const installRes = await coworkApi.plugins.install(plugin.slug, {
+      const installRes = await fellowApi.plugins.install(plugin.slug, {
         itemType: plugin.itemType,
         pinned: hasUi ? showInSidebar : true,
       });
@@ -135,7 +135,7 @@ export function InstallPluginDialog({
 
       for (const target of selectedAgents) {
         try {
-          await coworkApi.plugins.updateAgentBinding(plugin.slug, target.agentId, {
+          await fellowApi.plugins.updateAgentBinding(plugin.slug, target.agentId, {
             itemType: plugin.itemType,
             enabled: true,
             permissionMode: target.permissionMode,
@@ -156,11 +156,11 @@ export function InstallPluginDialog({
     },
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(res.plugin.slug) }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.appDetail(res.plugin.slug) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.appFavorites }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.adminNavApps }),
       ]);
 
       if (res.failures.length > 0) {
@@ -198,7 +198,7 @@ export function InstallPluginDialog({
 
   const handleCopyPrompt = async () => {
     if (!plugin) return;
-    const prompt = `Cowork 플러그인에서 '${plugin.canonicalKey}' 패키지를 이 프로젝트에 설치해 줘`;
+    const prompt = `Fellow 플러그인에서 '${plugin.canonicalKey}' 패키지를 이 프로젝트에 설치해 줘`;
     try {
       await navigator.clipboard.writeText(prompt);
       toast.show({ title: "로컬 설치 프롬프트를 복사했어요.", color: "success" });
@@ -236,7 +236,7 @@ export function InstallPluginDialog({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-install-plugin-dialog"
+      id="fellow-install-plugin-dialog"
       open={open && Boolean(plugin)}
       label={plugin ? `${plugin.title} 추가하기` : "플러그인 추가하기"}
       size="m"

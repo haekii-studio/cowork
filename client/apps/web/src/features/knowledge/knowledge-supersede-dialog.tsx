@@ -50,7 +50,7 @@ export function KnowledgeSupersedeDialog({
       label="무중단 교체"
       size="l"
       placement="top"
-      className="cowork-flush-dialog"
+      className="fellow-flush-dialog"
       onClose={onClose}
     >
       {open && source ? (
@@ -147,7 +147,7 @@ function KnowledgeSupersedeFormInner({
             무중단 교체 (-1ms)
           </h2>
           <p className="m-0 mt-0.5 text-[12px] text-quiet truncate">
-            기존 <span className="cowork-mono">{source.entityKey}</span> 항목을 마감하고 새 항목을 즉시 연결해요.
+            기존 <span className="fellow-mono">{source.entityKey}</span> 항목을 마감하고 새 항목을 즉시 연결해요.
           </p>
         </div>
         <Button
@@ -174,7 +174,7 @@ function KnowledgeSupersedeFormInner({
             <TextField
               variant="filled"
               size="m"
-              className="cowork-mono"
+              className="fellow-mono"
               value={newEntityKey}
               onChange={(e) => setNewEntityKey(e.target.value)}
             />

@@ -6,7 +6,7 @@ import type {
   LocalProviderRunTurnRequest,
   LocalProviderStatus,
   LocalProviderTurnEvent,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import type { StoredProviderInstance } from "../provider-store.js";
 
 export interface ProviderProbeResult {

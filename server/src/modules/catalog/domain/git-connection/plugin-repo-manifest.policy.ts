@@ -534,13 +534,18 @@ function resolveLogoRef(params: {
     return { kind: "file", path: resolved.safe };
   }
 
-  // 명시적 logo 필드가 없으면 .cowork-plugin/logo.{png,svg,webp,jpg,jpeg,gif} 자동 감지
+  // 명시적 logo 필드가 없으면 .fellow-plugin/ 또는 하위 호환 .cowork-plugin/logo.{png,svg,webp,jpg,jpeg,gif} 자동 감지
   const logoSet = new Set(logoFiles.map((f) => f.path.replace(/\\/g, "/")));
-  const prefix = baseDir === "." ? ".cowork-plugin" : `${baseDir}/.cowork-plugin`;
-  for (const candidate of AUTO_LOGO_CANDIDATES) {
-    const full = `${prefix}/${candidate}`;
-    if (logoSet.has(full)) {
-      return { kind: "file", path: full };
+  const prefixes = [
+    baseDir === "." ? ".fellow-plugin" : `${baseDir}/.fellow-plugin`,
+    baseDir === "." ? ".cowork-plugin" : `${baseDir}/.cowork-plugin`,
+  ];
+  for (const prefix of prefixes) {
+    for (const candidate of AUTO_LOGO_CANDIDATES) {
+      const full = `${prefix}/${candidate}`;
+      if (logoSet.has(full)) {
+        return { kind: "file", path: full };
+      }
     }
   }
   return null;
@@ -899,8 +904,8 @@ function buildSinglePluginFromManifest(params: {
 }
 
 /**
- * Cowork 전용 규격(`.cowork-plugin/marketplace.json`, `.cowork-plugin/plugin.json`)만
- * 배타적으로 파싱합니다. 다른 도구의 설정 파일(.claude-plugin/* 등)은 자동 인식하지 않습니다.
+ * Fellow 전용 규격(`.fellow-plugin/marketplace.json`, `.fellow-plugin/plugin.json`)을 우선 파싱하고
+ * 하위 호환으로 `.cowork-plugin/*`도 인식합니다. 다른 도구의 설정 파일(.claude-plugin/* 등)은 자동 인식하지 않습니다.
  */
 export function parsePluginRepoBundle(snapshot: RawRepoFileSnapshot): ParsedPluginRepoBundle {
   const diagnostics: PluginDiagnostic[] = [];
@@ -963,9 +968,14 @@ export function parsePluginRepoBundle(snapshot: RawRepoFileSnapshot): ParsedPlug
 
       const manifestPath =
         sourceCheck.safe === "."
+          ? ".fellow-plugin/plugin.json"
+          : `${sourceCheck.safe}/.fellow-plugin/plugin.json`;
+      const legacyManifestPath =
+        sourceCheck.safe === "."
           ? ".cowork-plugin/plugin.json"
           : `${sourceCheck.safe}/.cowork-plugin/plugin.json`;
-      const manifestFile = pluginFileByPath.get(manifestPath);
+      const manifestFile =
+        pluginFileByPath.get(manifestPath) ?? pluginFileByPath.get(legacyManifestPath);
       if (!manifestFile) {
         diagnostics.push({
           severity: "warning",
@@ -1000,13 +1010,15 @@ export function parsePluginRepoBundle(snapshot: RawRepoFileSnapshot): ParsedPlug
     return { plugins, detectedManifests, diagnostics };
   }
 
-  const rootManifest = pluginFileByPath.get(".cowork-plugin/plugin.json");
+  const rootManifest =
+    pluginFileByPath.get(".fellow-plugin/plugin.json") ??
+    pluginFileByPath.get(".cowork-plugin/plugin.json");
   if (!rootManifest) {
     diagnostics.push({
       severity: "warning",
-      code: "NO_COWORK_PLUGIN_MANIFEST",
+      code: "NO_FELLOW_PLUGIN_MANIFEST",
       message:
-        "저장소에 .cowork-plugin/plugin.json 또는 .cowork-plugin/marketplace.json이 없어 플러그인을 인식하지 않았습니다.",
+        "저장소에 .fellow-plugin/plugin.json 또는 .fellow-plugin/marketplace.json(하위 호환 .cowork-plugin/*)이 없어 플러그인을 인식하지 않았습니다.",
     });
     return { plugins: [], detectedManifests: [], diagnostics };
   }
@@ -1058,7 +1070,7 @@ function isLikelyPublicHttpUrl(raw: string): { ok: boolean; normalized?: string;
 }
 
 /**
- * Git 기반 공개 인덱스 저장소(`.cowork-plugin/marketplace.json`)를 파싱해
+ * Git 기반 공개 인덱스 저장소(`.fellow-plugin/marketplace.json`, 하위 호환 `.cowork-plugin/marketplace.json`)를 파싱해
  * 공개 HTTP(S) 저장소 URL만 필터링해 반환합니다.
  */
 export function parsePublicIndexManifest(

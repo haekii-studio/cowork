@@ -39,8 +39,8 @@
 - **Domain (`server/src/modules/catalog/domain/item/`)** — NestJS/Drizzle 의존 0:
   - `skill-eligibility.policy.ts`: `SkillEligibilityPolicy` 순수 도메인 정책 (`catalog/index.ts`에서 재수출)
     - `normalizeRequires(raw)`: 소문자 트림·중복 제거·정렬, 한글 제거, 빈 배열 → `["none"]`, 다른 토큰과 공존 시 `none` 제거
-    - `parseRequiresFromFrontmatter(contentBody, fallbackRuntime, slug)`: `metadata.cowork.requires` → `requires` → `metadata.openclaw.requires` 순서 파싱(배열·객체 지원), 미지정 시 슬러그 기본값/`fallbackRuntime` 폴백
-    - `buildAgentCapabilities({ equippedMcpRefs, targetPluginMcpRefs, baseCapabilities })`: `["cowork-core", ...mcp:<slug|serverKey>]`
+    - `parseRequiresFromFrontmatter(contentBody, fallbackRuntime, slug)`: `metadata.fellow.requires` → `metadata.cowork.requires` → `requires` → `metadata.openclaw.requires` 순서 파싱(배열·객체 지원), 미지정 시 슬러그 기본값/`fallbackRuntime` 폴백
+    - `buildAgentCapabilities({ equippedMcpRefs, targetPluginMcpRefs, baseCapabilities })`: `["fellow-core", ...mcp:<slug|serverKey>]`
     - `evaluateSkillEligibility(requires, agentCaps)` → `{ eligible: boolean; missing: string[] }`
     - `evaluatePluginForAgent(skills, agentCaps)` → `{ eligibleSkillCount, totalSkillCount, eligibleSkills, ineligibleSkills }`
   - `plugin-skill.ts`: `PluginSkill`에 `readonly requires!: string[]` 추가. `create()`/`update()` 시 `SKILL.md` 프런트매터에서 `requires` 자동 파싱·정규화 저장.
@@ -49,7 +49,7 @@
 - **Application / REST API (`application/plugin/`)**:
   - `PluginService.computePackageStats(skills, mcpServers)`:
     - `agentConnectable: skills.length > 0 || mcpServers.length > 0`
-    - `preloadTokenEstimate`: 기본 코어 역량(`["cowork-core", ...자체 MCP 역량]`)을 충족하는 스킬 설명 토큰 + MCP 도구 토큰 합계
+    - `preloadTokenEstimate`: 기본 코어 역량(`["fellow-core", ...자체 MCP 역량]`)을 충족하는 스킬 설명 토큰 + MCP 도구 토큰 합계
   - `PluginService.ensurePackageSkillForItem` / `ContextDeliveryService.syncPackageSkillRecord` / `AppService.syncPackageRecords` / `CatalogItemService.syncPackageRecords`: 저장·수정·publish 시 `SKILL.md` 프런트매터에서 `requires` 자동 동기화.
   - `DrizzlePluginPackageRepository`: `requires_json` 저장 및 복원(빈 배열 레거시 행은 `parseRequiresFromFrontmatter`로 보정).
 
@@ -76,7 +76,7 @@
 
 ### 2.3 `mcp` 컨텍스트
 
-- `mcp-server.factory.ts`: `cowork_init_project` · `cowork_pull_context` 안내 문구에서 단일 Git 원본을 `.agents/skills/`로 일원화하고, 참여 에이전트별 심링크/정션 가이드를 제공합니다.
+- `mcp-server.factory.ts`: `fellow_init_project` · `fellow_pull_context` 안내 문구에서 단일 Git 원본을 `.agents/skills/`로 일원화하고, 참여 에이전트별 심링크/정션 가이드를 제공합니다.
 
 ## 3. 프론트엔드 UI 설계 (`client/apps/web/src/`)
 
@@ -89,7 +89,7 @@
 ## 4. 테스트 및 검증 계획
 
 1. **도메인 · 정책 단위 테스트**:
-   - `SkillEligibilityPolicy`: `normalizeRequires` (한글 제거, 중복 제거, 정렬, 빈 배열 `["none"]`), `parseRequiresFromFrontmatter` (`metadata.cowork.requires` · `requires` · `metadata.openclaw.requires`, 객체/배열, 폴백), `evaluateSkillEligibility`, `evaluatePluginForAgent`.
+   - `SkillEligibilityPolicy`: `normalizeRequires` (한글 제거, 중복 제거, 정렬, 빈 배열 `["none"]`), `parseRequiresFromFrontmatter` (`metadata.fellow.requires` · `metadata.cowork.requires` · `requires` · `metadata.openclaw.requires`, 객체/배열, 폴백), `evaluateSkillEligibility`, `evaluatePluginForAgent`.
 2. **마이그레이션 · 패키지 · 바인딩 · 런타임 통합 테스트**:
    - `server/test/plugin-package-migration.spec.ts`: `0029` SQL 멱등 백필 검증, `ws-only` 플러그인 `agentConnectable === true` & 코어 기준 `preloadTokenEstimate === 0`.
    - `server/test/screen-only-equip-guard.spec.ts`: 기능 0개 플러그인 `422` 문구(`"화면 전용"` 미포함), `workspace` 전용 스킬 포함 플러그인 연결 허용, 혼합 `requires` 패키지 연결·`ineligibleSkills` 사유 반환·런타임 필터링·MCP 추가 시 자동 활성화 검증.

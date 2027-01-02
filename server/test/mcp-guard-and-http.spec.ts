@@ -33,8 +33,8 @@ import {
   type OntologyFacade,
 } from "../src/modules/ontology";
 
-const TEST_PAT = "cowork_pat_test_token_1234567890abcdef";
-const TEST_PAT_WRITE = "cowork_pat_write_token_1234567890abcdef";
+const TEST_PAT = "fellow_pat_test_token_1234567890abcdef";
+const TEST_PAT_WRITE = "fellow_pat_write_token_1234567890abcdef";
 
 describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스트", () => {
   let app: NestFastifyApplication;
@@ -80,8 +80,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       consumeWsTicket: async () => null,
       verifyOAuthAccessToken: async () => null,
       provisionOAuthClient: async (params) => ({
-        clientId: `cowork_app_${params.appSlug}`,
-        clientSecret: "cowork_sec_test",
+        clientId: `fellow_app_${params.appSlug}`,
+        clientSecret: "fellow_sec_test",
         appSlug: params.appSlug,
         allowedOrigins: [...params.allowedOrigins],
         allowedScopes: [...params.allowedScopes],
@@ -141,7 +141,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         },
         mcpJson: {
           mcpServers: {
-            cowork: {
+            fellow: {
               type: "http",
               url: `http://localhost:3000/mcp?project=${slug}`,
             },
@@ -582,7 +582,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 3,
         method: "tools/call",
         params: {
-          name: "cowork_project_context",
+          name: "fellow_project_context",
           arguments: {},
         },
       },
@@ -590,7 +590,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(deniedRes.statusCode).toBe(200);
     const deniedJson = deniedRes.json();
     expect(deniedJson.result.isError).toBe(true);
-    expect(deniedJson.result.content[0].text).toContain("COWORK_PROJECT_GUARD_REQUIRED");
+    expect(deniedJson.result.content[0].text).toContain("FELLOW_PROJECT_GUARD_REQUIRED");
 
     const allowedRes = await app.inject({
       method: "POST",
@@ -604,7 +604,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 4,
         method: "tools/call",
         params: {
-          name: "cowork_project_context",
+          name: "fellow_project_context",
           arguments: {
             project_context: { project: "den" },
           },
@@ -618,7 +618,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(auditLogs.some((log) => log.guardMode === "marker_verified")).toBe(true);
   });
 
-  it("전역 /mcp 연결에서 cowork_init_project 호출 시 신규 프로젝트 등록·스니펫·추천을 반환하고 MCP 프롬프트를 노출한다", async () => {
+  it("전역 /mcp 연결에서 fellow_init_project 호출 시 신규 프로젝트 등록·스니펫·추천을 반환하고 MCP 프롬프트를 노출한다", async () => {
     const initRes = await app.inject({
       method: "POST",
       url: "/mcp",
@@ -631,7 +631,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
         id: 5,
         method: "tools/call",
         params: {
-          name: "cowork_init_project",
+          name: "fellow_init_project",
           arguments: {
             slug: "new-app",
             name: "New App",
@@ -649,7 +649,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
       project: { slug: string };
       projectContext: { project: string; markerToken?: string };
       markerJson: { schemaVersion: number; project: string };
-      mcpJson: { mcpServers: { cowork: { url: string } } };
+      mcpJson: { mcpServers: { fellow: { url: string } } };
       symlinkGuide: {
         canonicalSourceDir: string;
         agentSkillDirs: string[];
@@ -662,8 +662,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(payload.projectContext.project).toBe("new-app");
     expect(payload.projectContext.markerToken).toBeUndefined();
     expect(payload.markerJson).toEqual({ schemaVersion: 1, project: "new-app" });
-    expect(payload.mcpJson.mcpServers.cowork.url).toContain("?project=new-app");
-    expect((payload.mcpJson.mcpServers.cowork as { headers?: unknown }).headers).toBeUndefined();
+    expect(payload.mcpJson.mcpServers.fellow.url).toContain("?project=new-app");
+    expect((payload.mcpJson.mcpServers.fellow as { headers?: unknown }).headers).toBeUndefined();
     expect(payload.symlinkGuide.canonicalSourceDir).toBe(".agents/skills");
     expect(payload.symlinkGuide.agentSkillDirs).toEqual([
       ".claude/skills",
@@ -692,8 +692,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(promptsRes.statusCode).toBe(200);
     const promptsJson = promptsRes.json();
     const promptNames = (promptsJson.result.prompts as Array<{ name: string }>).map((p) => p.name);
-    expect(promptNames).toContain("cowork_onboard");
-    expect(promptNames).toContain("cowork_doctor");
+    expect(promptNames).toContain("fellow_onboard");
+    expect(promptNames).toContain("fellow_doctor");
   });
 
   it("ontology_create·ontology_propose_change·ontology_supersede는 기본 needs-review이고 ontology:write 없는 즉시 반영을 차단한다", async () => {
@@ -844,8 +844,8 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
           name: "ontology_supersede",
           arguments: {
             old_entity_key: "product.den",
-            new_entity_key: "product.cowork",
-            attributes: { name: "Cowork", repo: "example/cowork", visibility: "public" },
+            new_entity_key: "product.fellow",
+            attributes: { name: "Fellow", repo: "example/fellow", visibility: "public" },
             reason: "권한 없는 교체 시도",
           },
         },
@@ -870,9 +870,9 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
           name: "ontology_supersede",
           arguments: {
             old_entity_key: "product.den",
-            new_entity_key: "product.cowork",
+            new_entity_key: "product.fellow",
             domain_group: "services",
-            attributes: { name: "Cowork", repo: "example/cowork", visibility: "public" },
+            attributes: { name: "Fellow", repo: "example/fellow", visibility: "public" },
             reason: "권한자 교체 반영",
           },
         },
@@ -883,7 +883,7 @@ describe("Fastify 5 HTTP 규약 및 Remote MCP 2중 격리 가드 통합 테스�
     expect(supersedeEntitySpy).toHaveBeenCalledWith(
       expect.objectContaining({
         oldEntityKey: "product.den",
-        newEntityKey: "product.cowork",
+        newEntityKey: "product.fellow",
         domainGroup: "services",
         sourceChannel: "mcp",
       }),

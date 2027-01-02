@@ -4,7 +4,7 @@ import type {
   LocalProviderKind,
   ProviderUpdateItem,
   UpdaterUpdateSettingsRequest,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import {
   getDesktopBridge,
   isDesktopRuntime,

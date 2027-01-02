@@ -1,11 +1,11 @@
 import type {
   AppUpdateState,
   DesktopUpdaterSettings,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import { compareSemver } from "../providers/drivers/driver-types.js";
 
 const GITHUB_OWNER = "haekii-studio";
-const GITHUB_REPO = "cowork";
+const GITHUB_REPO = "fellow";
 const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases?per_page=15`;
 const GITHUB_RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
 const GITHUB_RELEASES_LATEST_URL = `${GITHUB_RELEASES_URL}/latest`;
@@ -134,7 +134,7 @@ export interface AppUpdaterServiceOptions {
 }
 
 /**
- * Cowork 데스크톱 앱 자체 업데이트 서비스.
+ * Fellow 데스크톱 앱 자체 업데이트 서비스.
  * - 패키징된 설치판: `electron-updater`로 GitHub Releases 기반 자동 다운로드·재시작 설치를 수행합니다.
  * - 개발/미패키징 실행: GitHub Releases API로 최신 버전 확인 및 비교만 수행하고 설치판 안내를 제공합니다.
  */
@@ -399,7 +399,7 @@ export class AppUpdaterService {
         method: "GET",
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": `Cowork Desktop/${this.currentVersion}`,
+          "User-Agent": `Fellow Desktop/${this.currentVersion}`,
         },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });

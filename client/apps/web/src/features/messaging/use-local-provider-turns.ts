@@ -25,7 +25,7 @@ import {
   type ComposerModelSelection,
   type FailedLocalSyncItem,
 } from "@/features/local-providers";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type { ChatMessageView } from "@/shared/api/types";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import {
@@ -85,7 +85,7 @@ export function useLocalProviderTurns({
   const persistCompletedLocalTurn = useCallback(
     async (item: FailedLocalSyncItem, tempUserMsgId?: string, tempBotMsgId?: string) => {
       try {
-        const res = await coworkApi.messaging.syncLocalRun(item.roomId, {
+        const res = await fellowApi.messaging.syncLocalRun(item.roomId, {
           clientRunId: item.runId,
           providerKind: item.providerKind,
           providerLabel: item.providerLabel,
@@ -117,7 +117,7 @@ export function useLocalProviderTurns({
             [item.roomId]: mergeMessagesBySeq(filtered, [res.userMessage, res.assistantMessage]),
           };
         });
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : "호스트 서버와 통신할 수 없어요.";

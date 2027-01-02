@@ -1,5 +1,5 @@
-appId: org.haekii.cowork.desktop
-productName: Cowork
+appId: org.haekii.fellow.desktop
+productName: Fellow
 copyright: Copyright © Haekii Studio
 npmRebuild: false
 
@@ -22,7 +22,7 @@ artifactName: "${productName}-${version}-${os}-${arch}.${ext}"
 publish:
   provider: github
   owner: haekii-studio
-  repo: cowork
+  repo: fellow
 
 generateUpdatesFilesForAllChannels: true
 
@@ -55,7 +55,7 @@ mac:
         - x64
 
 linux:
-  executableName: cowork
+  executableName: fellow
   icon: ../web/public/brand/default-icon-512.png
   category: Network
   target:

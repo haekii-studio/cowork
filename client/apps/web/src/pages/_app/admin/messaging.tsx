@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { AdminMessagingPolicyView } from "@/shared/api/types";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -15,12 +15,12 @@ export const Route = createFileRoute("/_app/admin/messaging")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.adminMessagingPolicy,
-        queryFn: () => coworkApi.adminMessaging.getPolicy(),
+        queryKey: fellowQueryKeys.adminMessagingPolicy,
+        queryFn: () => fellowApi.adminMessaging.getPolicy(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.messagingRooms,
-        queryFn: () => coworkApi.messaging.listRooms(),
+        queryKey: fellowQueryKeys.messagingRooms,
+        queryFn: () => fellowApi.messaging.listRooms(),
       }),
     ]),
   component: AdminMessagingPolicyPage,
@@ -43,8 +43,8 @@ const ROLE_CANDIDATES = ["소유자", "관리자", "멤버"];
  */
 function AdminMessagingPolicyPage() {
   const policyQuery = useQuery({
-    queryKey: coworkQueryKeys.adminMessagingPolicy,
-    queryFn: () => coworkApi.adminMessaging.getPolicy(),
+    queryKey: fellowQueryKeys.adminMessagingPolicy,
+    queryFn: () => fellowApi.adminMessaging.getPolicy(),
   });
 
   if (policyQuery.isLoading || !policyQuery.data) {
@@ -78,7 +78,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      coworkApi.adminMessaging.updatePolicy({
+      fellowApi.adminMessaging.updatePolicy({
         defaultChannelIds: draft.defaultChannelIds,
         editWindowHours: draft.editWindowHours,
         maxAttachmentMb: draft.maxAttachmentMb,
@@ -88,7 +88,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
         allowModelOverride: draft.allowModelOverride,
       }),
     onSuccess: (updated) => {
-      queryClient.setQueryData(coworkQueryKeys.adminMessagingPolicy, updated);
+      queryClient.setQueryData(fellowQueryKeys.adminMessagingPolicy, updated);
       setDraft(updated);
       toast.show({ title: "메시징 정책을 저장했어요.", color: "success" });
     },
@@ -101,8 +101,8 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
   });
 
   const roomsQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRooms,
-    queryFn: () => coworkApi.messaging.listRooms(),
+    queryKey: fellowQueryKeys.messagingRooms,
+    queryFn: () => fellowApi.messaging.listRooms(),
     staleTime: 30_000,
   });
 
@@ -281,7 +281,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
               사설망 주소와 메타데이터 IP는 서버에서 항상 차단해요.
             </span>
           </div>
-          <CoworkToggle
+          <FellowToggle
             checked={draft.linkPreviewEnabled}
             ariaLabel="외부 URL 미리보기"
             onChange={(next) => setDraft((prev) => ({ ...prev, linkPreviewEnabled: next }))}
@@ -379,7 +379,7 @@ function AdminMessagingPolicyEditor({ saved }: { saved: AdminMessagingPolicyView
               끄면 에이전트 상세에 지정된 기본 모델로만 실행해요.
             </span>
           </div>
-          <CoworkToggle
+          <FellowToggle
             checked={draft.allowModelOverride}
             ariaLabel="대화 중 모델 및 추론 강도 임시 전환 허용"
             onChange={(next) => setDraft((prev) => ({ ...prev, allowModelOverride: next }))}

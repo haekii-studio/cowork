@@ -349,7 +349,7 @@ export class MessagesService {
     // 그룹 멘션 알림 (음소거가 아닌 대상 팀원에게 발송)
     const roomLinkId = writeResult.room.publicId ?? resolvedRoomId;
     const messagePreview = writeResult.message.previewText(writeResult.attachments.length);
-    const messageTag = `cowork:msg:${writeResult.message.id}`;
+    const messageTag = `fellow:msg:${writeResult.message.id}`;
 
     const mentionedUserIds = body.mentions
       .filter((m) => m.kind === "user" && m.id !== principal.userId)
@@ -421,7 +421,7 @@ export class MessagesService {
           deepLinkPath: `/messages/${roomLinkId}`,
           roomId: resolvedRoomId,
           roomPublicId: writeResult.room.publicId,
-          tag: `cowork:room:${resolvedRoomId}`,
+          tag: `fellow:room:${resolvedRoomId}`,
         }),
       ).catch((err: unknown) => {
         this.logger.warn(

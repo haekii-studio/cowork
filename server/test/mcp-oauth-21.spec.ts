@@ -153,13 +153,13 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
               entityKey: "product.coop",
               namespace: "product",
               domainGroup: "products",
-              title: "Cowork",
+              title: "Fellow",
               summary: "AI 워크스페이스",
               status: "verified",
               pinned: true,
               validFrom: null,
               validTo: null,
-              attributes: { name: "Cowork" },
+              attributes: { name: "Fellow" },
               currentRevisionNo: 1,
               outgoingRelations: [],
               incomingRelations: [],
@@ -357,7 +357,7 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     });
     expect(dcrRes.statusCode).toBe(201);
     const client = dcrRes.json() as { client_id: string; scope: string };
-    expect(client.client_id.startsWith("cowork_mcp_")).toBe(true);
+    expect(client.client_id.startsWith("fellow_mcp_")).toBe(true);
 
     const verifier = "v".repeat(64);
     const challenge = computeS256Challenge(verifier);
@@ -559,8 +559,8 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
           name: "ontology_supersede",
           arguments: {
             old_entity_key: "product.coop",
-            new_entity_key: "product.cowork",
-            attributes: { name: "Cowork", repo: "example/cowork", visibility: "public" },
+            new_entity_key: "product.fellow",
+            attributes: { name: "Fellow", repo: "example/fellow", visibility: "public" },
             reason: "리브랜드 교체",
           },
         },

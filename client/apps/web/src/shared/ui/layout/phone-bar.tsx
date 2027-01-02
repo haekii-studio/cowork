@@ -127,11 +127,11 @@ export function PhoneBar({
   }
 
   return (
-    <div className="cowork-phone-bar-wrap" data-hkui-transition-pin="bar">
+    <div className="fellow-phone-bar-wrap" data-hkui-transition-pin="bar">
       {moreOpen ? (
         <button
           type="button"
-          className="cowork-phone-more-backdrop"
+          className="fellow-phone-more-backdrop"
           aria-label="더보기 메뉴 닫기"
           onPointerDown={(event) => {
             event.preventDefault();
@@ -145,9 +145,9 @@ export function PhoneBar({
         />
       ) : null}
 
-      <div className="cowork-phone-bar-row">
+      <div className="fellow-phone-bar-row">
         <nav
-          className="cowork-phone-pill"
+          className="fellow-phone-pill"
           data-hidden={moreOpen ? "" : undefined}
           aria-label="모바일 하단 내비게이션"
         >
@@ -158,7 +158,7 @@ export function PhoneBar({
               <Link
                 key={tab.id}
                 to={tab.to}
-                className="cowork-phone-tab"
+                className="fellow-phone-tab"
                 aria-current={active ? "page" : undefined}
                 aria-label={
                   showBadge
@@ -191,14 +191,14 @@ export function PhoneBar({
 
           <button
             type="button"
-            className="cowork-phone-tab cowork-phone-profile-tab"
+            className="fellow-phone-tab fellow-phone-profile-tab"
             aria-expanded={moreOpen}
             aria-haspopup="menu"
             data-active={moreOpen ? "true" : undefined}
             aria-label={`${userDisplayName} 프로필 및 더보기 메뉴`}
             onClick={() => setMoreOpen((prev) => !prev)}
           >
-            <span className="cowork-phone-profile-ring" aria-hidden="true">
+            <span className="fellow-phone-profile-ring" aria-hidden="true">
               <UserAvatar
                 seed={userId}
                 member={userAvatarMember}
@@ -219,7 +219,7 @@ export function PhoneBar({
 
         <button
           type="button"
-          className="cowork-phone-search-btn"
+          className="fellow-phone-search-btn"
           data-hidden={moreOpen ? "" : undefined}
           aria-label="통합 검색"
           onClick={onOpenSearch}
@@ -229,13 +229,13 @@ export function PhoneBar({
 
         {moreOpen ? (
           <div
-            className="cowork-phone-more-sheet"
+            className="fellow-phone-more-sheet"
             role="dialog"
             aria-label="더보기 메뉴"
           >
             <Link
               to="/account"
-              className="cowork-phone-more-profile"
+              className="fellow-phone-more-profile"
               onClick={() => {
                 if (pathname !== "/account") suppressNextOverlayBack();
                 setMoreOpen(false);
@@ -266,13 +266,13 @@ export function PhoneBar({
               </span>
             </Link>
 
-            <div className="cowork-phone-more-divider" role="separator" />
+            <div className="fellow-phone-more-divider" role="separator" />
 
             <div className="flex flex-col gap-0.5" role="menu">
               {isAdmin ? (
                 <Link
                   to="/admin"
-                  className="cowork-phone-more-item"
+                  className="fellow-phone-more-item"
                   role="menuitem"
                   onClick={() => {
                     if (pathname !== "/admin") suppressNextOverlayBack();
@@ -295,7 +295,7 @@ export function PhoneBar({
 
               <Link
                 to="/plugins"
-                className="cowork-phone-more-item"
+                className="fellow-phone-more-item"
                 role="menuitem"
                 onClick={() => {
                   if (pathname !== "/plugins") suppressNextOverlayBack();
@@ -317,7 +317,7 @@ export function PhoneBar({
 
               <Link
                 to="/builder"
-                className="cowork-phone-more-item"
+                className="fellow-phone-more-item"
                 role="menuitem"
                 onClick={() => {
                   if (pathname !== "/builder") suppressNextOverlayBack();
@@ -340,7 +340,7 @@ export function PhoneBar({
               {showInstallLink ? (
                 <Link
                   to="/install"
-                  className="cowork-phone-more-item"
+                  className="fellow-phone-more-item"
                   role="menuitem"
                   onClick={() => {
                     if (pathname !== "/install") suppressNextOverlayBack();
@@ -364,7 +364,7 @@ export function PhoneBar({
               {pendingUpdatesCount > 0 ? (
                 <Link
                   to="/account/updates"
-                  className="cowork-phone-more-item"
+                  className="fellow-phone-more-item"
                   role="menuitem"
                   onClick={() => {
                     if (pathname !== "/account/updates") suppressNextOverlayBack();
@@ -385,7 +385,7 @@ export function PhoneBar({
 
               <button
                 type="button"
-                className="cowork-phone-more-item"
+                className="fellow-phone-more-item"
                 data-danger=""
                 role="menuitem"
                 onClick={() => {
@@ -398,13 +398,13 @@ export function PhoneBar({
               </button>
             </div>
 
-            <div className="cowork-phone-more-foot">
+            <div className="fellow-phone-more-foot">
               <span className="text-[12px] font-medium text-quiet truncate pl-1.5">
                 {brandingName}
               </span>
               <button
                 type="button"
-                className="cowork-phone-more-close"
+                className="fellow-phone-more-close"
                 onClick={() => setMoreOpen(false)}
               >
                 <Icon name="close" size={14} />

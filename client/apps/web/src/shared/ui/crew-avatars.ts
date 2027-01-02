@@ -142,7 +142,7 @@ export function getCrewAvatarSrc(
 }
 
 export function pickBiteMemberBySeed(seed: string): BiteMemberSlug {
-  const idx = hashSeed(seed || "cowork") % BITE_AVATAR_MEMBERS.length;
+  const idx = hashSeed(seed || "fellow") % BITE_AVATAR_MEMBERS.length;
   return BITE_AVATAR_MEMBERS[idx]!.slug as BiteMemberSlug;
 }
 
@@ -169,7 +169,7 @@ export function resolveUserAvatarSpec(params: {
   bgColor: string;
   src: string;
 } {
-  const seed = params.seed ?? "cowork";
+  const seed = params.seed ?? "fellow";
   const member = (
     params.member && BITE_SLUGS.has(params.member)
       ? params.member

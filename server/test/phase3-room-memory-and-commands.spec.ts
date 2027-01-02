@@ -27,7 +27,7 @@ const NOW = new Date("2026-12-26T05:00:00.000Z");
 describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유 기억 격리", () => {
   describe("RoomCommandPolicy", () => {
     const bots = [
-      { id: "bot-personal", name: "Cowork 에이전트", handle: "@cowork-agent", scope: "personal" as const },
+      { id: "bot-personal", name: "Fellow 에이전트", handle: "@fellow-agent", scope: "personal" as const },
       { id: "bot-hq", name: "본부 비서", handle: "@hq", scope: "org" as const },
       { id: "bot-ops", name: "운영 도우미", handle: "@ops", scope: "org" as const },
     ];
@@ -187,7 +187,7 @@ describe("Phase 3 (A): 팀 채팅방 /명령 · @핸들 트리거 및 방 공유
         name: "Test OpenAI",
         providerType: "openai",
         defaultModel: "gpt-4o-mini",
-        apiKeyEncrypted: encryptSecret("dummy-key-12345678", env.COWORK_SECRET_KEY ?? env.SESSION_SECRET),
+        apiKeyEncrypted: encryptSecret("dummy-key-12345678", env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET),
         apiKeyHint: "dumm...5678",
         isDefault: true,
         enabled: true,

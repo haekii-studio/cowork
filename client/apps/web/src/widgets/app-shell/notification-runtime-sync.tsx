@@ -423,7 +423,7 @@ export function NotificationRuntimeSync({
           {
             title: formatted.title,
             body: formatted.body,
-            tag: `cowork:room:${roomId}`,
+            tag: `fellow:room:${roomId}`,
             deepLinkPath,
             silent: !shouldPlaySound,
             renotify: true,
@@ -559,7 +559,7 @@ export function NotificationRuntimeSync({
               {
                 title: formatIsoDatesInText(notice.title),
                 body: formatIsoDatesInText(notice.body),
-                tag: `cowork:notif:${notice.id}`,
+                tag: `fellow:notif:${notice.id}`,
                 deepLinkPath: safePath,
                 silent: !evaluation.shouldPlaySound,
                 renotify: true,

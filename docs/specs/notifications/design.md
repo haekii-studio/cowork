@@ -19,7 +19,7 @@ flowchart LR
   PT -->|"subscribeUserRoomAcknowledged"| CO
   PD -->|"isUserActivelyViewingRoom / hasActiveDesktopClient"| PT
   CO -->|"deliverBatch (Web Push)"| GW2["WebPushGateway"]
-  C -.->|"cowork:close-room-notifications"| SW["Service Worker"]
+  C -.->|"fellow:close-room-notifications"| SW["Service Worker"]
   C -.->|"notifications.clearRoom IPC"| EL["Electron NotificationController"]
 ```
 
@@ -128,11 +128,11 @@ flowchart LR
 
 ### 3.1 데스크톱 IPC (`client/packages/desktop-contract/`, `client/apps/desktop/`)
 
-- `channels.ts`: `notificationsClearRoom: "cowork:notifications:clear-room"` 추가.
+- `channels.ts`: `notificationsClearRoom: "fellow:notifications:clear-room"` 추가.
 - `schemas.ts`: `DesktopClearRoomNotificationsRequestSchema = z.object({ roomId: z.string().trim().min(1).max(160) })`.
 - `bridge.ts`: `notifications.clearRoom(input: DesktopClearRoomNotificationsRequest): Promise<void>`.
 - `preload.ts`: `clearRoom` 브릿지 바인딩.
-- `main/notification-controller.ts`: `clearRoomNotifications(roomId: string): void` (`cowork:room:${roomId}` 태그가 있으면 `close()` 후 맵에서 삭제).
+- `main/notification-controller.ts`: `clearRoomNotifications(roomId: string): void` (`fellow:room:${roomId}` 태그가 있으면 `close()` 후 맵에서 삭제).
 - `main/ipc.ts`: `notificationsClearRoom` 핸들러 등록(`isTrustedSender` + Zod 파싱).
 
 ### 3.2 웹 / PWA 실시간 연동 (`client/apps/web/`)
@@ -149,12 +149,12 @@ flowchart LR
   - **방 진입 · 읽음 시 로컬 알림 정리**:
     - `activeRoomId`가 변경되고 창이 활성 상태일 때 `closeRoomNotifications(activeRoomId, activeRoomPublicId)` 호출:
       - Electron: `desktopBridge.notifications.clearRoom({ roomId: activeRoomId })` (+ publicId가 다르면 함께 호출).
-      - 웹/PWA: `navigator.serviceWorker.controller?.postMessage({ type: "cowork:close-room-notifications", roomId: activeRoomId, roomPublicId })`.
+      - 웹/PWA: `navigator.serviceWorker.controller?.postMessage({ type: "fellow:close-room-notifications", roomId: activeRoomId, roomPublicId })`.
   - **실시간 폴백(Electron 포함) 2초 버스트 + 10초 쿨다운**:
     - 방별 버퍼 + 2초 디바운스(4초 상한) + 10초 쿨다운 중 `showOsNotification` 재호출 금지 + 만료 시 미확인 Trailing 1회 표시.
     - 방 진입 시 해당 방의 클라이언트 대기 타이머도 함께 취소.
 - `sw.ts`:
-  - `message` 리스너에서 `data.type === "cowork:close-room-notifications"` 수신 시 `registration.getNotifications()`로 `tag === "cowork:room:${roomId}"` 또는 `data.roomId === roomId` / `data.roomPublicId === roomPublicId` 알림을 전량 `close()`.
+  - `message` 리스너에서 `data.type === "fellow:close-room-notifications"` 수신 시 `registration.getNotifications()`로 `tag === "fellow:room:${roomId}"` 또는 `data.roomId === roomId` / `data.roomPublicId === roomPublicId` 알림을 전량 `close()`.
   - `push` 리스너는 서버가 이미 묶고 제어한 페이로드를 `userVisibleOnly: true` 규격에 맞게 **항상 1회** 깔끔히 표시한다(`silent` / `renotify` 충돌 방지 유지).
 - `features/account/` & `pages/_app/account/notifications.tsx`:
   - `AccountNotificationPrefs`에 `mobilePushDelaySeconds: 0 | 15 | 30 | 60` 추가(기본 `15`).
@@ -165,7 +165,7 @@ flowchart LR
 1. **Slice 1 (`shared/` + 테스트)**: `presence-tracker.ts` 연결별 활동·열람 방·75초 TTL·`userRoomAcknowledged` 버스 구현 + `server/test/presence-tracker.spec.ts` 보강.
 2. **Slice 2 (`identity/` + `notifications/` + 테스트)**: `mobilePushDelaySeconds` 추가, `PushSubscription.isMobileDevice()`, `formatCoalescedChatPush`, `ChatPushCoalescer`, `PushDispatcher` 연동 + fake timer 단위 테스트.
 3. **Slice 3 (`messaging/` + `desktop-contract/` + `desktop/` + `web/`)**: WS `presence.activity`, `markRead`/`sendMessage` 취소 훅, `notifications.clearRoom` IPC, `NotificationRuntimeSync` 60초 유휴 감지 + 클라이언트 2초/10초 묶음, `sw.ts` 알림 정리.
-4. **Slice 4 (설정 UI + 전체 검증)**: `/account/notifications` 모바일 지연 UI 추가 → `server: pnpm check`, `client: pnpm build:app; pnpm check:desktop; pnpm --filter @cowork/desktop test; pnpm check:web` 전체 통과 확인.
+4. **Slice 4 (설정 UI + 전체 검증)**: `/account/notifications` 모바일 지연 UI 추가 → `server: pnpm check`, `client: pnpm build:app; pnpm check:desktop; pnpm --filter @fellow/desktop test; pnpm check:web` 전체 통과 확인.
 
 ## 5. 단위 테스트 매트릭스
 
@@ -175,4 +175,4 @@ flowchart LR
 | `chat-push-coalescer.spec.ts` (신규) | 2초 내 연타 3건 1회 묶음 발송, 4초 상한 강제 플러시, 10초 쿨다운 중 미발송 후 만료 시 Trailing 1회 요약, 대기 중 `cancelForRoom` 취소, PC 활성 시 모바일 15초 지연·취소 및 15초 만료 발송, `mobilePushDelaySeconds = 0` 즉시 발송 |
 | `push-subscription.spec.ts` | `isMobileDevice()` 판별(FCM/APNs/Android/iOS vs Windows/macOS Chrome), 비승인 멘션 활성 열람 억제 vs 승인 요청 즉시 발송 |
 | `notification-controller.test.ts` | `clearRoomNotifications(roomId)` 호출 시 해당 방 알림만 닫히고 타 방·일반 알림은 유지 |
-| `client/apps/web` 타입/린트/빌드 | `mobilePushDelaySeconds` 저장 · 기본값 보정 · SW `cowork:close-room-notifications` 빌드 통과 |
+| `client/apps/web` 타입/린트/빌드 | `mobilePushDelaySeconds` 저장 · 기본값 보정 · SW `fellow:close-room-notifications` 빌드 통과 |

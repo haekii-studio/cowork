@@ -33,7 +33,7 @@ export interface PageProps {
 }
 
 /**
- * Cowork 전역 표준 페이지 크롬.
+ * Fellow 전역 표준 페이지 크롬.
  * - 데스크톱: 52px 단일 헤더(사이드바 토글 + Breadcrumb + 액션) + 44px 1줄 툴바(좌 뷰 탭 · 우 검색/필터 수평 정렬).
  * - 모바일: 52px 단일 헤더(뒤로/제목 + 핵심 액션) + 44px 1줄 툴바(가로 스크롤 뷰 탭 + 접이식 필터 토글 버튼).
  */
@@ -85,25 +85,25 @@ export function Page({
     return () => window.removeEventListener("scroll", onWindowScroll);
   }, []);
 
-  const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Cowork";
+  const currentTitle = crumbs[crumbs.length - 1]?.label ?? "Fellow";
   const parentCrumb = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
   const hasToolbar = Boolean(views || tools);
 
   return (
     <PageMobileSearchContext.Provider value={mobileSearchContextValue}>
       <div
-        className="cowork-page-frame"
+        className="fellow-page-frame"
         data-chrome={borderlessChrome ? "borderless" : undefined}
         data-scrolled={scrolled ? "" : undefined}
       >
         <header
-          className="cowork-page-bar"
+          className="fellow-page-bar"
           data-mobile-search-open={isMobileSearchExpanded ? "" : undefined}
         >
-          <div className="cowork-page-bar-left">
-            <span className="cowork-desktop-only">{sidebarToggle}</span>
+          <div className="fellow-page-bar-left">
+            <span className="fellow-desktop-only">{sidebarToggle}</span>
 
-            <div className="cowork-desktop-only cowork-page-crumbs">
+            <div className="fellow-desktop-only fellow-page-crumbs">
               <Breadcrumb size="s">
                 {crumbs.map((crumb, index) => {
                   const isLast = index === crumbs.length - 1;
@@ -112,7 +112,7 @@ export function Page({
                       <h1
                         key={`${crumb.label}-${index}`}
                         aria-current="page"
-                        className="cowork-crumb-current"
+                        className="fellow-crumb-current"
                       >
                         {crumb.label}
                       </h1>
@@ -130,26 +130,26 @@ export function Page({
               </Breadcrumb>
             </div>
 
-            <div className="cowork-mobile-only cowork-mobile-title-row">
+            <div className="fellow-mobile-only fellow-mobile-title-row">
               {parentCrumb?.to ? (
                 <Button
                   render={<Link to={parentCrumb.to} />}
                   variant="plain"
                   size="m"
-                  className="cowork-header-icon-btn"
+                  className="fellow-header-icon-btn"
                   aria-label={`${parentCrumb.label}로 돌아가기`}
                 >
                   <Icon name="chevron-left" size={18} />
                 </Button>
               ) : null}
-              <h1 className="cowork-mobile-title">{currentTitle}</h1>
+              <h1 className="fellow-mobile-title">{currentTitle}</h1>
             </div>
           </div>
 
-          <div className="cowork-page-bar-right">
+          <div className="fellow-page-bar-right">
             {mobileSearch || actions ? (
               <div
-                className="cowork-page-bar-glass-group"
+                className="fellow-page-bar-glass-group"
                 data-mobile-only={!actions && mobileSearch ? "" : undefined}
               >
                 {mobileSearch ? (
@@ -157,7 +157,7 @@ export function Page({
                     type="button"
                     variant="plain"
                     size="m"
-                    className="cowork-header-icon-btn cowork-mobile-only cowork-header-search-trigger"
+                    className="fellow-header-icon-btn fellow-mobile-only fellow-header-search-trigger"
                     aria-label={mobileSearch.label}
                     onClick={() => setMobileSearchOpen(true)}
                   >
@@ -171,15 +171,15 @@ export function Page({
           </div>
 
           {isMobileSearchExpanded && mobileSearch ? (
-            <div className="cowork-page-bar-search cowork-mobile-only" role="search">
-              <div className="cowork-page-mobile-search-pill">
+            <div className="fellow-page-bar-search fellow-mobile-only" role="search">
+              <div className="fellow-page-mobile-search-pill">
                 <Icon name="search" size={16} />
                 <input
                   ref={mobileSearchInputRef}
                   type="search"
                   inputMode="search"
                   enterKeyHint="search"
-                  className="cowork-page-mobile-search-input"
+                  className="fellow-page-mobile-search-input"
                   aria-label={mobileSearch.label}
                   placeholder={mobileSearch.placeholder}
                   value={mobileSearch.value}
@@ -194,7 +194,7 @@ export function Page({
                 {mobileSearch.value ? (
                   <button
                     type="button"
-                    className="cowork-page-mobile-search-clear"
+                    className="fellow-page-mobile-search-clear"
                     aria-label="검색어 지우기"
                     onClick={() => {
                       mobileSearch.onChange("");
@@ -207,7 +207,7 @@ export function Page({
               </div>
               <button
                 type="button"
-                className="cowork-page-mobile-search-cancel"
+                className="fellow-page-mobile-search-cancel"
                 onClick={() => {
                   mobileSearch.onChange("");
                   setMobileSearchOpen(false);
@@ -220,32 +220,32 @@ export function Page({
         </header>
 
       <div
-        className="cowork-page-scroll"
+        className="fellow-page-scroll"
         onScroll={(e) => {
           const next = e.currentTarget.scrollTop > 4;
           if (next !== scrolled) setScrolled(next);
         }}
       >
         {backdrop ? (
-          <div className="cowork-page-backdrop" aria-hidden="true">
+          <div className="fellow-page-backdrop" aria-hidden="true">
             {backdrop}
           </div>
         ) : null}
 
-        <div className="cowork-page-scroll-body">
+        <div className="fellow-page-scroll-body">
           {hasToolbar ? (
-            <div className="cowork-page-toolbar-wrap">
-              <div className="cowork-page-toolbar">
-                <div className="cowork-page-toolbar-views">{views}</div>
+            <div className="fellow-page-toolbar-wrap">
+              <div className="fellow-page-toolbar">
+                <div className="fellow-page-toolbar-views">{views}</div>
                 {tools ? (
                   <>
-                    <div className="cowork-page-toolbar-tools cowork-page-toolbar-tools-desktop">
+                    <div className="fellow-page-toolbar-tools fellow-page-toolbar-tools-desktop">
                       {tools}
                     </div>
-                    <div className="cowork-page-toolbar-filter-trigger">
+                    <div className="fellow-page-toolbar-filter-trigger">
                       <button
                         type="button"
-                        className="cowork-toolbar-filter-btn"
+                        className="fellow-toolbar-filter-btn"
                         data-active={mobileToolsOpen || toolsActive ? "" : undefined}
                         aria-label={mobileToolsOpen ? "검색 및 필터 닫기" : "검색 및 필터 열기"}
                         aria-expanded={mobileToolsOpen}
@@ -253,7 +253,7 @@ export function Page({
                       >
                         <Icon name="filter" size={15} />
                         {toolsActive ? (
-                          <span className="cowork-toolbar-filter-dot" aria-hidden="true" />
+                          <span className="fellow-toolbar-filter-dot" aria-hidden="true" />
                         ) : null}
                       </button>
                     </div>
@@ -262,8 +262,8 @@ export function Page({
               </div>
 
               {tools && mobileToolsOpen ? (
-                <div className="cowork-page-toolbar-mobile-panel">
-                  <div className="cowork-page-toolbar-tools cowork-page-toolbar-tools-mobile">
+                <div className="fellow-page-toolbar-mobile-panel">
+                  <div className="fellow-page-toolbar-tools fellow-page-toolbar-tools-mobile">
                     {tools}
                   </div>
                 </div>
@@ -271,13 +271,13 @@ export function Page({
             </div>
           ) : null}
 
-          {below ? <div className="cowork-page-below">{below}</div> : null}
+          {below ? <div className="fellow-page-below">{below}</div> : null}
 
             <div
-              className="cowork-page-inner"
+              className="fellow-page-inner"
               style={maxWidth === "full" ? { maxWidth: "none" } : { maxWidth: `${maxWidth}px` }}
             >
-              {description ? <p className="cowork-page-caption">{description}</p> : null}
+              {description ? <p className="fellow-page-caption">{description}</p> : null}
               {children}
             </div>
           </div>

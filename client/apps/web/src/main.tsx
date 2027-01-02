@@ -8,7 +8,7 @@ import { queryClient } from "@/shared/api/query-client";
 import { initThemeOnBoot } from "@/shared/model/theme-store";
 import { BootCoverController } from "@/app/router/boot-cover-controller";
 import { router } from "@/app/router/router";
-import { registerCoworkPwa } from "@/app/pwa/register-pwa";
+import { registerFellowPwa } from "@/app/pwa/register-pwa";
 import { initDesktopHostCatalog } from "@/features/hosts";
 import { initPwaInstallStore } from "@/shared/platform/pwa-install-store";
 import { initPwaShellRuntime } from "@/shared/platform/pwa-shell";
@@ -16,14 +16,14 @@ import { installMobileBackdropGuard } from "@/shared/platform/mobile-backdrop-gu
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "@fontsource-variable/jetbrains-mono";
-import "@/app/styles/cowork-base.css";
-import "@/app/styles/cowork-theme.css";
-import "@/app/styles/cowork.css";
+import "@/app/styles/fellow-base.css";
+import "@/app/styles/fellow-theme.css";
+import "@/app/styles/fellow.css";
 
 configureIcons(solarCoreIcons("duotone"));
 initThemeOnBoot();
 if (isDesktopRuntime()) {
-  document.documentElement.setAttribute("data-cowork-desktop", "win32");
+  document.documentElement.setAttribute("data-fellow-desktop", "win32");
 }
 
 const rootEl = document.getElementById("root");
@@ -48,7 +48,7 @@ if (isDesktopRuntime()) {
   installMobileBackdropGuard();
   initPwaShellRuntime();
   initPwaInstallStore();
-  registerCoworkPwa((path) => {
+  registerFellowPwa((path) => {
     void router.navigate({ href: path });
   });
   mountApp();

@@ -68,9 +68,9 @@ export function ProfileCard({
 }: ProfileCardProps) {
   const isMobile = useIsMobile();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const popoverId = `cowork-profile-pop-${uid}`;
-  const sheetId = `cowork-profile-sheet-${uid}`;
-  const anchorName = `--cowork-pc-${uid}`;
+  const popoverId = `fellow-profile-pop-${uid}`;
+  const sheetId = `fellow-profile-sheet-${uid}`;
+  const anchorName = `--fellow-pc-${uid}`;
 
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);

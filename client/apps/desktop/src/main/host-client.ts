@@ -6,21 +6,21 @@ import {
   type HostProbeResult,
   type HostProfile,
   type HostVerifyResult,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 
 const PROBE_TIMEOUT_MS = 8_000;
 
 /**
  * 인증 토큰이나 쿠키를 전혀 보내지 않고 공개 `/api/v1/branding` 메타만 조회해
- * 유효한 Cowork 서버인지와 데스크톱 최소 호환 버전을 충족하는지 검사합니다.
+ * 유효한 Fellow 서버인지와 데스크톱 최소 호환 버전을 충족하는지 검사합니다.
  */
-export async function probeCoworkHost(rawUrl: string): Promise<HostProbeResult> {
+export async function probeFellowHost(rawUrl: string): Promise<HostProbeResult> {
   const normalizedUrl = normalizeServerUrl(rawUrl);
   if (!normalizedUrl) {
     return {
       ok: false,
       errorCode: "INVALID_URL",
-      errorMessage: "올바른 http 또는 https Cowork 서버 주소를 입력해 주세요.",
+      errorMessage: "올바른 http 또는 https Fellow 서버 주소를 입력해 주세요.",
       serverUrl: null,
       serverVersion: null,
     };
@@ -47,8 +47,8 @@ export async function probeCoworkHost(rawUrl: string): Promise<HostProbeResult> 
   if (!response.ok) {
     return {
       ok: false,
-      errorCode: "NOT_COWORK_SERVER",
-      errorMessage: `Cowork 공개 메타 정보를 찾지 못했어요 (HTTP ${response.status}).`,
+      errorCode: "NOT_FELLOW_SERVER",
+      errorMessage: `Fellow 공개 메타 정보를 찾지 못했어요 (HTTP ${response.status}).`,
       serverUrl: normalizedUrl,
       serverVersion: null,
     };
@@ -58,8 +58,8 @@ export async function probeCoworkHost(rawUrl: string): Promise<HostProbeResult> 
   if (!contentType.toLowerCase().includes("json")) {
     return {
       ok: false,
-      errorCode: "NOT_COWORK_SERVER",
-      errorMessage: "응답 형식이 올바른 Cowork 서버가 아니에요.",
+      errorCode: "NOT_FELLOW_SERVER",
+      errorMessage: "응답 형식이 올바른 Fellow 서버가 아니에요.",
       serverUrl: normalizedUrl,
       serverVersion: null,
     };
@@ -71,7 +71,7 @@ export async function probeCoworkHost(rawUrl: string): Promise<HostProbeResult> 
   } catch {
     return {
       ok: false,
-      errorCode: "NOT_COWORK_SERVER",
+      errorCode: "NOT_FELLOW_SERVER",
       errorMessage: "서버 응답 JSON을 해석하지 못했어요.",
       serverUrl: normalizedUrl,
       serverVersion: null,
@@ -82,8 +82,8 @@ export async function probeCoworkHost(rawUrl: string): Promise<HostProbeResult> 
   if (!parsed.success) {
     return {
       ok: false,
-      errorCode: "NOT_COWORK_SERVER",
-      errorMessage: "이 서버는 hostId 및 serverVersion 메타를 제공하지 않는 구버전이거나 Cowork 서버가 아니에요.",
+      errorCode: "NOT_FELLOW_SERVER",
+      errorMessage: "이 서버는 hostId 및 serverVersion 메타를 제공하지 않는 구버전이거나 Fellow 서버가 아니에요.",
       serverUrl: normalizedUrl,
       serverVersion: null,
     };
@@ -150,13 +150,13 @@ export class HostIdentityGuard {
   }
 
   async verify(profile: HostProfile): Promise<HostVerifyResult> {
-    const probed = await probeCoworkHost(profile.serverUrl);
+    const probed = await probeFellowHost(profile.serverUrl);
     if (!probed.ok) {
       return {
         ok: false,
         connectionId: profile.connectionId,
         reason:
-          probed.errorCode === "INVALID_URL" ? "NOT_COWORK_SERVER" : probed.errorCode,
+          probed.errorCode === "INVALID_URL" ? "NOT_FELLOW_SERVER" : probed.errorCode,
         expectedHostId: profile.hostId,
         actualHostId: null,
         errorMessage: probed.errorMessage,

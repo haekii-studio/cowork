@@ -118,7 +118,7 @@ export class GitHostClientImpl implements GitHostClientPort {
 
   /**
    * 연결된 호스팅의 저장소 목록을 순회하며 표준 규격 파일(.claude-plugin/*, marketplace.json,
-   * cowork-plugin.json, cowork-app.json, coop-app.json, .mcp.json, .agents/skills/*, skills/*)이
+   * fellow-plugin.json, fellow-app.json, cowork-app.json, coop-app.json, .mcp.json, .agents/skills/*, skills/*)이
    * 하나라도 감지된 저장소만 후보로 반환합니다.
    */
   async scanRepositoryCandidates(
@@ -235,7 +235,7 @@ export class GitHostClientImpl implements GitHostClientPort {
       throw new Error("유효하지 않은 Git 브랜치 이름입니다.");
     }
 
-    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
+    const workdirRoot = path.resolve(getEnv().FELLOW_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
     const safeSlug = params.repoFullName.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 48);
     const targetDir = path.join(
@@ -302,7 +302,7 @@ export class GitHostClientImpl implements GitHostClientPort {
       throw new Error("유효하지 않은 Git 브랜치 이름입니다.");
     }
 
-    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
+    const workdirRoot = path.resolve(getEnv().FELLOW_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
     const safeSlug = safeUrl.pathname.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 48) || "public";
     const targetDir = path.join(
@@ -532,7 +532,7 @@ export class GitHostClientImpl implements GitHostClientPort {
   private static buildHeaders(provider: GitProvider, token: string): Record<string, string> {
     const base: Record<string, string> = {
       Accept: "application/json",
-      "User-Agent": "Cowork-Git-Sync/1.0",
+      "User-Agent": "Fellow-Git-Sync/1.0",
     };
     if (provider === "github") {
       base.Accept = "application/vnd.github+json";
@@ -795,9 +795,11 @@ export class GitHostClientImpl implements GitHostClientPort {
     for (const raw of paths) {
       const p = raw.replace(/\\/g, "/").replace(/^\.\//, "");
       if (p.includes("node_modules/") || p.startsWith(".git/")) continue;
-      if (p === ".cowork-plugin/marketplace.json") {
+      if (p === ".fellow-plugin/marketplace.json" || p === ".cowork-plugin/marketplace.json") {
         add("marketplace", p);
       } else if (
+        p === ".fellow-plugin/plugin.json" ||
+        p.endsWith("/.fellow-plugin/plugin.json") ||
         p === ".cowork-plugin/plugin.json" ||
         p.endsWith("/.cowork-plugin/plugin.json")
       ) {
@@ -823,7 +825,9 @@ export class GitHostClientImpl implements GitHostClientPort {
       return { path: relPath, content: fs.readFileSync(full, "utf8") };
     };
 
-    const marketplaceJson = readIfExists(".cowork-plugin/marketplace.json");
+    const marketplaceJson =
+      readIfExists(".fellow-plugin/marketplace.json") ??
+      readIfExists(".cowork-plugin/marketplace.json");
     const pluginJsonFiles: DiscoveredManifestFile[] = [];
     const mcpJsonFiles: DiscoveredManifestFile[] = [];
     const logoFiles: DiscoveredLogoFile[] = [];
@@ -873,15 +877,22 @@ export class GitHostClientImpl implements GitHostClientPort {
     };
 
     for (const rel of allRelFiles) {
-      if (rel === ".cowork-plugin/plugin.json" || rel.endsWith("/.cowork-plugin/plugin.json")) {
+      const pluginManifestSuffix = rel === ".fellow-plugin/plugin.json" || rel.endsWith("/.fellow-plugin/plugin.json")
+        ? ".fellow-plugin"
+        : rel === ".cowork-plugin/plugin.json" || rel.endsWith("/.cowork-plugin/plugin.json")
+          ? ".cowork-plugin"
+          : null;
+      if (pluginManifestSuffix) {
         const entry = readIfExists(rel);
         if (entry) {
           pluginJsonFiles.push(entry);
-          const pluginBaseDir = rel === ".cowork-plugin/plugin.json"
-            ? "."
-            : rel.slice(0, -("/.cowork-plugin/plugin.json".length));
+          const pluginFileRel = `${pluginManifestSuffix}/plugin.json`;
+          const pluginBaseDir =
+            rel === pluginFileRel ? "." : rel.slice(0, -(`/${pluginFileRel}`.length));
           const autoPrefix =
-            pluginBaseDir === "." ? ".cowork-plugin" : `${pluginBaseDir}/.cowork-plugin`;
+            pluginBaseDir === "."
+              ? pluginManifestSuffix
+              : `${pluginBaseDir}/${pluginManifestSuffix}`;
           for (const autoName of GitHostClientImpl.AUTO_LOGO_FILES) {
             collectLogoIfSafe(`${autoPrefix}/${autoName}`);
           }
@@ -1010,7 +1021,7 @@ export class GitHostClientImpl implements GitHostClientPort {
 
   private static discoverApps(repoRoot: string): DiscoveredAppAsset[] {
     const found: DiscoveredAppAsset[] = [];
-    const manifestCandidates = ["cowork-app.json", "coop-app.json"] as const;
+    const manifestCandidates = ["fellow-app.json", "cowork-app.json", "coop-app.json"] as const;
 
     for (const filename of manifestCandidates) {
       const rootManifest = path.join(repoRoot, filename);

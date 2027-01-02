@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { coworkQueryKeys } from "@/shared/api/query-keys";
+import { fellowQueryKeys } from "@/shared/api/query-keys";
 import type { NotificationListView } from "@/shared/api/types";
 
 export type NotificationQuerySnapshot = Array<
@@ -19,7 +19,7 @@ export function snapshotNotificationQueries(
   queryClient: QueryClient,
 ): NotificationQuerySnapshot {
   return queryClient.getQueriesData<NotificationListView>({
-    queryKey: coworkQueryKeys.notificationsListRoot,
+    queryKey: fellowQueryKeys.notificationsListRoot,
   });
 }
 
@@ -38,7 +38,7 @@ export function patchNotificationRead(
   readAtIso = new Date().toISOString(),
 ): void {
   queryClient.setQueriesData<NotificationListView>(
-    { queryKey: coworkQueryKeys.notificationsListRoot },
+    { queryKey: fellowQueryKeys.notificationsListRoot },
     (prev) => {
       if (!isNotificationListView(prev)) return prev;
       let changedUnread = false;
@@ -62,7 +62,7 @@ export function patchAllNotificationsRead(
   readAtIso = new Date().toISOString(),
 ): void {
   queryClient.setQueriesData<NotificationListView>(
-    { queryKey: coworkQueryKeys.notificationsListRoot },
+    { queryKey: fellowQueryKeys.notificationsListRoot },
     (prev) => {
       if (!isNotificationListView(prev)) return prev;
       const hasUnread = prev.unreadCount > 0 || prev.items.some((item) => item.readAt === null);

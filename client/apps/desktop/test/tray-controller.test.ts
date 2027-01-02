@@ -80,7 +80,7 @@ test("iconPath가 없거나 트레이 생성이 실패하면 안전하게 비활
   assert.equal(missingIcon.isActive(), false);
 
   const failedTray = new DesktopTrayController({
-    iconPath: "/icons/cowork.png",
+    iconPath: "/icons/fellow.png",
     getMainWindow: () => win,
     createMainWindow: () => win,
     onRequestQuit: () => undefined,
@@ -103,7 +103,7 @@ test("트레이 클릭·툴팁 갱신·종료 메뉴·해제를 정상 처리한
   const tray = createFakeTray();
 
   const controller = new DesktopTrayController({
-    iconPath: "/icons/cowork.png",
+    iconPath: "/icons/fellow.png",
     platform: "win32",
     getMainWindow: () => win,
     createMainWindow: () => {
@@ -123,22 +123,22 @@ test("트레이 클릭·툴팁 갱신·종료 메뉴·해제를 정상 처리한
 
   assert.equal(controller.start(), true);
   assert.equal(controller.isActive(), true);
-  assert.deepEqual(tray.toolTips, ["Cowork"]);
+  assert.deepEqual(tray.toolTips, ["Fellow"]);
 
   controller.setUnreadCount(3);
   controller.setUnreadCount(0);
-  assert.deepEqual(tray.toolTips, ["Cowork", "Cowork (미확인 3건)", "Cowork"]);
+  assert.deepEqual(tray.toolTips, ["Fellow", "Fellow (미확인 3건)", "Fellow"]);
 
   tray.listeners.click?.();
   assert.deepEqual(win.calls, ["restore", "show", "focus"]);
 
   // 창이 완전히 닫혀 있으면 새 창을 생성해 표시한다.
   win = null;
-  capturedMenu.find((item) => item.label === "Cowork 열기")?.click?.();
+  capturedMenu.find((item) => item.label === "Fellow 열기")?.click?.();
   assert.equal(createdCount, 1);
   assert.deepEqual(win!.calls, ["show", "focus"]);
 
-  capturedMenu.find((item) => item.label === "Cowork 종료")?.click?.();
+  capturedMenu.find((item) => item.label === "Fellow 종료")?.click?.();
   assert.equal(quitCount, 1);
 
   controller.dispose();

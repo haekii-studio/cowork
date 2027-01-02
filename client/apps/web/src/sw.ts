@@ -119,7 +119,7 @@ registerRoute(
 registerRoute(
   ({ request, url }) => request.destination === "font" || /\.woff2$/i.test(url.pathname),
   new CacheFirst({
-    cacheName: "cowork-fonts",
+    cacheName: "fellow-fonts",
     plugins: [
       new ExpirationPlugin({
         maxEntries: 120,
@@ -136,7 +136,7 @@ registerRoute(
 registerRoute(
   ({ url }) => /\.webp$/i.test(url.pathname),
   new CacheFirst({
-    cacheName: "cowork-webp",
+    cacheName: "fellow-webp",
     plugins: [
       new ExpirationPlugin({
         maxEntries: 60,
@@ -197,7 +197,7 @@ async function applyAppBadge(unreadCount: number | undefined): Promise<void> {
   }
 }
 
-const SHARE_TARGET_CACHE = "cowork-share-target-v1";
+const SHARE_TARGET_CACHE = "fellow-share-target-v1";
 const MAX_SHARED_FILES = 10;
 const MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_SHARED_TEXT_LEN = 4000;
@@ -251,7 +251,7 @@ swSelf.addEventListener("fetch", (event) => {
             size: file.size,
           });
           await cache.put(
-            `/__cowork_share_file/${shareId}/${i}`,
+            `/__fellow_share_file/${shareId}/${i}`,
             new Response(file, {
               headers: {
                 "content-type": file.type || "application/octet-stream",
@@ -261,7 +261,7 @@ swSelf.addEventListener("fetch", (event) => {
         }
 
         await cache.put(
-          `/__cowork_share_meta/${shareId}`,
+          `/__fellow_share_meta/${shareId}`,
           new Response(
             JSON.stringify({
               title,
@@ -295,7 +295,10 @@ swSelf.addEventListener("message", (event) => {
     void swSelf.skipWaiting();
     return;
   }
-  if (data.type === "cowork:close-room-notifications") {
+  if (
+    data.type === "fellow:close-room-notifications" ||
+    data.type === "cowork:close-room-notifications"
+  ) {
     const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
     const roomPublicId = typeof data.roomPublicId === "string" ? data.roomPublicId.trim() : "";
     if (!roomId && !roomPublicId) return;
@@ -306,14 +309,15 @@ swSelf.addEventListener("message", (event) => {
           const notifications = await swSelf.registration.getNotifications();
           for (const notification of notifications) {
             const tag = typeof notification.tag === "string" ? notification.tag : "";
-            // 승인 요청 알림(cowork:notif:*)은 방을 열어도 알림센터에 유지합니다.
-            if (tag.startsWith("cowork:notif:")) continue;
+            // 승인 요청 알림(fellow:notif:* / 레거시 cowork:notif:*)은 방을 열어도 알림센터에 유지합니다.
+            if (tag.startsWith("fellow:notif:") || tag.startsWith("cowork:notif:")) continue;
             const notifData = notification.data as
               | { roomId?: string | null; roomPublicId?: string | null }
               | undefined;
             const matchTag =
-              (roomId && tag === `cowork:room:${roomId}`) ||
-              (roomPublicId && tag === `cowork:room:${roomPublicId}`);
+              (roomId && (tag === `fellow:room:${roomId}` || tag === `cowork:room:${roomId}`)) ||
+              (roomPublicId &&
+                (tag === `fellow:room:${roomPublicId}` || tag === `cowork:room:${roomPublicId}`));
             const matchData =
               (roomId && (notifData?.roomId === roomId || notifData?.roomPublicId === roomId)) ||
               (roomPublicId &&
@@ -344,7 +348,7 @@ swSelf.addEventListener("push", (event) => {
     }
   }
 
-  const title = payload.title?.trim() || "Cowork";
+  const title = payload.title?.trim() || "Fellow";
   const body = payload.body ?? "";
   const tag = payload.tag?.trim() || undefined;
   const deepLinkPath = sanitizeDeepLinkPath(payload.deepLinkPath);
@@ -405,7 +409,7 @@ swSelf.addEventListener("notificationclick", (event) => {
         } catch {
           // 포커스가 차단된 환경에서도 라우팅 메시지는 계속 전달합니다.
         }
-        targetClient.postMessage({ type: "cowork:navigate", path: deepLinkPath });
+        targetClient.postMessage({ type: "fellow:navigate", path: deepLinkPath });
         return;
       }
 

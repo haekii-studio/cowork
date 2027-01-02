@@ -11,7 +11,7 @@ import {
   Textarea,
   TextField,
 } from "@haekii-studio/ui-react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import type {
   KnowledgeDomainGroup,
   KnowledgeSchemaView,
@@ -74,7 +74,7 @@ export function KnowledgeEntityDialog({
       label={editing ? "지식 항목 수정" : "새 지식 항목 추가"}
       size="l"
       placement="top"
-      className="cowork-flush-dialog"
+      className="fellow-flush-dialog"
       onClose={onClose}
     >
       {open ? (
@@ -137,7 +137,7 @@ function KnowledgeEntityFormInner({
   // 관계 대상 선택 편의를 위한 기존 엔티티 경량 목록
   const candidateEntitiesQuery = useQuery({
     queryKey: knowledgeQueryKeys.list({ size: 100, validity: "active", purpose: "relation-picker" }),
-    queryFn: () => coworkApi.ontology.list({ size: 100, validity: "active" }),
+    queryFn: () => fellowApi.ontology.list({ size: 100, validity: "active" }),
     staleTime: 30_000,
   });
 
@@ -329,7 +329,7 @@ function KnowledgeEntityFormInner({
               variant="filled"
               size="m"
               disabled={Boolean(editing)}
-              className="cowork-mono"
+              className="fellow-mono"
               value={entityKey}
               onChange={(e) => setEntityKey(e.target.value)}
             />
@@ -467,7 +467,7 @@ function KnowledgeEntityFormInner({
                       <Badge color="brand" variant="filled" size="xs" className="shrink-0">
                         {relMeta?.label ?? entry.relationType}
                       </Badge>
-                      <span className="cowork-mono text-[12.5px] text-normal truncate">
+                      <span className="fellow-mono text-[12.5px] text-normal truncate">
                         {entry.toEntityKey}
                       </span>
                     </div>
@@ -532,7 +532,7 @@ function KnowledgeEntityFormInner({
                 <TextField
                   variant="filled"
                   size="s"
-                  className="cowork-mono"
+                  className="fellow-mono"
                   placeholder="예: role.ops-lead"
                   value={newRelTarget}
                   onChange={(e) => setNewRelTarget(e.target.value)}

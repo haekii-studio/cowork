@@ -48,6 +48,8 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
   private static readonly WATCHDOG_INTERVAL_MS = 30_000;
   private static readonly SOCKET_IDLE_TIMEOUT_MS = 75_000;
   private static readonly DESKTOP_ORIGINS = [
+    "fellow://app",
+    "fellow-dev://app",
     "cowork://app",
     "cowork-dev://app",
     "coop://app",
@@ -374,7 +376,7 @@ export class MessagingWsGateway implements OnModuleInit, OnModuleDestroy {
       ...MessagingWsGateway.DESKTOP_ORIGINS,
     ]);
     try {
-      allowed.add(new URL(env.COWORK_PUBLIC_URL).origin);
+      allowed.add(new URL(env.FELLOW_PUBLIC_URL).origin);
     } catch {
       // 잘못된 환경 변수 URL은 허용 목록 추가만 생략합니다.
     }

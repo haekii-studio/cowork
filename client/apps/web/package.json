@@ -1,9 +1,9 @@
 {
-  "name": "@cowork/web",
+  "name": "@fellow/web",
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Cowork 웹 · PWA · 앱 내장 UI 클라이언트 (React 19 · Haekii UI · TanStack Router/Query)",
+  "description": "Fellow 웹 · PWA · 앱 내장 UI 클라이언트 (React 19 · Haekii UI · TanStack Router/Query)",
   "scripts": {
     "icons:gen": "node scripts/build-icons.mjs",
     "dev": "pnpm icons:gen && vite",
@@ -15,7 +15,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm build"
   },
   "dependencies": {
-    "@cowork/desktop-contract": "workspace:*",
+    "@fellow/desktop-contract": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@haekii-studio/ui": "catalog:",

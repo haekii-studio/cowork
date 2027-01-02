@@ -67,7 +67,7 @@ export function StatusDotBadge({
 }) {
   return (
     <Badge color={color} variant="filled" size="m">
-      <span className="cowork-status-dot" aria-hidden="true" />
+      <span className="fellow-status-dot" aria-hidden="true" />
       {children}
     </Badge>
   );

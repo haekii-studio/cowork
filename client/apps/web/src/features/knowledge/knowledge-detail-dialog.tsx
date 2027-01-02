@@ -10,10 +10,10 @@ import {
   TabsList,
   TabsTab,
 } from "@haekii-studio/ui-react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import type { KnowledgeSchemaView, OntologyEntityDetail } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import {
@@ -70,19 +70,19 @@ export function KnowledgeDetailDialog({
 
   const detailQuery = useQuery({
     queryKey: knowledgeQueryKeys.detail(entityKey ?? ""),
-    queryFn: () => coworkApi.ontology.get(entityKey!),
+    queryFn: () => fellowApi.ontology.get(entityKey!),
     enabled: Boolean(entityKey),
   });
 
   const impactQuery = useQuery({
     queryKey: knowledgeQueryKeys.impact(entityKey ?? ""),
-    queryFn: () => coworkApi.ontology.impact(entityKey!),
+    queryFn: () => fellowApi.ontology.impact(entityKey!),
     enabled: Boolean(entityKey) && section === "impact",
   });
 
   const revisionsQuery = useQuery({
     queryKey: knowledgeQueryKeys.revisions(entityKey ?? ""),
-    queryFn: () => coworkApi.ontology.revisions(entityKey!),
+    queryFn: () => fellowApi.ontology.revisions(entityKey!),
     enabled: Boolean(entityKey) && section === "history",
   });
 
@@ -99,7 +99,7 @@ export function KnowledgeDetailDialog({
       label={entity?.title ?? "지식 항목 상세"}
       size="l"
       placement="top"
-      className="cowork-flush-dialog"
+      className="fellow-flush-dialog"
       onClose={onClose}
     >
       <div className="flex flex-col h-full min-h-0 max-h-[88dvh]">
@@ -138,7 +138,7 @@ export function KnowledgeDetailDialog({
             </div>
             {entity ? (
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-quiet">
-                <span className="cowork-mono">{entity.entityKey}</span>
+                <span className="fellow-mono">{entity.entityKey}</span>
                 <span>버전 #{entity.currentRevisionNo}</span>
                 <span>{validityLabel ? `유효 기간: ${validityLabel}` : "상시 유효"}</span>
               </div>
@@ -280,7 +280,7 @@ export function KnowledgeDetailDialog({
                             className="w-full justify-between px-3 py-2 h-auto rounded-field bg-surface-lowered hover:bg-surface-hover text-left min-w-0"
                             onClick={() => onOpenEntityKey(rel.toEntityKey)}
                           >
-                            <span className="cowork-mono text-[12.5px] text-normal truncate min-w-0">
+                            <span className="fellow-mono text-[12.5px] text-normal truncate min-w-0">
                               {rel.toEntityKey}
                             </span>
                             <Badge color="brand" variant="filled" size="xs" className="shrink-0">
@@ -316,7 +316,7 @@ export function KnowledgeDetailDialog({
                             className="w-full justify-between px-3 py-2 h-auto rounded-field bg-surface-lowered hover:bg-surface-hover text-left min-w-0"
                             onClick={() => onOpenEntityKey(rel.fromEntityKey)}
                           >
-                            <span className="cowork-mono text-[12.5px] text-normal truncate min-w-0">
+                            <span className="fellow-mono text-[12.5px] text-normal truncate min-w-0">
                               {rel.fromEntityKey}
                             </span>
                             <Badge color="neutral" variant="outlined" size="xs" className="shrink-0">
@@ -336,7 +336,7 @@ export function KnowledgeDetailDialog({
                 <Spinner size="s" label="영향도 분석 중" />
               </div>
             ) : !impactQuery.data ? (
-              <CoworkEmptyState
+              <FellowEmptyState
                 size="s"
                 kind="error"
                 title="영향도를 불러오지 못했어요"
@@ -404,7 +404,7 @@ export function KnowledgeDetailDialog({
                                   className="max-w-full justify-start !px-0 !h-auto text-left hover:underline min-w-0"
                                   onClick={() => onOpenEntityKey(node.entityKey)}
                                 >
-                                  <span className="truncate cowork-mono text-[12.5px] text-normal">
+                                  <span className="truncate fellow-mono text-[12.5px] text-normal">
                                     {node.title} ({node.entityKey})
                                   </span>
                                 </Button>
@@ -416,7 +416,7 @@ export function KnowledgeDetailDialog({
                               </td>
                               <td className="hidden sm:table-cell min-w-0">
                                 <span
-                                  className="cowork-mono text-[11.5px] text-quiet truncate block"
+                                  className="fellow-mono text-[11.5px] text-quiet truncate block"
                                   title={node.path.join(" → ")}
                                 >
                                   {node.path.join(" → ")}
@@ -463,13 +463,13 @@ export function KnowledgeDetailDialog({
                               <div className="text-[12.5px] font-medium text-normal truncate">
                                 {asset.title}
                               </div>
-                              <div className="cowork-mono text-[11px] text-quiet truncate">
+                              <div className="fellow-mono text-[11px] text-quiet truncate">
                                 {asset.canonicalKey}
                               </div>
                             </td>
                             <td className="hidden sm:table-cell min-w-0">
                               <span
-                                className="cowork-mono text-[11.5px] text-quiet truncate block"
+                                className="fellow-mono text-[11.5px] text-quiet truncate block"
                                 title={`${asset.viaEntityKey} (${asset.refField})`}
                               >
                                 {asset.viaEntityKey} ({asset.refField})
@@ -499,7 +499,7 @@ export function KnowledgeDetailDialog({
                   <div key={rev.id} className="py-3 flex items-start justify-between gap-3 min-w-0">
                     <div className="min-w-0 flex-1 flex flex-col gap-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="cowork-mono text-[12px] font-semibold text-normal">
+                        <span className="fellow-mono text-[12px] font-semibold text-normal">
                           #{rev.revisionNo}
                         </span>
                         <Badge color="neutral" variant="filled" size="xs">
@@ -657,7 +657,7 @@ function renderAttributeValue(
           type="button"
           variant="plain"
           size="xs"
-          className="bg-surface-lowered cowork-mono text-normal"
+          className="bg-surface-lowered fellow-mono text-normal"
           onClick={() => onOpenEntityKey(value)}
         >
           {value}
@@ -667,7 +667,7 @@ function renderAttributeValue(
     return <span className="whitespace-pre-wrap">{value}</span>;
   }
   if (typeof value === "number") {
-    return <span className="cowork-mono tabular-nums">{value}</span>;
+    return <span className="fellow-mono tabular-nums">{value}</span>;
   }
   if (Array.isArray(value)) {
     if (value.length === 0) return <span className="text-quiet">(비어 있음)</span>;
@@ -683,7 +683,7 @@ function renderAttributeValue(
                   type="button"
                   variant="plain"
                   size="xs"
-                  className="bg-surface-lowered cowork-mono text-normal"
+                  className="bg-surface-lowered fellow-mono text-normal"
                   onClick={() => onOpenEntityKey(text)}
                 >
                   {text}
@@ -719,7 +719,7 @@ function renderAttributeValue(
                 type="button"
                 variant="plain"
                 size="xs"
-                className="bg-surface-lowered cowork-mono text-normal gap-1.5"
+                className="bg-surface-lowered fellow-mono text-normal gap-1.5"
                 onClick={() => onOpenEntityKey(entry.toEntityKey)}
               >
                 <span className="font-sans text-quiet">
@@ -734,7 +734,7 @@ function renderAttributeValue(
     }
   }
   return (
-    <pre className="m-0 p-2.5 rounded-field bg-surface-lowered text-[12px] cowork-mono overflow-x-auto">
+    <pre className="m-0 p-2.5 rounded-field bg-surface-lowered text-[12px] fellow-mono overflow-x-auto">
       {JSON.stringify(value, null, 2)}
     </pre>
   );

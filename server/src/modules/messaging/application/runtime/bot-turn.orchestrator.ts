@@ -436,7 +436,7 @@ export class BotTurnOrchestrator {
             deepLinkPath: `/messages/${roomLinkId}`,
             roomId: room.id,
             roomPublicId: room.publicId,
-            tag: `cowork:msg:${savedMessage.id}`,
+            tag: `fellow:msg:${savedMessage.id}`,
           }),
         ).catch((err: unknown) => {
           this.logger.warn(
@@ -459,7 +459,7 @@ export class BotTurnOrchestrator {
               deepLinkPath: `/messages/${roomLinkId}`,
               roomId: room.id,
               roomPublicId: room.publicId,
-              tag: `cowork:room:${room.id}`,
+              tag: `fellow:room:${room.id}`,
             }),
           ).catch((err: unknown) => {
             this.logger.warn(
@@ -854,7 +854,7 @@ export class BotTurnOrchestrator {
             toolArgs: { name, description, roomType, inviteBotIds, inviteUserIds },
           });
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId,
             message: `새 채널 '#${name}' 생성 승인 카드를 만들었어요. 승인하면 바로 만들어집니다.`,
           };
@@ -890,7 +890,7 @@ export class BotTurnOrchestrator {
             toolArgs: { roomId: targetRoomId, userIds, botIds },
           });
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId,
             message: "초대 승인 카드를 만들었어요. 승인하면 바로 참여합니다.",
           };
@@ -927,7 +927,7 @@ export class BotTurnOrchestrator {
             toolArgs: { roomId: targetRoomId, name, description },
           });
           return {
-            __coworkApprovalRequired: true,
+            __fellowApprovalRequired: true,
             approvalId,
             message: "채널 정보 변경 승인 카드를 만들었어요. 승인하면 바로 반영됩니다.",
           };
@@ -992,7 +992,7 @@ export class BotTurnOrchestrator {
             displayName: params.actor.displayName,
             contextSummary,
             preferredTool,
-            publicUrl: getEnv().COWORK_PUBLIC_URL,
+            publicUrl: getEnv().FELLOW_PUBLIC_URL,
           });
           await this.proactiveDm!.postProactiveMessageOnce({
             roomId,
@@ -1036,7 +1036,7 @@ export class BotTurnOrchestrator {
         priority: "approval",
         roomId: params.room.id,
         roomPublicId: params.room.publicId,
-        tag: `cowork:approval:${params.approval.id}`,
+        tag: `fellow:approval:${params.approval.id}`,
       }),
     ).catch((err: unknown) => {
       this.logger.warn(

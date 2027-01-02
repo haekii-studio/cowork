@@ -114,7 +114,7 @@ function wrapLayout(params: {
   preheader: string;
   bodyHtml: string;
 }): string {
-  const workspaceName = params.brand.workspaceName.trim() || "Cowork";
+  const workspaceName = params.brand.workspaceName.trim() || "Fellow";
   const tagline = params.brand.tagline.trim() || "팀의 대화와 사내 앱이 모이는 공간";
   const safeLogoUrl = sanitizeHttpUrl(params.brand.logoUrl);
   const safePublicUrl = sanitizeHttpUrl(params.brand.publicUrl);
@@ -194,7 +194,7 @@ export function renderMailTemplate(
   payload: MailTemplatePayload,
   brand: MailBrandContext,
 ): RenderedMailTemplate {
-  const workspaceName = brand.workspaceName.trim() || "Cowork";
+  const workspaceName = brand.workspaceName.trim() || "Fellow";
   const accentColor = resolveAccentColor(brand.themeColor);
 
   switch (payload.kind) {

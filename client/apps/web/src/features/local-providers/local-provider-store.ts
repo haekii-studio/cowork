@@ -5,7 +5,7 @@ import type {
   LocalProviderThinkingLevel,
   LocalProviderToolCallSummary,
   LocalProviderTurnEvent,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 
@@ -66,7 +66,7 @@ interface StoreState {
   failedSyncsByRoom: Record<string, FailedLocalSyncItem[]>;
 }
 
-const ROOM_MODEL_SELECTION_PREFIX = "cowork:room-model-selection:";
+const ROOM_MODEL_SELECTION_PREFIX = "fellow:room-model-selection:";
 
 function stripCheckedAt(summary: LocalProviderSummary): string {
   const { checkedAt: _checkedAt, ...rest } = summary;

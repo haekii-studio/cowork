@@ -639,14 +639,14 @@ describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", 
     const md = buildPinnedSummaryMarkdown(
       [
         {
-          entityKey: "product.cowork",
-          title: "Cowork",
+          entityKey: "product.fellow",
+          title: "Fellow",
           domainGroup: "products",
           namespace: "product",
           status: "verified",
           validFrom: null,
           validTo: null,
-          keyRelations: ["hosting_dns: infra.domain.cowork"],
+          keyRelations: ["hosting_dns: infra.domain.fellow"],
         },
       ],
       BASE_NOW,
@@ -659,7 +659,7 @@ describe("지식베이스 경량 시간축 도메인 정책 (ADR-0016 §2.10)", 
     expect(md).toContain("상위 1/3건");
     expect(md).toContain("[TBox] 유형: products(product.)");
     expect(md).toContain("[TBox] 관계: owned_by");
-    expect(md).toContain("`product.cowork` [제품] Cowork → hosting_dns: infra.domain.cowork");
+    expect(md).toContain("`product.fellow` [제품] Fellow → hosting_dns: infra.domain.fellow");
     expect(buildPinnedSummaryMarkdown([], BASE_NOW, 0)).toBe("");
   });
 });

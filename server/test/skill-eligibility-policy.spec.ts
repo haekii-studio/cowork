@@ -22,7 +22,30 @@ describe("ADR-0020: SkillEligibilityPolicy 및 PluginSkill.requires 파싱", () 
     ).toEqual(["bin:gh", "env:github_token", "git", "mcp:cloudflare"]);
   });
 
-  it("parseRequiresFromFrontmatter는 metadata.cowork.requires > requires > metadata.openclaw.requires 우선순위로 파싱한다", () => {
+  it("parseRequiresFromFrontmatter는 metadata.fellow.requires > metadata.cowork.requires > requires > metadata.openclaw.requires 우선순위로 파싱한다", () => {
+    const fellowMd = [
+      "---",
+      "name: sample",
+      "requires:",
+      "  - filesystem",
+      "metadata:",
+      "  fellow:",
+      "    requires:",
+      "      - git",
+      "      - bin:rg",
+      "  cowork:",
+      "    requires:",
+      "      - bin:gh",
+      "  openclaw:",
+      "    requires:",
+      "      bins: [node]",
+      "---",
+      "# Body",
+    ].join("\n");
+    expect(
+      SkillEligibilityPolicy.parseRequiresFromFrontmatter(fellowMd, "universal", "sample"),
+    ).toEqual(["bin:rg", "git"]);
+
     const coworkMd = [
       "---",
       "name: sample",
@@ -100,13 +123,13 @@ describe("ADR-0020: SkillEligibilityPolicy 및 PluginSkill.requires 파싱", () 
     });
     expect(skill.requires).toEqual(["mcp:cloudflare"]);
 
-    expect(SkillEligibilityPolicy.evaluateSkillEligibility(skill.requires, ["cowork-core"])).toEqual({
+    expect(SkillEligibilityPolicy.evaluateSkillEligibility(skill.requires, ["fellow-core"])).toEqual({
       eligible: false,
       missing: ["mcp:cloudflare"],
     });
     expect(
       SkillEligibilityPolicy.evaluateSkillEligibility(skill.requires, [
-        "cowork-core",
+        "fellow-core",
         "mcp:cloudflare",
       ]),
     ).toEqual({

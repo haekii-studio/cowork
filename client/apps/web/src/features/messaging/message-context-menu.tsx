@@ -118,7 +118,7 @@ export function MessageContextMenu({
   }, [onClose]);
 
   const itemClass =
-    "cowork-msg-action-btn w-full h-8 px-2.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-[13px] font-medium text-normal inline-flex items-center gap-2.5 text-left transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hkui-sys-color-focus)]";
+    "fellow-msg-action-btn w-full h-8 px-2.5 rounded-[7px] hover:bg-surface-hover active:bg-surface-active text-[13px] font-medium text-normal inline-flex items-center gap-2.5 text-left transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hkui-sys-color-focus)]";
 
   return createPortal(
     <div
@@ -126,7 +126,7 @@ export function MessageContextMenu({
       role="menu"
       aria-label="메시지 메뉴"
       tabIndex={-1}
-      className="fixed z-50 min-w-[188px] rounded-[12px] p-1.5 cowork-l2-overlay flex flex-col gap-0.5 select-none focus:outline-none"
+      className="fixed z-50 min-w-[188px] rounded-[12px] p-1.5 fellow-l2-overlay flex flex-col gap-0.5 select-none focus:outline-none"
       style={{
         left: `${coords.left}px`,
         top: `${coords.top}px`,
@@ -228,7 +228,7 @@ export function MessageContextMenu({
           <button
             type="button"
             role="menuitem"
-            className={`cowork-msg-action-btn-danger w-full h-8 px-2.5 rounded-[7px] text-[13px] font-medium inline-flex items-center gap-2.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hkui-sys-color-focus)] ${
+            className={`fellow-msg-action-btn-danger w-full h-8 px-2.5 rounded-[7px] text-[13px] font-medium inline-flex items-center gap-2.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hkui-sys-color-focus)] ${
               confirmingDelete
                 ? "bg-danger-quiet text-danger-on-quiet"
                 : "hover:bg-danger-quiet text-danger-on-quiet"

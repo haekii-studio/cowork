@@ -17,7 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-public static class CoworkJobController {
+public static class FellowJobController {
   const int PROCESS_SET_QUOTA = 0x0100;
   const int PROCESS_TERMINATE = 0x0001;
   const int JobObjectExtendedLimitInformation = 9;
@@ -129,13 +129,13 @@ while ($true) {
     $msg = $trimmed | ConvertFrom-Json
     $op = [string]$msg.op
     if ($op -eq 'assign') {
-      $ok = [CoworkJobController]::Assign([int]$msg.pid)
+      $ok = [FellowJobController]::Assign([int]$msg.pid)
       Write-Output (@{ id = $msg.id; ok = $ok } | ConvertTo-Json -Compress)
     } elseif ($op -eq 'terminate') {
-      $ok = [CoworkJobController]::Terminate([int]$msg.pid)
+      $ok = [FellowJobController]::Terminate([int]$msg.pid)
       Write-Output (@{ id = $msg.id; ok = $ok } | ConvertTo-Json -Compress)
     } elseif ($op -eq 'dispose') {
-      [CoworkJobController]::TerminateAll()
+      [FellowJobController]::TerminateAll()
       Write-Output (@{ id = $msg.id; ok = $true } | ConvertTo-Json -Compress)
       break
     } else {
@@ -145,7 +145,7 @@ while ($true) {
     Write-Output '{"id":0,"ok":false}'
   }
 }
-[CoworkJobController]::TerminateAll()
+[FellowJobController]::TerminateAll()
 `;
 
 interface PendingRpc {

@@ -10,6 +10,8 @@ export interface PluginDiagnostic {
 export type DetectedManifestKind =
   | "marketplace"
   | "plugin"
+  | "fellow-plugin"
+  | "fellow-app"
   | "cowork-plugin"
   | "cowork-app"
   | "coop-app"

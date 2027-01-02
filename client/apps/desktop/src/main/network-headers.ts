@@ -6,8 +6,8 @@ function isLoopbackHost(hostname: string): boolean {
 }
 
 /**
- * 메인 윈도우가 외부 Cowork 셀프호스트 서버로 요청을 보낼 때
- * Electron이 자동으로 붙이는 합성 `Origin: cowork://app` 및 `Sec-Fetch-*` 헤더를 제거해
+ * 메인 윈도우가 외부 Fellow 셀프호스트 서버로 요청을 보낼 때
+ * Electron이 자동으로 붙이는 합성 `Origin: fellow://app` 및 `Sec-Fetch-*` 헤더를 제거해
  * 리버스 프록시/CORS/CSRF 거부를 예방합니다. 개발용 루프백 요청은 유지합니다.
  */
 export function installRemoteHeaderFilter(

@@ -8,15 +8,15 @@ import { PRESENCE_META } from "@/features/workspace";
 import { PwaContextBanner } from "@/features/pwa";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkBrandMark, SidebarDisclosureCaretIcon } from "@/shared/ui/shell-icons";
+import { FellowBrandMark, SidebarDisclosureCaretIcon } from "@/shared/ui/shell-icons";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import type { NewRoomInitialMode } from "@/shared/ui/layout/workspace-shell-context";
 import { resolveRoomPref } from "./room-prefs-adapter";
 
-const CHANNELS_EXPANDED_KEY = "cowork:sb:channels-expanded";
-const DMS_EXPANDED_KEY = "cowork:sb:dms-expanded";
+const CHANNELS_EXPANDED_KEY = "fellow:sb:channels-expanded";
+const DMS_EXPANDED_KEY = "fellow:sb:dms-expanded";
 
 export interface HomeOrgSummary {
   memberCount: number;
@@ -105,8 +105,8 @@ export function RoomListPane({
       className="md:hidden w-full min-h-dvh bg-surface flex flex-col"
       aria-label="워크스페이스 홈"
     >
-      <header className="cowork-mobile-bar">
-        <div className="cowork-mobile-bar-left gap-2.5 min-w-0">
+      <header className="fellow-mobile-bar">
+        <div className="fellow-mobile-bar-left gap-2.5 min-w-0">
           <span className="w-7 h-7 rounded-[8px] bg-brand text-brand-on-loud inline-flex items-center justify-center shrink-0 overflow-hidden">
             {branding.hasCustomLogo ? (
               <img
@@ -115,17 +115,17 @@ export function RoomListPane({
                 className="w-5 h-5 object-contain"
               />
             ) : (
-              <CoworkBrandMark size={16} />
+              <FellowBrandMark size={16} />
             )}
           </span>
           <h1 className="text-[19px] font-semibold tracking-[-0.025em] text-normal m-0 truncate">
             {branding.name}
           </h1>
         </div>
-        <div className="cowork-mobile-bar-right">
+        <div className="fellow-mobile-bar-right">
           <button
             type="button"
-            className="cowork-liquid-primary-pill !w-9 !h-9 !p-0"
+            className="fellow-liquid-primary-pill !w-9 !h-9 !p-0"
             aria-label="새 채널 또는 대화 시작"
             onClick={() => onOpenNewRoom("dm")}
           >
@@ -181,7 +181,7 @@ export function RoomListPane({
           </div>
         ) : channelGroupRooms.length === 0 && dmRooms.length === 0 ? (
           <div className="px-5 py-10">
-            <CoworkEmptyState
+            <FellowEmptyState
               size="m"
               kind="empty"
               title="아직 대화가 없어요"
@@ -203,13 +203,13 @@ export function RoomListPane({
               <button
                 type="button"
                 aria-expanded={channelsOpen}
-                className="cowork-sb-acc-btn flex-1 min-w-0 inline-flex items-center gap-1.5 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet text-left cursor-pointer"
+                className="fellow-sb-acc-btn flex-1 min-w-0 inline-flex items-center gap-1.5 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet text-left cursor-pointer"
                 onClick={toggleChannels}
               >
                 <span>채널</span>
                 <SidebarDisclosureCaretIcon
                   size={8}
-                  className="cowork-sb-chev opacity-75 shrink-0"
+                  className="fellow-sb-chev opacity-75 shrink-0"
                 />
                 {!channelsOpen && channelUnreadSum > 0 ? (
                   <span className="ml-1 min-w-[18px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
@@ -308,13 +308,13 @@ export function RoomListPane({
               <button
                 type="button"
                 aria-expanded={dmsOpen}
-                className="cowork-sb-acc-btn flex-1 min-w-0 inline-flex items-center gap-1.5 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet text-left cursor-pointer"
+                className="fellow-sb-acc-btn flex-1 min-w-0 inline-flex items-center gap-1.5 py-1 px-0 text-[12px] font-semibold tracking-[0.01em] text-quiet text-left cursor-pointer"
                 onClick={toggleDms}
               >
                 <span>다이렉트 메시지</span>
                 <SidebarDisclosureCaretIcon
                   size={8}
-                  className="cowork-sb-chev opacity-75 shrink-0"
+                  className="fellow-sb-chev opacity-75 shrink-0"
                 />
                 {!dmsOpen && dmUnreadSum > 0 ? (
                   <span className="ml-1 min-w-[18px] h-[16px] px-1 rounded-full bg-brand text-brand-on-loud text-[10px] font-medium inline-flex items-center justify-center tabular-nums">
@@ -403,7 +403,7 @@ export function RoomListPane({
                                 {room.title}
                               </span>
                               {isAgent ? (
-                                <span className="cowork-ai-tag" aria-label="에이전트">
+                                <span className="fellow-ai-tag" aria-label="에이전트">
                                   AI
                                 </span>
                               ) : null}

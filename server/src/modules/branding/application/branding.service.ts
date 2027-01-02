@@ -186,7 +186,7 @@ export class BrandingService {
     const maskableIconSrc = view.hasCustomLogo
       ? view.icon512Url
       : BrandingService.DEFAULT_URLS.icon512Maskable;
-    const rawOrigin = (publicOrigin ?? getEnv().COWORK_PUBLIC_URL).trim().replace(/\/+$/, "");
+    const rawOrigin = (publicOrigin ?? getEnv().FELLOW_PUBLIC_URL).trim().replace(/\/+$/, "");
     const relatedApplications =
       /^https?:\/\/[^/\s]+$/i.test(rawOrigin) || /^https?:\/\/[^/\s]+/i.test(rawOrigin)
         ? (() => {

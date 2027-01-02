@@ -69,7 +69,7 @@ export function buildMimeMessage(input: MimeBuildInput): string {
     throw new Error("SMTP 주소에 허용되지 않는 개행 문자가 포함되어 있습니다.");
   }
 
-  const domainPart = input.fromAddress.split("@")[1]?.replace(/[^A-Za-z0-9.-]/g, "") || "cowork.local";
+  const domainPart = input.fromAddress.split("@")[1]?.replace(/[^A-Za-z0-9.-]/g, "") || "fellow.local";
   const encodedFromName = input.fromName ? encodeMimeHeaderValue(input.fromName) : "";
   const fromHeader = encodedFromName
     ? `${encodedFromName} <${input.fromAddress}>`
@@ -85,7 +85,7 @@ export function buildMimeMessage(input: MimeBuildInput): string {
   ];
 
   if (input.html) {
-    const boundary = `cowork_${crypto.randomBytes(16).toString("hex")}`;
+    const boundary = `fellow_${crypto.randomBytes(16).toString("hex")}`;
     return [
       ...headers,
       `Content-Type: multipart/alternative; boundary="${boundary}"`,

@@ -33,7 +33,7 @@ export function SettingsPage({
       tools={tools}
       maxWidth={720}
     >
-      <div className="cowork-settings-stack">{children}</div>
+      <div className="fellow-settings-stack">{children}</div>
     </Page>
   );
 }
@@ -59,16 +59,16 @@ export function SettingsSection({
   children,
 }: SettingsSectionProps) {
   return (
-    <section className="cowork-settings-section">
-      <div className="cowork-settings-section-head">
+    <section className="fellow-settings-section">
+      <div className="fellow-settings-section-head">
         <div>
-          <h2 className="cowork-settings-section-title">{title}</h2>
-          {description ? <p className="cowork-settings-section-desc">{description}</p> : null}
+          <h2 className="fellow-settings-section-title">{title}</h2>
+          {description ? <p className="fellow-settings-section-desc">{description}</p> : null}
         </div>
-        {actions ? <div className="cowork-settings-section-actions">{actions}</div> : null}
+        {actions ? <div className="fellow-settings-section-actions">{actions}</div> : null}
       </div>
-      <div className="cowork-settings-group" data-padded={padded ? "" : undefined}>
-        {padded ? children : <div className="cowork-settings-list">{children}</div>}
+      <div className="fellow-settings-group" data-padded={padded ? "" : undefined}>
+        {padded ? children : <div className="fellow-settings-list">{children}</div>}
       </div>
     </section>
   );
@@ -82,12 +82,12 @@ export interface SettingsRowProps {
 
 export function SettingsRow({ label, description, control }: SettingsRowProps) {
   return (
-    <div className="cowork-settings-row">
-      <div className="cowork-settings-row-meta">
-        <div className="cowork-settings-row-label">{label}</div>
-        {description ? <div className="cowork-settings-row-desc">{description}</div> : null}
+    <div className="fellow-settings-row">
+      <div className="fellow-settings-row-meta">
+        <div className="fellow-settings-row-label">{label}</div>
+        {description ? <div className="fellow-settings-row-desc">{description}</div> : null}
       </div>
-      <div className="cowork-settings-row-control">{control}</div>
+      <div className="fellow-settings-row-control">{control}</div>
     </div>
   );
 }
@@ -105,15 +105,15 @@ export interface FlatSectionProps {
  */
 export function FlatSection({ title, description, actions, children }: FlatSectionProps) {
   return (
-    <section className="cowork-flat-section">
-      <div className="cowork-flat-section-head">
-        <div className="cowork-flat-section-meta">
-          <h2 className="cowork-flat-section-title">{title}</h2>
-          {description ? <p className="cowork-flat-section-desc">{description}</p> : null}
+    <section className="fellow-flat-section">
+      <div className="fellow-flat-section-head">
+        <div className="fellow-flat-section-meta">
+          <h2 className="fellow-flat-section-title">{title}</h2>
+          {description ? <p className="fellow-flat-section-desc">{description}</p> : null}
         </div>
-        {actions ? <div className="cowork-flat-section-actions">{actions}</div> : null}
+        {actions ? <div className="fellow-flat-section-actions">{actions}</div> : null}
       </div>
-      <div className="cowork-flat-section-body">{children}</div>
+      <div className="fellow-flat-section-body">{children}</div>
     </section>
   );
 }

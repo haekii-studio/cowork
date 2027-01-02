@@ -1,0 +1,1567 @@
+/* Fellow 개편 전용 스타일 (ADR-0009) — Haekii UI 시스템 토큰 전용, fellow-base.css 충돌 분리 */
+
+
+/* ============================================================================
+ * 4. 다중 Git 호스팅 연동 (/admin/git) — Kaneo식 아코디언 · 피커 · 웹훅
+ * ============================================================================ */
+
+.fellow-git-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-s);
+}
+
+.fellow-git-accordion {
+  border-radius: var(--hkui-sys-radius-l);
+  background: var(--hkui-sys-color-surface-default);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  overflow: hidden;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.fellow-git-accordion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  padding: var(--hkui-sys-space-m);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 150ms ease;
+}
+
+.fellow-git-accordion-head:hover {
+  background: var(--hkui-sys-color-surface-hover);
+}
+.fellow-git-accordion-head:active {
+  background: var(--hkui-sys-color-surface-active);
+}
+
+.fellow-git-accordion-left {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.fellow-git-provider-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--hkui-sys-radius-m);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  color: var(--hkui-sys-color-text-normal);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+
+.fellow-git-accordion-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fellow-git-accordion-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.fellow-git-accordion-sub {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-git-accordion-right {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  flex-shrink: 0;
+}
+
+.fellow-git-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  padding: var(--hkui-sys-space-m);
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 36%, var(--hkui-sys-color-surface-default));
+}
+
+.fellow-git-webhook-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--hkui-sys-space-s);
+  align-items: center;
+  padding: var(--hkui-sys-space-s) var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-m);
+  background: var(--hkui-sys-color-surface-default);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-git-webhook-url {
+  font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-git-repo-action-col {
+  width: 1%;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.fellow-git-repo-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.fellow-git-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-xs);
+}
+
+.fellow-git-provider-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--hkui-sys-radius-m);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.fellow-git-provider-choice:hover {
+  background-color: var(--hkui-sys-color-surface-hover);
+  border-color: var(--hkui-sys-color-neutral-border-normal);
+}
+
+.fellow-git-provider-choice:active {
+  background-color: var(--hkui-sys-color-surface-active);
+}
+
+.fellow-git-provider-choice[data-active] {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.fellow-git-repo-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.fellow-git-repo-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  padding: 10px 12px;
+  border-radius: var(--hkui-sys-radius-m);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-git-repo-picker-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.fellow-git-repo-picker-name {
+  font-weight: 600;
+  font-size: var(--hkui-sys-font-size-s);
+  color: var(--hkui-sys-color-text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-git-repo-picker-desc {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-git-convention-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hkui-sys-space-s);
+}
+
+.fellow-git-convention-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--hkui-sys-radius-m);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-git-convention-item strong {
+  color: var(--hkui-sys-color-text-normal);
+  font-size: var(--hkui-sys-font-size-s);
+}
+
+@media (max-width: 767px) {
+  .fellow-git-provider-grid,
+  .fellow-git-convention-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fellow-git-webhook-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fellow-git-accordion-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* ============================================================================
+   5. 공용 집중 문서 리더 (DocumentReader) & 스킬 관계 맵 (SkillGraphView)
+   ============================================================================ */
+
+.fellow-doc-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+}
+
+.fellow-doc-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  flex-wrap: wrap;
+  padding-bottom: var(--hkui-sys-space-s);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-doc-detail-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.fellow-doc-detail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fellow-doc-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fellow-doc-detail-title {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-l);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hkui-sys-color-text-loud);
+}
+
+.fellow-doc-detail-desc {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-s);
+  color: var(--hkui-sys-color-text-quiet);
+  line-height: 1.5;
+}
+
+.fellow-doc-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+  flex-wrap: wrap;
+}
+
+.fellow-doc-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: var(--hkui-sys-space-l);
+  align-items: start;
+}
+
+.fellow-reader-shell {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-l);
+  background: var(--hkui-sys-color-surface-default);
+  overflow: hidden;
+}
+
+.fellow-reader-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-s);
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 58%, var(--hkui-sys-color-surface-default));
+}
+
+.fellow-reader-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-reader-crumb-root {
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+  flex-shrink: 0;
+}
+
+.fellow-reader-crumb-sep {
+  opacity: 0.45;
+}
+
+.fellow-reader-crumb-path {
+  color: var(--hkui-sys-color-text-loud);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-reader-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fellow-reader-mobile-drawer-btn {
+  display: none;
+  appearance: none;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.fellow-reader-mobile-drawer-btn:hover {
+  background: var(--hkui-sys-color-surface-hover);
+}
+
+.fellow-reader-mobile-drawer-btn:active {
+  background: var(--hkui-sys-color-surface-active);
+}
+
+.fellow-reader-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 540px;
+}
+
+.fellow-reader-shell[data-left] .fellow-reader-body {
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+
+.fellow-reader-shell[data-right] .fellow-reader-body {
+  grid-template-columns: minmax(0, 1fr) 244px;
+}
+
+.fellow-reader-shell[data-left][data-right] .fellow-reader-body {
+  grid-template-columns: 232px minmax(0, 1fr) 236px;
+}
+
+.fellow-reader-left {
+  border-right: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 44%, var(--hkui-sys-color-surface-default));
+  padding: 14px 10px;
+  min-width: 0;
+}
+
+.fellow-reader-right {
+  border-left: 1px solid var(--hkui-sys-color-surface-border);
+  background: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 44%, var(--hkui-sys-color-surface-default));
+  padding: 16px 14px;
+  min-width: 0;
+}
+
+.fellow-reader-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--hkui-sys-font-size-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--hkui-sys-color-text-quiet);
+  padding: 0 8px 6px;
+}
+
+.fellow-reader-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 16px;
+}
+
+.fellow-reader-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fellow-reader-folder-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.fellow-reader-folder-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: var(--hkui-sys-radius-s);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fellow-reader-folder-toggle:hover {
+  background: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.fellow-reader-folder-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fellow-reader-tree-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  padding: 6px 8px;
+  border-radius: var(--hkui-sys-radius-s);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.fellow-reader-tree-item-nested {
+  padding-left: 22px;
+}
+
+.fellow-reader-tree-item:hover {
+  background: var(--hkui-sys-color-surface-hover);
+}
+
+.fellow-reader-tree-item[data-active] {
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-weight: 600;
+}
+
+.fellow-reader-tree-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
+}
+
+.fellow-reader-tree-meta {
+  font-size: 10.5px;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.fellow-reader-role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--hkui-sys-color-neutral-fill-loud);
+}
+
+.fellow-reader-role-dot[data-role="entry"] {
+  background: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.fellow-reader-role-dot[data-role="reference"] {
+  background: var(--hkui-sys-color-success-fill-loud);
+}
+
+.fellow-reader-role-dot[data-role="script"] {
+  background: var(--hkui-sys-color-warning-fill-loud);
+}
+
+/* 중앙 집중 읽기 캔버스 */
+.fellow-reader-canvas {
+  min-width: 0;
+  padding: 32px clamp(20px, 4vw, 48px) 44px;
+  background: var(--hkui-sys-color-surface-default);
+}
+
+.fellow-reader-prose {
+  max-width: 70ch;
+  margin: 0 auto;
+}
+
+.fellow-reader-shell[data-focus] .fellow-reader-prose {
+  max-width: 76ch;
+}
+
+.fellow-reader-loading {
+  display: flex;
+  justify-content: center;
+  padding: 72px 0;
+}
+
+.fellow-reader-fm-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: var(--hkui-sys-space-m);
+}
+
+.fellow-reader-markdown {
+  font-size: 15px;
+  line-height: 1.78;
+}
+
+.fellow-reader-markdown h1 {
+  font-size: 1.65em;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  margin-top: 0;
+  margin-bottom: 0.7em;
+  scroll-margin-top: 24px;
+}
+
+.fellow-reader-markdown h2 {
+  font-size: 1.25em;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  margin-top: 1.9em;
+  margin-bottom: 0.55em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+  scroll-margin-top: 24px;
+}
+
+.fellow-reader-markdown h3,
+.fellow-reader-markdown h4 {
+  margin-top: 1.5em;
+  margin-bottom: 0.45em;
+  scroll-margin-top: 24px;
+}
+
+.fellow-doc-inline-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border: 1px solid var(--hkui-sys-color-brand-border-quiet);
+  border-radius: var(--hkui-sys-radius-s);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-family: var(--hkui-thm-font-mono, ui-monospace, monospace);
+  font-size: 0.88em;
+  font-weight: 600;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.fellow-doc-inline-ref:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+}
+
+.fellow-reader-binary-image {
+  display: flex;
+  justify-content: center;
+  padding: var(--hkui-sys-space-m);
+  border-radius: var(--hkui-sys-radius-m);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.fellow-reader-binary-image img {
+  max-width: 100%;
+  max-height: 520px;
+  border-radius: var(--hkui-sys-radius-s);
+}
+
+.fellow-reader-raw-code {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* 우측 인스펙터 / 목차 */
+.fellow-reader-inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  position: sticky;
+  top: 16px;
+}
+
+.fellow-reader-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fellow-reader-toc {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 1.5px solid var(--hkui-sys-color-surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fellow-reader-toc li[data-level="3"] {
+  padding-left: 10px;
+}
+
+.fellow-reader-toc li[data-level="4"] {
+  padding-left: 18px;
+}
+
+.fellow-reader-toc-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.45;
+  padding: 3px 4px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--hkui-sys-radius-xs);
+  transition: color 140ms ease;
+}
+
+.fellow-reader-toc-link:hover {
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.fellow-reader-toc-link[data-active] {
+  color: var(--hkui-sys-color-brand-text-normal);
+  font-weight: 600;
+}
+
+.fellow-reader-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fellow-reader-rel-item {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--hkui-sys-radius-m);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.fellow-reader-rel-item:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.fellow-reader-rel-name {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-reader-rel-hint {
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-reader-insp-footer {
+  padding-top: var(--hkui-sys-space-s);
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-reader-insp-footer .hkui-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.fellow-reader-mobile-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hkui-sys-space-m);
+  padding: 0;
+  max-height: 76dvh;
+  overflow-y: auto;
+}
+
+.fellow-reader-mobile-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 에이전트 스킬 관계 맵 (도트 그리드 + 베지어 노드-엣지) */
+.fellow-graph-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  border-radius: var(--hkui-sys-radius-l);
+  background: var(--hkui-sys-color-surface-default);
+  overflow: hidden;
+  min-height: 520px;
+}
+
+.fellow-graph-canvas-wrap {
+  position: relative;
+  min-width: 0;
+  background-color: color-mix(in oklch, var(--hkui-sys-color-neutral-fill-quiet) 56%, var(--hkui-sys-color-surface-default));
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--hkui-sys-color-surface-border) 90%, transparent) 1.15px,
+    transparent 1.15px
+  );
+  background-size: 18px 18px;
+}
+
+.fellow-graph-scroll {
+  width: 100%;
+  height: 100%;
+  min-height: 520px;
+  overflow: auto;
+  padding: 12px;
+}
+
+.fellow-graph-stage {
+  position: relative;
+  transform-origin: top left;
+  transition: transform 160ms ease;
+}
+
+.fellow-graph-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fellow-graph-edge {
+  fill: none;
+  stroke: var(--hkui-sys-color-text-quiet);
+  stroke-opacity: 0.34;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  transition: stroke 150ms ease, stroke-opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.fellow-graph-edge[data-explicit] {
+  stroke-opacity: 0.52;
+}
+
+.fellow-graph-edge[data-hot] {
+  stroke: var(--hkui-sys-color-brand-fill-loud);
+  stroke-opacity: 0.96;
+  stroke-width: 2.1;
+}
+
+.fellow-graph-port {
+  fill: var(--hkui-sys-color-surface-default);
+  stroke: var(--hkui-sys-color-text-quiet);
+  stroke-opacity: 0.45;
+  stroke-width: 1.5;
+}
+
+.fellow-graph-port[data-hot] {
+  fill: var(--hkui-sys-color-brand-fill-loud);
+  stroke: var(--hkui-sys-color-brand-fill-loud);
+  stroke-opacity: 1;
+}
+
+.fellow-graph-node {
+  position: absolute;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: var(--hkui-sys-radius-m);
+  border: 1.5px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--hkui-sys-shadow-s);
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.fellow-graph-node:hover {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  transform: translateY(-1px);
+}
+
+.fellow-graph-node[data-selected] {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  box-shadow: 0 0 0 3px var(--hkui-sys-color-brand-fill-quiet), var(--hkui-sys-shadow-m);
+}
+
+.fellow-graph-node-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fellow-graph-node-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-graph-node-pill[data-kind="entry"] {
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.fellow-graph-node-pill[data-kind="ontology"] {
+  background: var(--hkui-sys-color-success-fill-quiet);
+  color: var(--hkui-sys-color-success-text-normal);
+}
+
+.fellow-graph-node-pill[data-kind="script"] {
+  background: var(--hkui-sys-color-warning-fill-quiet);
+  color: var(--hkui-sys-color-warning-text-normal);
+}
+
+.fellow-graph-node-meta {
+  font-size: 10px;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.fellow-graph-node-title {
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-loud);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-graph-node-summary {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--hkui-sys-color-text-quiet);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fellow-graph-zoom {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--hkui-sys-color-surface-default);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  box-shadow: var(--hkui-sys-shadow-m);
+}
+
+.fellow-graph-zoom-btn,
+.fellow-graph-zoom-val {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-normal);
+  font: inherit;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 3px 7px;
+}
+
+.fellow-graph-zoom-btn:hover,
+.fellow-graph-zoom-val:hover {
+  background: var(--hkui-sys-color-surface-hover);
+}
+
+.fellow-graph-inspector {
+  border-left: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-surface-default);
+  padding: var(--hkui-sys-space-m);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+}
+
+.fellow-graph-insp-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fellow-graph-insp-title {
+  margin: 2px 0 0;
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  color: var(--hkui-sys-color-text-loud);
+  word-break: break-all;
+}
+
+.fellow-graph-insp-path {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-2xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-graph-insp-desc {
+  margin: 4px 0 6px;
+  font-size: var(--hkui-sys-font-size-xs);
+  line-height: 1.6;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.fellow-graph-insp-footer .hkui-button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ============================================================================
+   6. 고품질 파일 첨부 UI (이중 베젤 드롭존 · 알약 행 · 오디오 파형 · 이미지 스트립)
+   ============================================================================ */
+
+.fellow-dropzone-bezel {
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.fellow-dropzone-bezel[data-dragging] {
+  border-color: var(--hkui-sys-color-brand-border-normal);
+  background: var(--hkui-sys-color-brand-fill-quiet);
+}
+
+.fellow-dropzone-bezel[data-disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.fellow-dropzone-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 18px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--hkui-sys-color-neutral-border-normal);
+  background: var(--hkui-sys-color-surface-default);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.fellow-dropzone-bezel[data-compact] .fellow-dropzone-inner {
+  flex-direction: row;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+.fellow-dropzone-inner:hover,
+.fellow-dropzone-bezel[data-dragging] .fellow-dropzone-inner {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  background: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 45%, var(--hkui-sys-color-surface-default));
+}
+
+.fellow-dropzone-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hkui-sys-color-brand-fill-quiet);
+  color: var(--hkui-sys-color-brand-text-normal);
+  flex-shrink: 0;
+}
+
+.fellow-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fellow-dropzone-title {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-loud);
+}
+
+.fellow-dropzone-desc {
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-att-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px 4px;
+}
+
+.fellow-att-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fellow-att-pill-frame {
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  border: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-att-pill-frame[data-status="error"] {
+  border-color: var(--hkui-sys-color-danger-border-normal);
+  background: var(--hkui-sys-color-danger-fill-quiet);
+}
+
+.fellow-att-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px 7px 10px;
+  border-radius: 11px;
+  background: var(--hkui-sys-color-surface-default);
+  color: var(--hkui-sys-color-text-normal);
+  min-width: 0;
+}
+
+.fellow-att-row-link {
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.fellow-att-row-link:hover {
+  background: color-mix(in oklch, var(--hkui-sys-color-brand-fill-quiet) 32%, var(--hkui-sys-color-surface-default));
+}
+
+.fellow-att-type-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-normal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fellow-att-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-loud);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fellow-att-size,
+.fellow-att-time {
+  font-size: 11px;
+  color: var(--hkui-sys-color-text-quiet);
+  flex-shrink: 0;
+}
+
+.fellow-att-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--hkui-sys-color-surface-border);
+  flex-shrink: 0;
+}
+
+.fellow-att-icon-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hkui-sys-color-text-quiet);
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.fellow-att-icon-btn:hover {
+  background: var(--hkui-sys-color-surface-hover);
+  color: var(--hkui-sys-color-text-loud);
+}
+
+/* 오디오 파형 */
+.fellow-att-audio-row {
+  gap: 8px;
+}
+
+.fellow-att-wave {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 24px;
+  cursor: pointer;
+  padding: 0 2px;
+  min-width: 96px;
+}
+
+.fellow-att-wave-bar {
+  flex: 1 1 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hkui-sys-color-text-quiet) 32%, transparent);
+  transition: background-color 120ms ease;
+}
+
+.fellow-att-wave-bar[data-played] {
+  background: var(--hkui-sys-color-brand-fill-loud);
+}
+
+.fellow-att-play-btn {
+  appearance: none;
+  border: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--hkui-sys-color-text-loud);
+  color: var(--hkui-sys-color-surface-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* 이미지 썸네일 스트립 */
+.fellow-att-thumb-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fellow-att-thumb-tile {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  border: 1px solid var(--hkui-sys-color-surface-border);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+}
+
+.fellow-att-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 13px;
+  display: block;
+}
+
+.fellow-att-thumb-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hkui-sys-color-surface-default) 84%, transparent);
+  color: var(--hkui-sys-color-text-loud);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.fellow-att-thumb-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--hkui-sys-color-surface-default);
+  background: var(--hkui-sys-color-neutral-fill-normal);
+  color: var(--hkui-sys-color-text-loud);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--hkui-sys-shadow-s);
+}
+
+.fellow-att-thumb-add {
+  appearance: none;
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--hkui-sys-color-neutral-border-normal);
+  background: var(--hkui-sys-color-neutral-fill-quiet);
+  color: var(--hkui-sys-color-text-quiet);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.fellow-att-thumb-add:hover {
+  border-color: var(--hkui-sys-color-brand-fill-loud);
+  color: var(--hkui-sys-color-brand-text-normal);
+}
+
+.fellow-attach-img-btn {
+  position: relative;
+}
+
+@media (max-width: 960px) {
+  .fellow-reader-shell[data-left] .fellow-reader-body,
+  .fellow-reader-shell[data-right] .fellow-reader-body,
+  .fellow-reader-shell[data-left][data-right] .fellow-reader-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fellow-reader-left,
+  .fellow-reader-right,
+  .fellow-reader-desktop-only {
+    display: none;
+  }
+
+  .fellow-reader-mobile-drawer-btn {
+    display: inline-flex;
+  }
+
+  .fellow-reader-canvas {
+    padding: 22px 16px 32px;
+  }
+
+  .fellow-graph-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fellow-graph-inspector {
+    border-left: 0;
+    border-top: 1px solid var(--hkui-sys-color-surface-border);
+  }
+
+  .fellow-doc-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============================================================================
+ * 도메인 1: 멤버 · 역할 · 팀 플랫 디렉토리 / 상세 분할 / AI 한도 게이지
+ * 모든 색·여백·반경은 --hkui-sys-* 토큰만 사용하며 2중 카드 중첩을 피합니다.
+ * ============================================================================ */
+
+/* ============================================================================
+ * UI v2 — Tonal Inset User Dock · 전용 온보딩(2/2) · 플랫 기하학 봇 스튜디오
+ * 모든 색상·여백·곡률은 --hkui-sys-* / --hkui-thm-* 토큰만 사용합니다.
+ * ============================================================================ */
+
+/* 사이드바 하단 유저 독: 상단 가로 경계선 없이 부드러운 면색 인셋 박스로 분리 */
+
+/* Day-0 전용 온보딩 (/onboarding) — 사이드바 없는 중앙 집중 1컬럼 */
+.fellow-onboarding-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--hkui-sys-color-surface-default);
+}
+
+.fellow-onboarding-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--hkui-sys-space-m) clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.fellow-onboarding-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-xs);
+}
+
+.fellow-onboarding-brand-name {
+  font-size: var(--hkui-sys-font-size-m);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fellow-onboarding-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hkui-sys-space-s);
+}
+
+.fellow-onboarding-step {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--hkui-sys-color-surface-lowered);
+  font-size: var(--hkui-sys-font-size-xs);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.fellow-onboarding-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--hkui-sys-space-l) var(--hkui-sys-space-l) var(--hkui-sys-space-2xl);
+}
+
+.fellow-onboarding-column {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.fellow-onboarding-intro h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+.fellow-onboarding-intro p {
+  margin: 8px 0 0;
+  font-size: var(--hkui-sys-font-size-m);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-onboarding-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.fellow-onboarding-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fellow-onboarding-invite-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fellow-onboarding-invite-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 116px;
+  gap: 10px;
+  align-items: center;
+}
+
+.fellow-onboarding-add-wrap {
+  display: flex;
+  justify-content: flex-start;
+  margin-inline-start: calc(var(--hkui-sys-space-xs) * -1);
+}
+
+.fellow-onboarding-link-row {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fellow-onboarding-link-label {
+  flex: none;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+  color: var(--hkui-sys-color-text-normal);
+}
+
+.fellow-onboarding-link-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.fellow-onboarding-link-input .hkui-text-field-input {
+  background-color: var(--hkui-pal-neutral-98, var(--hkui-sys-color-surface-lowered));
+  font-family: var(--hkui-thm-font-mono);
+  font-size: var(--hkui-sys-font-size-xs);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-onboarding-optional {
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fellow-onboarding-section-kicker {
+  margin: 0;
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 500;
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-onboarding-opt-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+  border-bottom: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-onboarding-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hkui-sys-space-m);
+  padding: 14px 0;
+}
+
+.fellow-onboarding-opt-row + .fellow-onboarding-opt-row {
+  border-top: 1px solid var(--hkui-sys-color-surface-border);
+}
+
+.fellow-onboarding-opt-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fellow-onboarding-opt-text strong {
+  font-size: var(--hkui-sys-font-size-s);
+  font-weight: 600;
+}
+
+.fellow-onboarding-opt-text span {
+  font-size: var(--hkui-sys-font-size-s);
+  color: var(--hkui-sys-color-text-quiet);
+}
+
+.fellow-onboarding-footer {
+  margin-top: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 사내 봇 / 내 봇 스튜디오 — 비대칭 2단 (좌 38% 캐릭터 무대 · 우 62% 커스터마이징) */

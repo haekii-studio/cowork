@@ -115,13 +115,13 @@ export class SmtpMailSender implements MailSenderPort {
     }
 
     const env = getEnv();
-    const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+    const masterSecret = env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
     let password: string | null = null;
     if (smtpRow.passwordEncrypted) {
       password = decryptSecret(smtpRow.passwordEncrypted, masterSecret);
     }
 
-    const publicUrl = env.COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = env.FELLOW_PUBLIC_URL.replace(/\/+$/, "");
     const hasHttpPublicUrl = /^https?:\/\//i.test(publicUrl);
     const logoUrl = hasHttpPublicUrl
       ? brandRow?.icon192File
@@ -140,7 +140,7 @@ export class SmtpMailSender implements MailSenderPort {
         fromAddress: smtpRow.fromAddress,
       },
       brand: {
-        workspaceName: brandRow?.name?.trim() || "Cowork",
+        workspaceName: brandRow?.name?.trim() || "Fellow",
         tagline: brandRow?.tagline?.trim() || "팀의 대화와 사내 앱이 모이는 공간",
         themeColor: brandRow?.themeColor?.trim() || "#14161B",
         publicUrl,
@@ -160,7 +160,7 @@ export class SmtpMailSender implements MailSenderPort {
     }
 
     const domainCandidate = config.fromAddress.split("@")[1]?.trim() ?? "";
-    const ehloHost = /^[A-Za-z0-9.-]+$/.test(domainCandidate) ? domainCandidate : "cowork.local";
+    const ehloHost = /^[A-Za-z0-9.-]+$/.test(domainCandidate) ? domainCandidate : "fellow.local";
 
     let socket: net.Socket | tls.TLSSocket = await new Promise((resolve, reject) => {
       const s = config.secure

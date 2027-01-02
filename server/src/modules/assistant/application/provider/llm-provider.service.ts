@@ -215,7 +215,7 @@ export class LlmProviderService {
 
   private static resolveMasterSecret(): string {
     const env = getEnv();
-    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   private static toView(provider: LlmProvider): LlmProviderView {

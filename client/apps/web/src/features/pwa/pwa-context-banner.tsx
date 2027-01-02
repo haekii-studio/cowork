@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, useToast } from "@haekii-studio/ui-react";
 import { extractNotifyPrefs, useMyPreferencesQuery } from "@/features/account";
 import { subscribeCurrentBrowserPush } from "@/features/notifications";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import {
   getBrowserNotificationPermission,
   isWebPushSupported,
@@ -46,8 +46,8 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
   const notifyPrefs = extractNotifyPrefs(prefsQuery.data);
 
   const pushConfigQuery = useQuery({
-    queryKey: coworkQueryKeys.pushConfig,
-    queryFn: () => coworkApi.notifications.getPushConfig(),
+    queryKey: fellowQueryKeys.pushConfig,
+    queryFn: () => fellowApi.notifications.getPushConfig(),
     staleTime: 60_000,
     enabled: shouldCheckPush,
   });
@@ -91,12 +91,12 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
     if (variant === "mobile-home") {
       return (
         <div
-          className="cowork-pwa-context-banner"
+          className="fellow-pwa-context-banner"
           data-variant="mobile-home"
           role="region"
           aria-label="앱 설치 안내"
         >
-          <span className="cowork-pwa-context-banner-icon" aria-hidden="true">
+          <span className="fellow-pwa-context-banner-icon" aria-hidden="true">
             <Icon name="smartphone" variant="duotone" size={15} />
           </span>
           <span className="text-[12.5px] leading-4 font-medium text-normal truncate flex-1 min-w-0">
@@ -127,13 +127,13 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
 
     return (
       <div
-        className="cowork-pwa-context-banner"
+        className="fellow-pwa-context-banner"
         data-variant={variant}
         role="region"
         aria-label="앱 설치 안내"
       >
-        <div className="cowork-pwa-context-banner-head">
-          <span className="cowork-pwa-context-banner-icon" aria-hidden="true">
+        <div className="fellow-pwa-context-banner-head">
+          <span className="fellow-pwa-context-banner-icon" aria-hidden="true">
             <Icon name="smartphone" variant="duotone" size={16} />
           </span>
           <div className="min-w-0 flex-1 flex flex-col">
@@ -189,7 +189,7 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
     try {
       const result = await subscribeCurrentBrowserPush();
       setPermissionRevision((n) => n + 1);
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pushSubscriptions });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pushSubscriptions });
       if (result.ok) {
         toast.show({
           title: "이 기기 알림을 켰어요",
@@ -206,13 +206,13 @@ export function PwaContextBanner({ variant }: PwaContextBannerProps) {
 
   return (
     <div
-      className="cowork-pwa-context-banner"
+      className="fellow-pwa-context-banner"
       data-variant={variant}
       role="region"
       aria-label="푸시 알림 안내"
     >
-      <div className="cowork-pwa-context-banner-head">
-        <span className="cowork-pwa-context-banner-icon" aria-hidden="true">
+      <div className="fellow-pwa-context-banner-head">
+        <span className="fellow-pwa-context-banner-icon" aria-hidden="true">
           <Icon name="bell" variant="duotone" size={16} />
         </span>
         <div className="min-w-0 flex-1 flex flex-col">

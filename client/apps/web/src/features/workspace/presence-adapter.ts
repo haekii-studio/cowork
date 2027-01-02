@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PresenceStatus, UserPreferencesView } from "@/shared/api/types";
 
@@ -41,8 +41,8 @@ const DEFAULT_PRESENCE: UserPresenceState = {
  */
 export function useMyPresence(): UserPresenceState {
   const { data } = useQuery({
-    queryKey: coworkQueryKeys.myPreferences,
-    queryFn: () => coworkApi.auth.getMyPreferences(),
+    queryKey: fellowQueryKeys.myPreferences,
+    queryFn: () => fellowApi.auth.getMyPreferences(),
     staleTime: 30_000,
   });
 
@@ -73,18 +73,18 @@ export function useUpdateMyPresence() {
       seq: number;
       options?: UpdateMyPresenceOptions;
     }) =>
-      coworkApi.auth.updateMyPreferences({
+      fellowApi.auth.updateMyPreferences({
         ...(patch.status !== undefined ? { presenceStatus: patch.status } : {}),
         ...(patch.message !== undefined ? { statusMessage: patch.message } : {}),
         ...(patch.clearLabel !== undefined ? { statusClearLabel: patch.clearLabel } : {}),
       }),
     onMutate: async ({ patch, seq }) => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.myPreferences });
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.myPreferences });
       const previous = queryClient.getQueryData<UserPreferencesView>(
-        coworkQueryKeys.myPreferences,
+        fellowQueryKeys.myPreferences,
       );
       if (previous) {
-        queryClient.setQueryData<UserPreferencesView>(coworkQueryKeys.myPreferences, {
+        queryClient.setQueryData<UserPreferencesView>(fellowQueryKeys.myPreferences, {
           ...previous,
           ...(patch.status !== undefined ? { presenceStatus: patch.status } : {}),
           ...(patch.message !== undefined ? { statusMessage: patch.message } : {}),
@@ -96,7 +96,7 @@ export function useUpdateMyPresence() {
     },
     onError: (err, { seq, options }, context) => {
       if (context && seq === seqRef.current) {
-        queryClient.setQueryData(coworkQueryKeys.myPreferences, context.previous);
+        queryClient.setQueryData(fellowQueryKeys.myPreferences, context.previous);
       }
       toast.show({
         title:
@@ -109,9 +109,9 @@ export function useUpdateMyPresence() {
     },
     onSuccess: (updated: UserPreferencesView, { seq, options }) => {
       if (seq === seqRef.current) {
-        queryClient.setQueryData(coworkQueryKeys.myPreferences, updated);
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+        queryClient.setQueryData(fellowQueryKeys.myPreferences, updated);
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.me });
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingDirectory });
       }
       options?.onSuccess?.(updated);
     },

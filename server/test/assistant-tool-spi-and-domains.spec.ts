@@ -128,7 +128,7 @@ describe("ADR-0023: 비비밀 프로젝트 폴더 표식 및 프로젝트·OAuth
     expect("markerToken" in snippets.markerJson).toBe(false);
   });
 
-  it("projects:write 없는 OAuth 토큰은 cowork_init_project 신규 등록이 차단된다", async () => {
+  it("projects:write 없는 OAuth 토큰은 fellow_init_project 신규 등록이 차단된다", async () => {
     const { service } = setupProjectService();
     const oauthReadOnly: AuthPrincipal = {
       userId: "owner-1",
@@ -412,8 +412,8 @@ describe("이슈 A: AssistantToolRegistry SPI 및 캘린더·알림·메시징 �
       title: "주간 싱크",
       startsAt: "2026-12-31T10:00:00+09:00",
       endsAt: "2026-12-31T11:00:00+09:00",
-    })) as { __coworkApprovalRequired: boolean; approvalId: string };
-    expect(proposeRes.__coworkApprovalRequired).toBe(true);
+    })) as { __fellowApprovalRequired: boolean; approvalId: string };
+    expect(proposeRes.__fellowApprovalRequired).toBe(true);
     expect(savedApprovals).toHaveLength(1);
     expect(savedApprovals[0]!.summary).toBe("2026.12.31 (목) 10:00 ~ 11:00");
     expect(savedApprovals[0]!.summary).not.toContain("T");

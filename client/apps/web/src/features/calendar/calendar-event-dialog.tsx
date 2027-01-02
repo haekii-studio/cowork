@@ -24,7 +24,7 @@ import type {
   DirectoryUserSummary,
 } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
+import { FellowRichDocument } from "@/shared/ui/rich-editor/fellow-rich-document";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { CALENDAR_COLOR_ORDER, CALENDAR_COLORS } from "./calendar-colors";
 import {
@@ -64,7 +64,7 @@ interface CalendarEventDialogProps {
 /**
  * 일정 생성 · 수정 3단계 모달 (데스크톱 ModalDialog l / 모바일 풀페이지 <dialog>).
  * - Haekii UI DatePicker · TimePicker 적용
- * - Tiptap 3 공용 리치 문서 에디터(CoworkRichDocument) 연결
+ * - Tiptap 3 공용 리치 문서 에디터(FellowRichDocument) 연결
  * - 고정 헤더 + 스크롤 본문 + 하단 고정 푸터 3단 플렉스로 모바일 스크롤 보장
  */
 export function CalendarEventDialog({
@@ -92,7 +92,7 @@ export function CalendarEventDialog({
       label={editingEvent ? "일정 수정" : "새 일정 만들기"}
       size="l"
       placement="top"
-      className="cowork-flush-dialog cowork-flush-dialog-popover-host"
+      className="fellow-flush-dialog fellow-flush-dialog-popover-host"
       onClose={onClose}
     >
       {open ? (
@@ -315,7 +315,7 @@ function CalendarEventFormInner({
           label="일정 작성 단계"
           value={String(step)}
           onValueChange={(value) => goToStep(Number(value) as EventFormStep)}
-          className="cowork-dialog-step-tabs"
+          className="fellow-dialog-step-tabs"
           items={EVENT_STEPS.map((item) => {
             const active = step === item.step;
             const completed = step > item.step;
@@ -493,7 +493,7 @@ function CalendarEventFormInner({
 
             <div className="flex flex-col gap-1.5">
               <span className="text-[12.5px] font-medium text-normal">설명 (선택)</span>
-              <CoworkRichDocument
+              <FellowRichDocument
                 value={description}
                 editable={true}
                 onChangeMarkdown={setDescription}

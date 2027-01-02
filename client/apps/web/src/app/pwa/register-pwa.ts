@@ -25,7 +25,7 @@ function runRegistrationUpdate(registration: ServiceWorkerRegistration, force = 
  * 실시간 소켓(WebSocket) 재연결 등 서버 재배포 직후 시점에 PWA 업데이트 점검을 트리거합니다.
  * 짧은 지연(기본 1.5초)과 30초 쿨다운으로 연속 재연결 시 중복 요청을 방지합니다.
  */
-export function triggerCoworkPwaUpdateCheck(options?: {
+export function triggerFellowPwaUpdateCheck(options?: {
   delayMs?: number;
   force?: boolean;
 }): void {
@@ -58,9 +58,9 @@ export function triggerCoworkPwaUpdateCheck(options?: {
  * - 이미 실행 중인 구버전 SW가 있을 때 새 SW가 waiting 상태에 도달하면 플로팅 배너를 노출합니다.
  * - 사용자가 [업데이트]를 눌러 SKIP_WAITING을 보낸 뒤에만 controllerchange에서 1회 새로고침합니다.
  * - 앱 복귀(visibilitychange)·네트워크 복구(online)·WebSocket 재연결·주기 점검으로 업데이트를 확인합니다.
- * - 알림 클릭으로 SW가 보낸 `{ type: "cowork:navigate", path }` 메시지를 라우터로 안전 전달합니다.
+ * - 알림 클릭으로 SW가 보낸 `{ type: "fellow:navigate", path }` 메시지를 라우터로 안전 전달합니다.
  */
-export function registerCoworkPwa(onNavigate?: (path: string) => void): void {
+export function registerFellowPwa(onNavigate?: (path: string) => void): void {
   if (initialized || isDesktopRuntime()) return;
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   initialized = true;
@@ -84,7 +84,7 @@ export function registerCoworkPwa(onNavigate?: (path: string) => void): void {
 
   navigator.serviceWorker.addEventListener("message", (event) => {
     const data = event.data as { type?: string; path?: string | null } | null;
-    if (!data || data.type !== "cowork:navigate") return;
+    if (!data || (data.type !== "fellow:navigate" && data.type !== "cowork:navigate")) return;
     const safePath = sanitizeDeepLinkPath(data.path);
     if (onNavigate) {
       onNavigate(safePath);
@@ -96,7 +96,7 @@ export function registerCoworkPwa(onNavigate?: (path: string) => void): void {
       .register("/sw.js", { scope: "/" })
       .then((registration) => {
         activeRegistration = registration;
-        registerPwaUpdateChecker(triggerCoworkPwaUpdateCheck);
+        registerPwaUpdateChecker(triggerFellowPwaUpdateCheck);
         if (registration.waiting && navigator.serviceWorker.controller) {
           notifyWaiting(registration.waiting);
         }

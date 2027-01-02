@@ -65,7 +65,7 @@ const memberPrincipal: AuthPrincipal = {
 };
 
 describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 · 컨텍스트 윈도우 고도화", () => {
-  it("ContextBudgetPolicy는 사용자 친화적 Cowork 내장 지식을 포함하고 내부 은어를 노출하지 않는다", () => {
+  it("ContextBudgetPolicy는 사용자 친화적 Fellow 내장 지식을 포함하고 내부 은어를 노출하지 않는다", () => {
     const prompt = ContextBudgetPolicy.buildInstructions({
       assistantName: "안녕봇",
       userDisplayName: "고래밥",
@@ -77,7 +77,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
       relevantOntology: [],
       rollingSummary: "",
     });
-    expect(prompt).toContain("Cowork 플랫폼 안내");
+    expect(prompt).toContain("Fellow 플랫폼 안내");
     expect(prompt).toContain("workspace_overview");
     expect(prompt).toContain("ontology_search를 반복 호출하지 마세요");
     expect(prompt).not.toContain("회사 레이어 1 온톨로지");
@@ -87,7 +87,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
     const updateBrandingSpy = vi.fn(async (_p, input: { name?: string }) => ({
       hostId: "h1",
       serverVersion: "0.3.0",
-      name: input.name ?? "Cowork",
+      name: input.name ?? "Fellow",
       tagline: "",
       themeColor: "#111318",
       hasCustomLogo: false,
@@ -116,7 +116,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
       getPublicBranding: async () => ({
         hostId: "h1",
         serverVersion: "0.3.0",
-        name: "Cowork",
+        name: "Fellow",
         tagline: "팀 공간",
         themeColor: "#111318",
         hasCustomLogo: false,
@@ -170,7 +170,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
       activeMemberCount: number;
       agents: Array<{ name: string }>;
     };
-    expect(overview.branding.name).toBe("Cowork");
+    expect(overview.branding.name).toBe("Fellow");
     expect(overview.activeMemberCount).toBe(1);
     expect(overview.agents[0]?.name).toBe("안녕봇");
 
@@ -411,7 +411,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
       name: "Test Google",
       providerType: "google",
       defaultModel: "gemini-2.5-flash",
-      apiKeyEncrypted: encryptSecret("dummy-key-123456", env.COWORK_SECRET_KEY ?? env.SESSION_SECRET),
+      apiKeyEncrypted: encryptSecret("dummy-key-123456", env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET),
       apiKeyHint: "dumm...3456",
       isDefault: true,
       enabled: true,
@@ -442,7 +442,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
           yield { type: "finish", finishReason: "tool-calls" };
           return;
         }
-        yield { type: "text-delta", text: "검색 결과가 없어 Cowork 기본 안내로 도와드릴게요." };
+        yield { type: "text-delta", text: "검색 결과가 없어 Fellow 기본 안내로 도와드릴게요." };
         yield { type: "finish", finishReason: "stop" };
       },
     };
@@ -488,7 +488,7 @@ describe("Batch 3: 에이전트 플랫폼 자기 인식 · 승인 제어 도구 
 
     expect(requests).toHaveLength(2);
     expect(requests[1]?.tools).toEqual([]);
-    expect(res.text).toContain("Cowork 기본 안내");
+    expect(res.text).toContain("Fellow 기본 안내");
     expect(res.text).not.toBe("요청을 처리했습니다.");
   });
 });

@@ -179,7 +179,7 @@ test("AppUpdaterService: 개발 실행 모드 404/네트워크 오류를 안전�
 });
 
 test("UpdaterSettingsStore: 기본 채널 추론 및 원자적 저장/복원", () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-updater-settings-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fellow-updater-settings-"));
   try {
     const store1 = new UpdaterSettingsStore(tmpDir, "0.3.0-rc.1");
     assert.equal(store1.getSnapshot().channel, "prerelease");
@@ -206,7 +206,7 @@ test("AppUpdaterService: -rc.N + prerelease 채널에서 더 높은 정식판이
       });
     }
     return new Response(
-      `<feed><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.0"/></entry><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.0-rc.5"/></entry></feed>`,
+      `<feed><entry><link href="https://github.com/haekii-studio/fellow/releases/tag/v0.3.0"/></entry><entry><link href="https://github.com/haekii-studio/fellow/releases/tag/v0.3.0-rc.5"/></entry></feed>`,
       { status: 200, headers: { "content-type": "application/atom+xml" } },
     );
   }) as unknown as typeof fetch;
@@ -240,7 +240,7 @@ test("AppUpdaterService: -rc.N + prerelease 채널에서 더 높은 RC가 있으
       });
     }
     return new Response(
-      `<feed><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.1-rc.1"/></entry><entry><link href="https://github.com/haekii-studio/cowork/releases/tag/v0.3.0"/></entry></feed>`,
+      `<feed><entry><link href="https://github.com/haekii-studio/fellow/releases/tag/v0.3.1-rc.1"/></entry><entry><link href="https://github.com/haekii-studio/fellow/releases/tag/v0.3.0"/></entry></feed>`,
       { status: 200, headers: { "content-type": "application/atom+xml" } },
     );
   }) as unknown as typeof fetch;

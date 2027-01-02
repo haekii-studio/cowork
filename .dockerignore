@@ -11,6 +11,9 @@ dist
 .codex
 coverage
 *.log
+.fellow-sync-cache
+.fellow-uploads
+.fellow-blobs
 .cowork-sync-cache
 .cowork-uploads
 .cowork-blobs

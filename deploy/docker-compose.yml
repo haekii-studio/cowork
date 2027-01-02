@@ -1,23 +1,23 @@
-# Cowork 프로덕션 셀프호스팅 구성 (2컨테이너: cowork-app + postgres)
+# Fellow 프로덕션 셀프호스팅 구성 (2컨테이너: fellow-app + postgres)
 # 사전 빌드된 이미지(GHCR) 또는 소스 빌드(--build) 모두 지원합니다.
 services:
   postgres:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-cowork}
-      POSTGRES_USER: ${POSTGRES_USER:-cowork}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cowork_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-fellow}
+      POSTGRES_USER: ${POSTGRES_USER:-fellow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fellow_dev_password_change_me}
     volumes:
-      - cowork_pgdata:/var/lib/postgresql/data
+      - fellow_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cowork} -d ${POSTGRES_DB:-cowork}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fellow} -d ${POSTGRES_DB:-fellow}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  cowork-app:
-    image: ${COWORK_IMAGE:-${COOP_IMAGE:-${DEN_IMAGE:-ghcr.io/haekii-studio/cowork:latest}}}
+  fellow-app:
+    image: ${FELLOW_IMAGE:-${COWORK_IMAGE:-${COOP_IMAGE:-${DEN_IMAGE:-ghcr.io/haekii-studio/fellow:latest}}}}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -26,18 +26,22 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "${COWORK_BIND_HOST:-${DEN_BIND_HOST:-0.0.0.0}}:${PORT:-3000}:3000"
+      - "${FELLOW_BIND_HOST:-${COWORK_BIND_HOST:-${DEN_BIND_HOST:-0.0.0.0}}}:${PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000
+      FELLOW_PUBLIC_URL: ${FELLOW_PUBLIC_URL:-}
       COWORK_PUBLIC_URL: ${COWORK_PUBLIC_URL:-}
       COOP_PUBLIC_URL: ${COOP_PUBLIC_URL:-}
       DEN_PUBLIC_URL: ${DEN_PUBLIC_URL:-http://localhost:3000}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-cowork}:${POSTGRES_PASSWORD:-cowork_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-cowork}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fellow}:${POSTGRES_PASSWORD:-fellow_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-fellow}
       SESSION_SECRET: ${SESSION_SECRET:-change-me-at-least-32-characters-long}
       SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      FELLOW_BOOTSTRAP_ADMIN_EMAIL: ${FELLOW_BOOTSTRAP_ADMIN_EMAIL:-}
+      FELLOW_BOOTSTRAP_ADMIN_PASSWORD: ${FELLOW_BOOTSTRAP_ADMIN_PASSWORD:-}
+      FELLOW_BOOTSTRAP_ADMIN_NAME: ${FELLOW_BOOTSTRAP_ADMIN_NAME:-}
       COWORK_BOOTSTRAP_ADMIN_EMAIL: ${COWORK_BOOTSTRAP_ADMIN_EMAIL:-}
       COWORK_BOOTSTRAP_ADMIN_PASSWORD: ${COWORK_BOOTSTRAP_ADMIN_PASSWORD:-}
       COWORK_BOOTSTRAP_ADMIN_NAME: ${COWORK_BOOTSTRAP_ADMIN_NAME:-}
@@ -46,11 +50,19 @@ services:
       COOP_BOOTSTRAP_ADMIN_NAME: ${COOP_BOOTSTRAP_ADMIN_NAME:-}
       DEN_BOOTSTRAP_ADMIN_EMAIL: ${DEN_BOOTSTRAP_ADMIN_EMAIL:-admin@example.com}
       DEN_BOOTSTRAP_ADMIN_PASSWORD: ${DEN_BOOTSTRAP_ADMIN_PASSWORD:-change-me-immediately-1234!}
-      DEN_BOOTSTRAP_ADMIN_NAME: ${DEN_BOOTSTRAP_ADMIN_NAME:-Cowork Admin}
-      COWORK_STATIC_DIR: /app/public
-      COWORK_SYNC_WORKDIR: /app/data/sync-cache
-      COWORK_UPLOAD_DIR: /app/data/uploads
-      COWORK_BLOB_DIR: /app/data/blobs
+      DEN_BOOTSTRAP_ADMIN_NAME: ${DEN_BOOTSTRAP_ADMIN_NAME:-Fellow Admin}
+      FELLOW_STATIC_DIR: /app/public
+      FELLOW_SYNC_WORKDIR: /app/data/sync-cache
+      FELLOW_UPLOAD_DIR: /app/data/uploads
+      FELLOW_BLOB_DIR: /app/data/blobs
+      FELLOW_SECRET_KEY: ${FELLOW_SECRET_KEY:-}
+      FELLOW_LLM_PROVIDER: ${FELLOW_LLM_PROVIDER:-}
+      FELLOW_LLM_MODEL: ${FELLOW_LLM_MODEL:-}
+      FELLOW_LLM_API_KEY: ${FELLOW_LLM_API_KEY:-}
+      FELLOW_LLM_BASE_URL: ${FELLOW_LLM_BASE_URL:-}
+      FELLOW_VAPID_PUBLIC_KEY: ${FELLOW_VAPID_PUBLIC_KEY:-}
+      FELLOW_VAPID_PRIVATE_KEY: ${FELLOW_VAPID_PRIVATE_KEY:-}
+      FELLOW_VAPID_SUBJECT: ${FELLOW_VAPID_SUBJECT:-}
       COWORK_SECRET_KEY: ${COWORK_SECRET_KEY:-}
       COWORK_LLM_PROVIDER: ${COWORK_LLM_PROVIDER:-}
       COWORK_LLM_MODEL: ${COWORK_LLM_MODEL:-}
@@ -70,7 +82,7 @@ services:
       DEN_LLM_API_KEY: ${DEN_LLM_API_KEY:-}
       DEN_LLM_BASE_URL: ${DEN_LLM_BASE_URL:-}
     volumes:
-      - cowork_data:/app/data
+      - fellow_data:/app/data
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 10s
@@ -78,5 +90,5 @@ services:
       retries: 5
 
 volumes:
-  cowork_pgdata:
-  cowork_data:
+  fellow_pgdata:
+  fellow_data:

@@ -150,7 +150,7 @@ function NewRoomDialogInner({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-new-room-dialog"
+      id="fellow-new-room-dialog"
       open={open}
       label={mode === "channel" ? "새 채널 만들기" : mode === "group" ? "새 그룹 대화" : "새 대화 시작"}
       size="m"
@@ -283,7 +283,7 @@ function NewRoomDialogInner({
                         <span className="text-[13.5px] font-medium text-normal truncate">
                           {bot.name}
                         </span>
-                        <span className="cowork-ai-tag shrink-0" aria-label="에이전트">
+                        <span className="fellow-ai-tag shrink-0" aria-label="에이전트">
                           AI
                         </span>
                       </span>
@@ -305,7 +305,7 @@ function NewRoomDialogInner({
           <form noValidate className="flex flex-col gap-4 min-w-0" onSubmit={handleGroupSubmit}>
             <Field label={mode === "channel" ? "채널 이름" : "그룹 이름"} required>
               <TextField
-                id="cowork-new-room-name"
+                id="fellow-new-room-name"
                 type="text"
                 variant="outlined"
                 size="m"
@@ -318,7 +318,7 @@ function NewRoomDialogInner({
 
             <Field label="설명 (선택)">
               <TextField
-                id="cowork-new-room-desc"
+                id="fellow-new-room-desc"
                 type="text"
                 variant="outlined"
                 size="m"
@@ -416,7 +416,7 @@ function NewRoomDialogInner({
                           size="xs"
                         />
                         <span className="text-[13px] text-normal truncate min-w-0">{bot.name}</span>
-                        <span className="cowork-ai-tag ml-auto shrink-0" aria-label="에이전트">
+                        <span className="fellow-ai-tag ml-auto shrink-0" aria-label="에이전트">
                           AI
                         </span>
                       </label>

@@ -7,7 +7,7 @@ import {
   Select,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { CalendarIcsImportResultView, CalendarView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
@@ -104,7 +104,7 @@ export function CalendarIcsDialog({
   const handleDownloadExport = async () => {
     setExporting(true);
     try {
-      const icsData = await coworkApi.calendar.exportIcsText({
+      const icsData = await fellowApi.calendar.exportIcsText({
         calendarId: exportCalendarId || undefined,
         from: `${defaultFromDateKey}T00:00:00.000Z`,
         to: `${defaultToDateKey}T23:59:59.999Z`,
@@ -113,7 +113,7 @@ export function CalendarIcsDialog({
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = "cowork-calendar.ics";
+      link.download = "fellow-calendar.ics";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -134,7 +134,7 @@ export function CalendarIcsDialog({
       open={open}
       label="iCalendar(.ics) 가져오기 및 내보내기"
       size="s"
-      className="cowork-flush-dialog"
+      className="fellow-flush-dialog"
       onClose={handleClose}
     >
       <div className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full">

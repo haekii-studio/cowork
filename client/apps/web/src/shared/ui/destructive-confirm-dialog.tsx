@@ -121,7 +121,7 @@ export function DestructiveConfirmDialog({
   if (isMobile) {
     return (
       <BottomSheet
-        id="cowork-destructive-sheet"
+        id="fellow-destructive-sheet"
         ref={sheetRef}
         label={title}
         onClose={handleClose}
@@ -133,7 +133,7 @@ export function DestructiveConfirmDialog({
 
   return (
     <ModalDialog
-      id="cowork-destructive-modal"
+      id="fellow-destructive-modal"
       ref={modalRef}
       label={title}
       onClose={handleClose}

@@ -1,6 +1,6 @@
 # Triage 라벨
 
-이 저장소(`haekii-studio/cowork`)는 `issue-management` 스킬의 기본 트리아지 5역할을 그대로 사용합니다.
+이 저장소(`haekii-studio/fellow`)는 `issue-management` 스킬의 기본 트리아지 5역할을 그대로 사용합니다.
 
 ## 트리아지 역할 매핑
 

@@ -116,7 +116,7 @@ export class LocalBrandingAssetStorage implements BrandingAssetStoragePort {
   }
 
   private static resolveBrandingDir(): string {
-    return path.resolve(getEnv().COWORK_UPLOAD_DIR, "branding");
+    return path.resolve(getEnv().FELLOW_UPLOAD_DIR, "branding");
   }
 
   private static isValidImagePayload(buf: Buffer, mimeType: string): boolean {

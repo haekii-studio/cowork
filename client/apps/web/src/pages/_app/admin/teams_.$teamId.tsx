@@ -14,7 +14,7 @@ import {
   resolveTeamColorStyle,
   resolveTeamExtras,
 } from "@/features/admin";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { TeamMemberView, TeamView, UserView } from "@/shared/api/types";
@@ -33,12 +33,12 @@ export const Route = createFileRoute("/_app/admin/teams_/$teamId")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.teams,
-        queryFn: () => coworkApi.teams.list(),
+        queryKey: fellowQueryKeys.teams,
+        queryFn: () => fellowApi.teams.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.users,
-        queryFn: () => coworkApi.auth.listUsers(),
+        queryKey: fellowQueryKeys.users,
+        queryFn: () => fellowApi.auth.listUsers(),
       }),
     ]),
   component: AdminTeamDetailPage,
@@ -79,12 +79,12 @@ function AdminTeamDetailPage() {
   const isMobile = useIsMobile();
 
   const teamsQuery = useQuery({
-    queryKey: coworkQueryKeys.teams,
-    queryFn: () => coworkApi.teams.list(),
+    queryKey: fellowQueryKeys.teams,
+    queryFn: () => fellowApi.teams.list(),
   });
   const usersQuery = useQuery({
-    queryKey: coworkQueryKeys.users,
-    queryFn: () => coworkApi.auth.listUsers(),
+    queryKey: fellowQueryKeys.users,
+    queryFn: () => fellowApi.auth.listUsers(),
   });
 
   const teams = useMemo(() => teamsQuery.data?.items ?? [], [teamsQuery.data?.items]);
@@ -183,7 +183,7 @@ function AdminTeamDetailPage() {
       if (!trimmedName) {
         throw new Error("팀 이름을 입력해 주세요.");
       }
-      return coworkApi.teams.update(team.id, {
+      return fellowApi.teams.update(team.id, {
         name: trimmedName,
         description: draft.description.trim(),
         colorHex: draft.colorHex,
@@ -197,9 +197,9 @@ function AdminTeamDetailPage() {
       setSyncedKey(`${updated.id}:${updated.updatedAt}`);
       setBaseline(fresh);
       setDraft(fresh);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingDirectory });
       toast.show({ title: "변경 사항을 저장했어요.", color: "success" });
     },
     onError: (err) => {
@@ -213,12 +213,12 @@ function AdminTeamDetailPage() {
   const membersMutation = useMutation({
     mutationFn: (nextMembers: Array<{ userId: string; isPrimary: boolean }>) => {
       if (!team) throw new Error("팀 정보를 불러오지 못했어요.");
-      return coworkApi.teams.replaceMembers(team.id, nextMembers);
+      return fellowApi.teams.replaceMembers(team.id, nextMembers);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingDirectory });
     },
     onError: (err) => {
       toast.show({
@@ -229,11 +229,11 @@ function AdminTeamDetailPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => coworkApi.teams.remove(team?.id ?? teamId),
+    mutationFn: () => fellowApi.teams.remove(team?.id ?? teamId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingDirectory });
       toast.show({ title: "팀을 삭제했어요.", color: "success" });
       setDeleteOpen(false);
       void navigate({ to: "/admin/teams" });
@@ -289,7 +289,7 @@ function AdminTeamDetailPage() {
 
   if (teamsQuery.isPending && !team) {
     return (
-      <div className="cowork-v2-page items-center justify-center py-24">
+      <div className="fellow-v2-page items-center justify-center py-24">
         <Spinner />
       </div>
     );
@@ -297,7 +297,7 @@ function AdminTeamDetailPage() {
 
   if (!team || !draft) {
     return (
-      <div className="cowork-v2-page px-5 md:px-10 pt-20 md:pt-12 pb-16 flex flex-col items-start gap-4">
+      <div className="fellow-v2-page px-5 md:px-10 pt-20 md:pt-12 pb-16 flex flex-col items-start gap-4">
         <h1 className="text-[20px] font-semibold text-normal">팀을 찾을 수 없어요</h1>
         <p className="text-[13.5px] text-quiet">삭제되었거나 주소가 잘못된 팀이에요.</p>
         <Button variant="outlined" start={<Icon name="arrow-left" size={14} />} render={<Link to="/admin/teams" />}>
@@ -388,14 +388,14 @@ function AdminTeamDetailPage() {
   );
 
   return (
-    <div className="cowork-v2-page">
+    <div className="fellow-v2-page">
       {/* 모바일 투명 플로팅 바 */}
-      <header className="cowork-mobile-bar md:hidden" data-no-fade="">
-        <div className="cowork-mobile-bar-left">
+      <header className="fellow-mobile-bar md:hidden" data-no-fade="">
+        <div className="fellow-mobile-bar-left">
           <Link
             to="/admin/teams"
             aria-label="팀 목록으로 돌아가기"
-            className="cowork-liquid-glass-btn"
+            className="fellow-liquid-glass-btn"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -820,7 +820,7 @@ function AdminTeamDetailPage() {
       {/* 멤버 추가 모달 / 모바일 바텀 시트 */}
       {isMobile ? (
         <BottomSheet
-          id="cowork-team-add-member-sheet"
+          id="fellow-team-add-member-sheet"
           ref={memberSheetRef}
           label="멤버 추가"
           onClose={() => {
@@ -832,7 +832,7 @@ function AdminTeamDetailPage() {
         </BottomSheet>
       ) : (
         <ModalDialog
-          id="cowork-team-add-member-modal"
+          id="fellow-team-add-member-modal"
           ref={memberModalRef}
           label="멤버 추가"
           onClose={() => {

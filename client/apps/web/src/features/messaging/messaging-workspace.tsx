@@ -10,7 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Button, Spinner, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import type {
   ChatMessagesPageView,
   ChatMessageView,
@@ -19,7 +19,7 @@ import { generateUuid } from "@/shared/lib/random-uuid";
 import { useIsWideDesktop } from "@/shared/lib/use-is-wide-desktop";
 import { useOverlayBackClose } from "@/shared/platform/overlay-back-stack";
 import { getDesktopBridge, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 import { ImageLightbox, type ImageGallery } from "@/shared/ui/rich-editor/attachment-components";
 import {
@@ -115,8 +115,8 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   const showArtifact = !inboxOpen && rightPanel.kind === "artifact";
 
   const roomsQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRooms,
-    queryFn: () => coworkApi.messaging.listRooms(),
+    queryKey: fellowQueryKeys.messagingRooms,
+    queryFn: () => fellowApi.messaging.listRooms(),
     staleTime: 10_000,
   });
 
@@ -134,8 +134,8 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
 
   // URL이 12자 publicId로 직접 열렸고 목록 캐시가 아직 비어 있을 때 한 번만 상세 조회로 내부 UUID를 복원합니다.
   const routeRoomFallbackQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRoom(routeRoomId ?? "__none__"),
-    queryFn: () => coworkApi.messaging.getRoom(routeRoomId!),
+    queryKey: fellowQueryKeys.messagingRoom(routeRoomId ?? "__none__"),
+    queryFn: () => fellowApi.messaging.getRoom(routeRoomId!),
     enabled: Boolean(routeRoomId && !routeRoomSummary),
     staleTime: 10_000,
   });
@@ -170,8 +170,8 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
 
   // 디렉터리 목록은 모바일 홈 요약, 그룹 참여자 패널 초대 영역 또는 방 설정 모달이 열릴 때 조회합니다.
   const directoryQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingDirectory,
-    queryFn: () => coworkApi.messaging.directory(),
+    queryKey: fellowQueryKeys.messagingDirectory,
+    queryFn: () => fellowApi.messaging.directory(),
     staleTime: 30_000,
     enabled: Boolean(
       isMobileHome ||
@@ -181,8 +181,8 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   });
 
   const teamsQuery = useQuery({
-    queryKey: coworkQueryKeys.teams,
-    queryFn: () => coworkApi.teams.list(),
+    queryKey: fellowQueryKeys.teams,
+    queryFn: () => fellowApi.teams.list(),
     staleTime: 60_000,
     enabled: isMobileHome,
   });
@@ -202,22 +202,22 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   }, [activeRoomId]);
 
   const roomDetailQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRoom(activeRoomId ?? "__none__"),
-    queryFn: () => coworkApi.messaging.getRoom(activeRoomId!),
+    queryKey: fellowQueryKeys.messagingRoom(activeRoomId ?? "__none__"),
+    queryFn: () => fellowApi.messaging.getRoom(activeRoomId!),
     enabled: Boolean(activeRoomId),
     staleTime: 10_000,
   });
 
   const settingsRoomDetailQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRoom(effectiveSettingsRoomId ?? "__none__"),
-    queryFn: () => coworkApi.messaging.getRoom(effectiveSettingsRoomId!),
+    queryKey: fellowQueryKeys.messagingRoom(effectiveSettingsRoomId ?? "__none__"),
+    queryFn: () => fellowApi.messaging.getRoom(effectiveSettingsRoomId!),
     enabled: Boolean(effectiveSettingsRoomId),
     staleTime: 10_000,
   });
 
   const messagesQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingMessages(activeRoomId ?? "__none__"),
-    queryFn: () => coworkApi.messaging.listMessages(activeRoomId!, { limit: 50 }),
+    queryKey: fellowQueryKeys.messagingMessages(activeRoomId ?? "__none__"),
+    queryFn: () => fellowApi.messaging.listMessages(activeRoomId!, { limit: 50 }),
     enabled: Boolean(activeRoomId),
     staleTime: 30_000,
   });
@@ -274,10 +274,10 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   });
 
   const resetContextMutation = useMutation({
-    mutationFn: (roomId: string) => coworkApi.messaging.resetContext(roomId),
+    mutationFn: (roomId: string) => fellowApi.messaging.resetContext(roomId),
     onSuccess: (_res, roomId) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(roomId) });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(roomId) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingMessages(roomId) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRoom(roomId) });
       toast.show({
         title: "대화 문맥을 초기화했어요.",
         description: "이전 기록은 남고 다음 질문부터 새 문맥으로 답해요.",
@@ -292,7 +292,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     if (!oldestSeq || oldestSeq <= 1) return;
     setLoadingMoreBefore(true);
     try {
-      const page = await coworkApi.messaging.listMessages(activeRoomId, {
+      const page = await fellowApi.messaging.listMessages(activeRoomId, {
         beforeSeq: oldestSeq,
         limit: 50,
       });
@@ -345,7 +345,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       }));
 
       try {
-        const saved = await coworkApi.messaging.sendMessage(activeRoomId, {
+        const saved = await fellowApi.messaging.sendMessage(activeRoomId, {
           clientMsgId,
           bodyText: payload.bodyText,
           bodyDoc: payload.bodyDoc,
@@ -362,7 +362,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
           ...prev,
           [activeRoomId]: mergeMessagesBySeq(prev[activeRoomId] ?? [], [saved]),
         }));
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       } catch (err) {
         setOptimisticIds((prev) => {
           const next = new Set(prev);
@@ -399,7 +399,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       updater: (msg: ChatMessageView) => ChatMessageView,
     ) => {
       queryClient.setQueryData<ChatMessagesPageView>(
-        coworkQueryKeys.messagingMessages(roomId),
+        fellowQueryKeys.messagingMessages(roomId),
         (old) => {
           if (!old || !old.items.some((m) => m.id === messageId)) return old;
           return {
@@ -426,12 +426,12 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
         throw new Error("선택된 대화방이 없어요.");
       }
       try {
-        const updated = await coworkApi.messaging.editMessage(activeRoomId, messageId, {
+        const updated = await fellowApi.messaging.editMessage(activeRoomId, messageId, {
           bodyText,
           bodyDoc: null,
         });
         patchMessageInCaches(activeRoomId, messageId, () => updated);
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
         return updated;
       } catch (err) {
         toast.show({
@@ -451,7 +451,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
       const roomId = activeRoomId;
       if (inFlightDeletesRef.current.has(messageId)) return;
       inFlightDeletesRef.current.add(messageId);
-      void coworkApi.messaging
+      void fellowApi.messaging
         .deleteMessage(roomId, messageId)
         .then(() => {
           patchMessageInCaches(roomId, messageId, (m) => ({
@@ -461,9 +461,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
             bodyDoc: null,
           }));
           void queryClient.invalidateQueries({
-            queryKey: coworkQueryKeys.messagingMessages(roomId),
+            queryKey: fellowQueryKeys.messagingMessages(roomId),
           });
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+          void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
         })
         .catch((err) => {
           toast.show({
@@ -504,7 +504,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
 
       patchMessageInCaches(roomId, messageId, (m) => ({ ...m, reactions: nextReactions }));
 
-      void coworkApi.messaging
+      void fellowApi.messaging
         .toggleReaction(roomId, messageId, emoji)
         .then((serverReactions) => {
           patchMessageInCaches(roomId, messageId, (m) => ({
@@ -547,9 +547,9 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     async (approvalId: string, decision: "approve" | "reject") => {
       setApprovalBusyId(approvalId);
       try {
-        const updated = await coworkApi.messaging.decideApproval(approvalId, { decision });
+        const updated = await fellowApi.messaging.decideApproval(approvalId, { decision });
         void queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.messagingMessages(updated.roomId),
+          queryKey: fellowQueryKeys.messagingMessages(updated.roomId),
         });
         setExtraMessagesByRoom((prev) => {
           const list = prev[updated.roomId];
@@ -638,7 +638,7 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
     const roomLabel = isChannel ? `# ${activeRoomTitle}` : activeRoomTitle;
     setTopbarMeta({
       activeRoomId,
-      crumbs: [{ label: branding.name || "Cowork", to: "/" }, { label: roomLabel }],
+      crumbs: [{ label: branding.name || "Fellow", to: "/" }, { label: roomLabel }],
       rightPanelOpen: showParticipants,
       rightPanelLabel: showParticipants ? "참여자 패널 닫기" : "참여자 패널 열기",
       onToggleRightPanel: () => {
@@ -690,13 +690,13 @@ export function MessagingWorkspace({ routeRoomId }: MessagingWorkspaceProps) {
   }
 
   return (
-    <div className="cowork-ws-split-view flex-1 min-w-0 min-h-0 h-full flex overflow-hidden">
+    <div className="fellow-ws-split-view flex-1 min-w-0 min-h-0 h-full flex overflow-hidden">
       {!activeRoomId ? (
         <div className="flex-1 flex items-center justify-center p-10">
           {roomsQuery.isLoading ? (
             <Spinner size="s" label="대화방 준비 중" />
           ) : (
-            <CoworkEmptyState
+            <FellowEmptyState
               size="m"
               stage
               kind="unselected"

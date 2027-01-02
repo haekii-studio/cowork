@@ -90,7 +90,7 @@ export class StorageSettingsService {
 
     if (driver === "local_cas") {
       try {
-        const rootDir = path.resolve(getEnv().COWORK_BLOB_DIR);
+        const rootDir = path.resolve(getEnv().FELLOW_BLOB_DIR);
         await fs.mkdir(rootDir, { recursive: true });
         const probeFile = path.join(rootDir, `.probe-${process.pid}-${this.clock.now().getTime()}`);
         await fs.writeFile(probeFile, "ok", "utf8");
@@ -132,7 +132,7 @@ export class StorageSettingsService {
       };
     }
 
-    const probeKey = `.cowork-healthcheck/probe-${process.pid}-${this.clock.now().getTime()}.txt`;
+    const probeKey = `.fellow-healthcheck/probe-${process.pid}-${this.clock.now().getTime()}.txt`;
     return this.s3Client.probeReadWrite(
       {
         driver,
@@ -149,7 +149,7 @@ export class StorageSettingsService {
 
   private static masterSecret(): string {
     const env = getEnv();
-    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   private static toView(settings: WorkspaceStorageSettings): WorkspaceStorageView {

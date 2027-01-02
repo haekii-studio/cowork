@@ -6,6 +6,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
+import { isSchedulerDisabled } from "../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../shared/domain/clock";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
@@ -63,12 +64,7 @@ export class BotScheduleRunner implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (
-      process.env.NODE_ENV === "test" ||
-      process.env.COWORK_DISABLE_SCHEDULER === "1" ||
-      process.env.COOP_DISABLE_SCHEDULER === "1" ||
-      process.env.DEN_DISABLE_SCHEDULER === "1"
-    ) {
+    if (process.env.NODE_ENV === "test" || isSchedulerDisabled()) {
       return;
     }
     void this.ensureDefaultWeeklyAuditSchedule();

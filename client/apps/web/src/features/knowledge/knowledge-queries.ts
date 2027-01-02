@@ -1,4 +1,4 @@
-import { COWORK_ICONS, type IconName } from "@/shared/config/icons";
+import { FELLOW_ICONS, type IconName } from "@/shared/config/icons";
 import type {
   KnowledgeConstraintRuleKind,
   KnowledgeEntityTypeView,
@@ -124,9 +124,9 @@ export const KNOWLEDGE_ATTRIBUTE_LABELS: Record<string, string> = {
   attributes: "상세 속성",
 };
 
-const ICON_NAME_SET = new Set<string>(Object.keys(COWORK_ICONS));
+const ICON_NAME_SET = new Set<string>(Object.keys(FELLOW_ICONS));
 
-/** 0032 SQL 시드의 `solar:*` 전체 Iconify 이름을 앱 `COWORK_ICONS` 단축 키로 매핑합니다. */
+/** 0032 SQL 시드의 `solar:*` 전체 Iconify 이름을 앱 `FELLOW_ICONS` 단축 키로 매핑합니다. */
 const SOLAR_ICON_ALIASES: Record<string, IconName> = {
   "solar:server-square-linear": "server",
   "solar:widget-4-linear": "widget-4",

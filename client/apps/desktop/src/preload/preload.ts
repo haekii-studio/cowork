@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract/channels";
+import { DESKTOP_IPC_CHANNELS } from "@fellow/desktop-contract/channels";
 import type {
   ConnectionCatalogDocument,
   DesktopBridge,
@@ -30,7 +30,7 @@ import type {
   UpdaterUpdateSettingsRequest,
   WindowState,
   WindowTitleBarOverlayRequest,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 
 function isWindowState(value: unknown): value is WindowState {
   return (
@@ -278,4 +278,6 @@ const bridge: DesktopBridge = {
   },
 };
 
+contextBridge.exposeInMainWorld("fellowDesktop", bridge);
+// 레거시 하위 호환 별칭 (ADR-0025)
 contextBridge.exposeInMainWorld("coworkDesktop", bridge);

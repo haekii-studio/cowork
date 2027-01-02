@@ -13,7 +13,7 @@ export class BuilderTesterController {
   constructor(@Inject(BuilderTesterService) private readonly service: BuilderTesterService) {}
 
   @Get("plugins/:slug/tools")
-  @ApiOperation({ summary: "빌더 연결 테스터용 플러그인(또는 _cowork 코어) 도구 목록 조회" })
+  @ApiOperation({ summary: "빌더 연결 테스터용 플러그인(또는 _fellow 코어) 도구 목록 조회" })
   listTools(
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param("slug") slug: string,

@@ -1,22 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MessagingWorkspace } from "@/features/messaging/messaging-workspace";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 
 export const Route = createFileRoute("/_app/")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.messagingRooms,
-        queryFn: () => coworkApi.messaging.listRooms(),
+        queryKey: fellowQueryKeys.messagingRooms,
+        queryFn: () => fellowApi.messaging.listRooms(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.messagingDirectory,
-        queryFn: () => coworkApi.messaging.directory(),
+        queryKey: fellowQueryKeys.messagingDirectory,
+        queryFn: () => fellowApi.messaging.directory(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.teams,
-        queryFn: () => coworkApi.teams.list(),
+        queryKey: fellowQueryKeys.teams,
+        queryFn: () => fellowApi.teams.list(),
       }),
     ]),
   component: WorkspaceHomePage,

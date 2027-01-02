@@ -10,7 +10,7 @@ import {
   type LocalProviderAuthMethod,
   type LocalProviderKind,
   type SavedLocalMcpServer,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 
 export const StoredProviderInstanceSchema = z.object({
   instanceId: z.string().min(1).max(64),
@@ -219,7 +219,7 @@ export class ProviderStore {
           : Buffer.from(serialized, "utf8").toString("base64"),
       };
       if (!canEncrypt) {
-        console.warn("[cowork:desktop] safeStorage를 사용할 수 없어 기본 인코딩으로 로컬 프로바이더 설정을 저장합니다.");
+        console.warn("[fellow:desktop] safeStorage를 사용할 수 없어 기본 인코딩으로 로컬 프로바이더 설정을 저장합니다.");
       }
       atomicWriteFile(this.filePath, JSON.stringify(envelope));
       this.cached = validated;

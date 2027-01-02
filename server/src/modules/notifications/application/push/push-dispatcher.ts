@@ -44,7 +44,7 @@ import {
 @Injectable()
 export class PushDispatcher {
   private static readonly DEFAULT_CONFIG_ID = "default";
-  private static readonly DEFAULT_SUBJECT = "mailto:noreply@cowork.local";
+  private static readonly DEFAULT_SUBJECT = "mailto:noreply@fellow.local";
 
   private readonly logger = new Logger(PushDispatcher.name);
   private cachedStoredCredentials: VapidCredentials | null = null;
@@ -79,14 +79,14 @@ export class PushDispatcher {
   async resolveVapidCredentials(): Promise<VapidCredentials | null> {
     const env = getEnv();
     const defaultSubject = PushDispatcher.computeSubject(
-      env.COWORK_PUBLIC_URL,
-      env.COWORK_VAPID_SUBJECT,
+      env.FELLOW_PUBLIC_URL,
+      env.FELLOW_VAPID_SUBJECT,
     );
 
-    if (env.COWORK_VAPID_PUBLIC_KEY && env.COWORK_VAPID_PRIVATE_KEY) {
+    if (env.FELLOW_VAPID_PUBLIC_KEY && env.FELLOW_VAPID_PRIVATE_KEY) {
       return {
-        publicKey: env.COWORK_VAPID_PUBLIC_KEY.trim(),
-        privateKey: env.COWORK_VAPID_PRIVATE_KEY.trim(),
+        publicKey: env.FELLOW_VAPID_PUBLIC_KEY.trim(),
+        privateKey: env.FELLOW_VAPID_PRIVATE_KEY.trim(),
         subject: defaultSubject,
       };
     }
@@ -94,11 +94,11 @@ export class PushDispatcher {
     if (this.cachedStoredCredentials) {
       return {
         ...this.cachedStoredCredentials,
-        subject: env.COWORK_VAPID_SUBJECT?.trim() || this.cachedStoredCredentials.subject,
+        subject: env.FELLOW_VAPID_SUBJECT?.trim() || this.cachedStoredCredentials.subject,
       };
     }
 
-    const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+    const masterSecret = env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
     let stored = await this.tx.inReadTx(() => this.configRepo.findDefault());
 
     if (!stored) {
@@ -133,7 +133,7 @@ export class PushDispatcher {
       this.cachedStoredCredentials = credentials;
       return {
         ...credentials,
-        subject: env.COWORK_VAPID_SUBJECT?.trim() || credentials.subject,
+        subject: env.FELLOW_VAPID_SUBJECT?.trim() || credentials.subject,
       };
     } catch (err: unknown) {
       this.logger.warn(
@@ -209,7 +209,7 @@ export class PushDispatcher {
       const payload: WebPushPayload = {
         title: item.title,
         body: item.body,
-        tag: params.tag ?? `cowork:notif:${item.notificationId}`,
+        tag: params.tag ?? `fellow:notif:${item.notificationId}`,
         deepLinkPath: item.deepLinkPath,
         roomId: params.roomId ?? null,
         roomPublicId: params.roomPublicId ?? null,

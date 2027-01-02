@@ -13,7 +13,7 @@
 
 - **관리자**: 에이전트 상세 화면에서 `+ 추가`로 플러그인 단위로 연결·권한·기본 컨텍스트 예산을 관리하고 MCP 도구 캐시를 새로고침합니다.
 - **일반 멤버**: 플러그인 목록·상세 화면에서 플러그인이 제공하는 화면·스킬 폴더(`requires` 포함)·MCP 기능을 이탈 없이 열람합니다.
-- **빌더 / 로컬 에이전트**: 3단 빌더 가이드 허브와 `cowork_init_project` · `cowork_pull_context`를 통해 `.agents/skills/` 단일 원본과 도구별 심링크 안내를 받아 프로젝트 환경을 동기화하고, `SKILL.md` 프런트매터에 `requires` 역량을 선언합니다.
+- **빌더 / 로컬 에이전트**: 3단 빌더 가이드 허브와 `fellow_init_project` · `fellow_pull_context`를 통해 `.agents/skills/` 단일 원본과 도구별 심링크 안내를 받아 프로젝트 환경을 동기화하고, `SKILL.md` 프런트매터에 `requires` 역량을 선언합니다.
 - **워크스페이스 에이전트**: 연결된 플러그인 중 현재 보유 역량(`agentCapabilities`)을 충족하는 스킬의 `description` 목록만 선로드하고 `SKILL.md` 및 하위 파일, MCP 도구를 필요 시 호출합니다.
 
 ## 유스케이스 슬라이스
@@ -69,7 +69,7 @@
 ### UC-04. 에이전트 런타임 역량 기반 멀티 스킬 로딩 및 MCP 자동 활성화
 
 - **기본 흐름**:
-  1. 에이전트 실행 시 활성 연결 장비에서 보유 역량(`agentCapabilities`: `["cowork-core", ...장착된 원격 MCP의 "mcp:<slug>" / "mcp:<serverKey>"]`)을 먼저 집계한다.
+  1. 에이전트 실행 시 활성 연결 장비에서 보유 역량(`agentCapabilities`: `["fellow-core", ...장착된 원격 MCP의 "mcp:<slug>" / "mcp:<serverKey>"]`)을 먼저 집계한다.
   2. 연결된 활성 플러그인의 `plugin_skills` 중 `evaluateSkillEligibility(skill.requires, agentCaps).eligible === true`인 스킬만 매 턴 시스템 프롬프트에 `스킬명 + 소속 플러그인 + description` 요약 목록으로 선로드한다.
   3. 에이전트가 특정 스킬이 필요하다고 판단하면 `catalog_get_skill` 도구로 해당 스킬의 `SKILL.md`와 보조 파일(`references/*` 등)을 온디맨드 로딩한다.
   4. 원격 MCP 서버의 캐시가 비어 있거나 24시간 이상 경과했거나 도구 구성이 달라진 경우, 현재 응답을 막지 않고 비동기로 도구 캐시를 보정한다.
@@ -84,7 +84,7 @@
 ### UC-05. 로컬 빌더 동기화 및 멀티 에이전트 심링크 가이드
 
 - **기본 흐름**:
-  1. 빌더가 3단 빌더 가이드 허브 또는 로컬 에이전트로 `cowork_init_project` · `cowork_pull_context`를 호출한다.
+  1. 빌더가 3단 빌더 가이드 허브 또는 로컬 에이전트로 `fellow_init_project` · `fellow_pull_context`를 호출한다.
   2. 서버는 `plugin_skills` 기반으로 모든 스킬 폴더를 `.agents/skills/<skill-slug>/` 단일 원본 경로에 배치하도록 반환한다.
   3. `delivery_hint = 'agents_routed'`로 표시된 필수 규칙 스킬은 루트 `AGENTS.md`의 얇은 라우팅 표 관리 블록에 함께 반영한다.
   4. 안내 문구는 `.agents/skills/`만 Git으로 추적하고 `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`, `.grok/skills/` 등 참여 에이전트별 경로를 로컬 심링크/정션 연결 + `.gitignore` 제외하도록 범용적으로 제공한다.

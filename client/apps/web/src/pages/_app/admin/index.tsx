@@ -2,12 +2,12 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { meQueryOptions } from "@/shared/api/cowork-api";
+import { meQueryOptions } from "@/shared/api/fellow-api";
 import { hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
 import { ADMIN_NAV_GROUPS, type NavItem } from "@/shared/ui/layout/nav";
-import { CoworkBrandMark } from "@/shared/ui/shell-icons";
+import { FellowBrandMark } from "@/shared/ui/shell-icons";
 
 export const Route = createFileRoute("/_app/admin/")({
   component: AdminSettingsIndexPage,
@@ -54,7 +54,7 @@ function AdminSettingsIndexPage() {
             {item.label}
           </span>
         </div>
-        <span className="cowork-settings-mobile-row-end" aria-hidden="true">
+        <span className="fellow-settings-mobile-row-end" aria-hidden="true">
           <Icon name="chevron-right" size={16} />
         </span>
       </>
@@ -62,7 +62,7 @@ function AdminSettingsIndexPage() {
 
     if (item.disabled) {
       return (
-        <span key={key} className="cowork-settings-mobile-row" aria-disabled="true">
+        <span key={key} className="fellow-settings-mobile-row" aria-disabled="true">
           {inner}
         </span>
       );
@@ -73,7 +73,7 @@ function AdminSettingsIndexPage() {
         key={key}
         to={item.to}
         search={item.search as never}
-        className="cowork-settings-mobile-row active:bg-surface-raised transition-colors"
+        className="fellow-settings-mobile-row active:bg-surface-raised transition-colors"
       >
         {inner}
       </Link>
@@ -81,19 +81,19 @@ function AdminSettingsIndexPage() {
   };
 
   return (
-    <div className="cowork-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
-      <header className="cowork-mobile-bar" data-surface="lowered">
-        <div className="cowork-mobile-bar-left">
+    <div className="fellow-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
+      <header className="fellow-mobile-bar" data-surface="lowered">
+        <div className="fellow-mobile-bar-left">
           <h1 className="text-[20px] leading-[26px] tracking-[-0.025em] font-bold text-normal pl-1">
             설정
           </h1>
         </div>
-        <div className="cowork-mobile-bar-right">
+        <div className="fellow-mobile-bar-right">
           <button
             type="button"
             aria-label="설정 닫기"
             onClick={handleClose}
-            className="cowork-liquid-glass-btn shrink-0"
+            className="fellow-liquid-glass-btn shrink-0"
           >
             <Icon name="close" size={17} />
           </button>
@@ -106,7 +106,7 @@ function AdminSettingsIndexPage() {
             {branding.hasCustomLogo ? (
               <img src={branding.logoUrl} alt="" className="w-5 h-5 object-contain" />
             ) : (
-              <CoworkBrandMark size={20} className="text-normal" />
+              <FellowBrandMark size={20} className="text-normal" />
             )}
           </div>
           <div className="flex flex-col min-w-0">
@@ -123,10 +123,10 @@ function AdminSettingsIndexPage() {
           <section
             key={group.label}
             aria-label={`${group.label} 설정`}
-            className="cowork-settings-mobile-group"
+            className="fellow-settings-mobile-group"
           >
-            <h2 className="cowork-settings-mobile-group-label">{group.label}</h2>
-            <div className="cowork-settings-mobile-card">{group.items.map(renderRow)}</div>
+            <h2 className="fellow-settings-mobile-group-label">{group.label}</h2>
+            <div className="fellow-settings-mobile-card">{group.items.map(renderRow)}</div>
           </section>
         ))}
       </div>

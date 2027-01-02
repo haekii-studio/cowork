@@ -1,8 +1,8 @@
 {
-  "name": "@cowork/server",
+  "name": "@fellow/server",
   "version": "0.4.1",
   "private": true,
-  "description": "Cowork 백엔드 API · 온톨로지 · 마켓스토어 · Remote MCP 서버",
+  "description": "Fellow 백엔드 API · 온톨로지 · 마켓스토어 · Remote MCP 서버",
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",

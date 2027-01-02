@@ -20,7 +20,7 @@ import {
   getDiagnosticSeverityMeta,
   GitConnectionDialog,
 } from "@/features/builder";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -35,7 +35,7 @@ import type {
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { canViewBuilderSources, hasPermission } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -61,14 +61,14 @@ function getRepoActivationState(repo: GitConnectionRepoView): GitRepoActivationS
 
 function formatManifestBadgeLabel(path: string, kind: string): string {
   const lower = path.toLowerCase();
-  if (lower.includes(".cowork-plugin/marketplace.json")) {
-    return ".cowork-plugin/marketplace.json";
+  if (lower.includes(".fellow-plugin/marketplace.json")) {
+    return ".fellow-plugin/marketplace.json";
   }
-  if (lower.includes(".cowork-plugin/plugin.json")) {
-    return ".cowork-plugin/plugin.json";
+  if (lower.includes(".fellow-plugin/plugin.json")) {
+    return ".fellow-plugin/plugin.json";
   }
-  if (lower.includes("marketplace.json")) return ".cowork-plugin/marketplace.json";
-  if (lower.includes("plugin.json")) return ".cowork-plugin/plugin.json";
+  if (lower.includes("marketplace.json")) return ".fellow-plugin/marketplace.json";
+  if (lower.includes("plugin.json")) return ".fellow-plugin/plugin.json";
   return kind || path;
 }
 
@@ -88,15 +88,15 @@ function normalizeIndexEntry(raw: Record<string, unknown>): PublicIndexEntrySumm
 
 export const Route = createFileRoute("/_app/builder/sources")({
   loader: async ({ context }) => {
-    const me = context.queryClient.getQueryData(coworkQueryKeys.me) as
+    const me = context.queryClient.getQueryData(fellowQueryKeys.me) as
       | { role: "owner" | "admin" | "member"; permissions?: readonly string[] }
       | undefined;
     if (me && !canViewBuilderSources(me as Parameters<typeof canViewBuilderSources>[0])) {
       return;
     }
     await prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.builderSources,
-      queryFn: () => coworkApi.builder.sources.overview(),
+      queryKey: fellowQueryKeys.builderSources,
+      queryFn: () => fellowApi.builder.sources.overview(),
     });
   },
   component: BuilderSourcesPage,
@@ -137,8 +137,8 @@ function BuilderSourcesPage() {
   }, [setTopbarMeta]);
 
   const sourcesQuery = useQuery({
-    queryKey: coworkQueryKeys.builderSources,
-    queryFn: () => coworkApi.builder.sources.overview(),
+    queryKey: fellowQueryKeys.builderSources,
+    queryFn: () => fellowApi.builder.sources.overview(),
     enabled: canViewSources,
   });
 
@@ -154,10 +154,10 @@ function BuilderSourcesPage() {
 
   const invalidateSources = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.builderSources }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedSources }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.builderSources }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.feedSources }),
     ]);
 
   const copyText = async (text: string, label: string) => {
@@ -170,7 +170,7 @@ function BuilderSourcesPage() {
   };
 
   const rotateWebhookMutation = useMutation({
-    mutationFn: (conn: GitConnectionView) => coworkApi.builder.sources.rotateWebhook(conn.id),
+    mutationFn: (conn: GitConnectionView) => fellowApi.builder.sources.rotateWebhook(conn.id),
     onSuccess: (res, conn) => {
       void invalidateSources();
       setIssuedWebhook({
@@ -189,7 +189,7 @@ function BuilderSourcesPage() {
   });
 
   const deleteConnMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.builder.sources.removeConnection(id),
+    mutationFn: (id: string) => fellowApi.builder.sources.removeConnection(id),
     onSuccess: () => {
       void invalidateSources();
       setDeleteConnTarget(null);
@@ -207,11 +207,11 @@ function BuilderSourcesPage() {
   });
 
   const scanMutation = useMutation({
-    mutationFn: (connId: string) => coworkApi.builder.sources.scanConnection(connId),
+    mutationFn: (connId: string) => fellowApi.builder.sources.scanConnection(connId),
     onSuccess: (res) => {
       void invalidateSources();
       toast.show({
-        title: `저장소 스캔을 완료했어요 (검사 ${res.scannedCount}개 · .cowork-plugin 감지 후보 ${res.candidateCount}개).`,
+        title: `저장소 스캔을 완료했어요 (검사 ${res.scannedCount}개 · .fellow-plugin 감지 후보 ${res.candidateCount}개).`,
         color: "success",
       });
     },
@@ -229,7 +229,7 @@ function BuilderSourcesPage() {
       repo: GitConnectionRepoView;
       enable: boolean;
     }) =>
-      coworkApi.builder.sources.updateRepo(vars.connId, vars.repo.id, {
+      fellowApi.builder.sources.updateRepo(vars.connId, vars.repo.id, {
         activationState: vars.enable ? "active" : "disabled",
         enabled: vars.enable,
       }),
@@ -252,7 +252,7 @@ function BuilderSourcesPage() {
 
   const syncRepoMutation = useMutation({
     mutationFn: (vars: { connId: string; repoId: string; repoFullName: string }) =>
-      coworkApi.builder.sources.syncRepo(vars.connId, vars.repoId),
+      fellowApi.builder.sources.syncRepo(vars.connId, vars.repoId),
     onSuccess: (res) => {
       void invalidateSources();
       toast.show({
@@ -270,7 +270,7 @@ function BuilderSourcesPage() {
 
   const addPublicEntryMutation = useMutation({
     mutationFn: (entry: PublicIndexEntrySummary) =>
-      coworkApi.builder.sources.addPublicSource({
+      fellowApi.builder.sources.addPublicSource({
         repoUrl: entry.repoUrl,
         sourceKind: "repo",
         name: entry.title,
@@ -300,7 +300,7 @@ function BuilderSourcesPage() {
       if (!/^https?:\/\//i.test(trimmed)) {
         throw new Error("http:// 또는 https://로 시작하는 공개 Git URL을 입력해 주세요.");
       }
-      return coworkApi.builder.sources.addPublicSource({
+      return fellowApi.builder.sources.addPublicSource({
         repoUrl: trimmed,
         sourceKind: publicKind,
       });
@@ -329,7 +329,7 @@ function BuilderSourcesPage() {
   });
 
   const syncPublicMutation = useMutation({
-    mutationFn: (slug: string) => coworkApi.builder.sources.syncPublicSource(slug),
+    mutationFn: (slug: string) => fellowApi.builder.sources.syncPublicSource(slug),
     onSuccess: (res) => {
       void invalidateSources();
       toast.show({
@@ -346,7 +346,7 @@ function BuilderSourcesPage() {
   });
 
   const removePublicMutation = useMutation({
-    mutationFn: (slug: string) => coworkApi.builder.sources.removePublicSource(slug),
+    mutationFn: (slug: string) => fellowApi.builder.sources.removePublicSource(slug),
     onSuccess: () => {
       void invalidateSources();
       setDeletePublicTarget(null);
@@ -373,7 +373,7 @@ function BuilderSourcesPage() {
         <div className="max-w-[820px] mx-auto px-4 md:px-6 py-6 md:py-8 pb-24 md:pb-12 flex flex-col gap-8">
           {!canViewSources ? (
             <div className="py-12">
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 title="소스 연결 조회 권한이 없어요"
                 description="Git 호스팅 연결 상태와 공개 소스 목록은 빌더(apps.publish) 또는 관리자(apps.approve) 권한이 있는 멤버만 열람할 수 있어요."
@@ -455,7 +455,7 @@ function BuilderSourcesPage() {
               <Spinner label="소스 연결 상태 불러오는 중" />
             </div>
           ) : sourcesQuery.isError ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               kind="error"
               title="소스 연결 정보를 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
@@ -492,11 +492,11 @@ function BuilderSourcesPage() {
 
                 {connections.length === 0 ? (
                   <div className="py-8 border-t border-b border-surface">
-                    <CoworkEmptyState
+                    <FellowEmptyState
                       size="s"
                       kind="empty"
                       title="아직 연결된 Git 호스팅이 없어요"
-                      description="GitHub · GitLab · Gitea 읽기 전용 토큰을 연결하고 .cowork-plugin/plugin.json 또는 .cowork-plugin/marketplace.json이 있는 저장소를 활성화해 보세요."
+                      description="GitHub · GitLab · Gitea 읽기 전용 토큰을 연결하고 .fellow-plugin/plugin.json 또는 .fellow-plugin/marketplace.json이 있는 저장소를 활성화해 보세요."
                       actions={
                         canManage ? (
                           <Button
@@ -636,7 +636,7 @@ function BuilderSourcesPage() {
                           {visibleRepos.length === 0 ? (
                             <div className="px-4 py-6 text-center text-[12.5px] text-quiet">
                               {conn.repos.length === 0
-                                ? "아직 감지된 후보 저장소가 없어요. '저장소 스캔'을 눌러 .cowork-plugin/plugin.json 또는 .cowork-plugin/marketplace.json이 있는 저장소를 찾아보세요."
+                                ? "아직 감지된 후보 저장소가 없어요. '저장소 스캔'을 눌러 .fellow-plugin/plugin.json 또는 .fellow-plugin/marketplace.json이 있는 저장소를 찾아보세요."
                                 : "선택한 상태에 해당하는 저장소가 없어요."}
                             </div>
                           ) : (
@@ -832,7 +832,7 @@ function BuilderSourcesPage() {
                     공개 URL 직접 연결 · 공개 인덱스 구독
                   </h2>
                   <p className="text-[12.5px] text-quiet m-0 mt-1">
-                    토큰 없이 .cowork-plugin/plugin.json이 있는 공개 Git 저장소 1개를 연결하거나, .cowork-plugin/marketplace.json 공개 인덱스 저장소를 구독합니다.
+                    토큰 없이 .fellow-plugin/plugin.json이 있는 공개 Git 저장소 1개를 연결하거나, .fellow-plugin/marketplace.json 공개 인덱스 저장소를 구독합니다.
                   </p>
                 </div>
 
@@ -855,7 +855,7 @@ function BuilderSourcesPage() {
                         onChange={(e) => setPublicKind(e.target.value as PublicSourceKind)}
                       >
                         <option value="repo">단일 플러그인 저장소</option>
-                        <option value="index">공개 인덱스 (.cowork-plugin/marketplace.json)</option>
+                        <option value="index">공개 인덱스 (.fellow-plugin/marketplace.json)</option>
                       </Select>
                     </div>
                     <div className="flex-1 min-w-0">

@@ -10,7 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { clearActiveHostCredential } from "@/features/hosts";
-import { coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowQueryKeys } from "@/shared/api/fellow-api";
 import { triggerPwaUpdateCheck } from "@/shared/platform/pwa-runtime-store";
 import type {
   ChatRoomDetailView,
@@ -65,24 +65,24 @@ export function MessagingRealtimeProvider({
       switch (ev.type) {
         case "message.created":
         case "bot.done": {
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+          void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
           break;
         }
         case "room.updated": {
           if (ev.deleted) {
-            queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingRoom(ev.roomId) });
-            queryClient.removeQueries({ queryKey: coworkQueryKeys.messagingMessages(ev.roomId) });
+            queryClient.removeQueries({ queryKey: fellowQueryKeys.messagingRoom(ev.roomId) });
+            queryClient.removeQueries({ queryKey: fellowQueryKeys.messagingMessages(ev.roomId) });
           }
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+          void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
           break;
         }
         case "notification.created": {
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+          void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.notificationsListRoot });
           break;
         }
         case "presence.changed": {
           queryClient.setQueryData<ChatRoomSummaryView[]>(
-            coworkQueryKeys.messagingRooms,
+            fellowQueryKeys.messagingRooms,
             (prev) =>
               prev?.map((room) =>
                 room.peerUserId === ev.userId
@@ -91,7 +91,7 @@ export function MessagingRealtimeProvider({
               ),
           );
           queryClient.setQueryData<MessagingDirectoryView>(
-            coworkQueryKeys.messagingDirectory,
+            fellowQueryKeys.messagingDirectory,
             (prev) =>
               prev
                 ? {
@@ -102,7 +102,7 @@ export function MessagingRealtimeProvider({
                   }
                 : prev,
           );
-          queryClient.setQueryData<UserView[]>(coworkQueryKeys.users, (prev) =>
+          queryClient.setQueryData<UserView[]>(fellowQueryKeys.users, (prev) =>
             prev?.map((u) =>
               u.id === ev.userId ? { ...u, presenceStatus: ev.presenceStatus } : u,
             ),
@@ -135,8 +135,8 @@ export function MessagingRealtimeProvider({
   );
 
   const handleWsReconnect = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.notificationsListRoot });
     // 서버 재배포 직후 소켓 재연결 시점에 짧은 지연(1.5초) 후 새 서비스 워커를 즉시 점검합니다.
     triggerPwaUpdateCheck({ delayMs: 1_500 });
     for (const listener of reconnectListenersRef.current) {
@@ -146,7 +146,7 @@ export function MessagingRealtimeProvider({
 
   const handleSessionRevoked = useCallback(() => {
     void clearActiveHostCredential();
-    queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
+    queryClient.removeQueries({ queryKey: fellowQueryKeys.me });
     toast.show({
       title: "다른 기기에서 현재 기기가 로그아웃되었어요.",
       description: "다시 로그인해 주세요.",

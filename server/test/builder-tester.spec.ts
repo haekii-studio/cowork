@@ -110,7 +110,7 @@ describe("Phase 3 빌더 연결 테스터 API (BuilderTesterService)", () => {
     } as unknown as AssistantRepository;
     const branding = {
       getPublicBranding: vi.fn(async () => ({
-        name: "Cowork",
+        name: "Fellow",
         tagline: "테스트",
         serverVersion: "0.3.8",
       })),
@@ -140,12 +140,12 @@ describe("Phase 3 빌더 연결 테스터 API (BuilderTesterService)", () => {
     return { service, auditRecords, connectSpy, ontology };
   }
 
-  it("_cowork는 읽기 전용 코어 도구만 노출하고 memory_save는 제외하며 실행 및 감사 기록을 남긴다", async () => {
+  it("_fellow(및 하위 호환 _cowork)는 읽기 전용 코어 도구만 노출하고 memory_save는 제외하며 실행 및 감사 기록을 남긴다", async () => {
     const h = createHarness();
-    const list = await h.service.listTools(memberPrincipal, "_cowork");
+    const list = await h.service.listTools(memberPrincipal, "_fellow");
 
-    expect(list.pluginSlug).toBe("_cowork");
-    expect(list.canonicalKey).toBe("core.cowork");
+    expect(list.pluginSlug).toBe("_fellow");
+    expect(list.canonicalKey).toBe("core.fellow");
     expect(list.itemType).toBe("core");
     expect(list.transport).toBe("core");
     expect(list.endpointUrl).toBe("/mcp");
@@ -179,15 +179,19 @@ describe("Phase 3 빌더 연결 테스터 API (BuilderTesterService)", () => {
       size: 1,
     });
 
-    const result = await h.service.testTool(memberPrincipal, "_cowork", {
+    const result = await h.service.testTool(memberPrincipal, "_fellow", {
       toolName: "ontology_search",
       args: { q: "demo" },
     });
     expect(result.ok).toBe(true);
     expect(result.statusCode).toBe(200);
     expect(result.statusText).toBe("OK");
-    expect(result.pluginSlug).toBe("_cowork");
+    expect(result.pluginSlug).toBe("_fellow");
     expect(result.toolName).toBe("ontology_search");
+
+    const legacyList = await h.service.listTools(memberPrincipal, "_cowork");
+    expect(legacyList.pluginSlug).toBe("_fellow");
+    expect(legacyList.canonicalKey).toBe("core.fellow");
     expect(result.isWrite).toBe(false);
     expect(result.executedAt).toBe(fixedNow.toISOString());
     expect(result.output).toEqual([
@@ -203,7 +207,7 @@ describe("Phase 3 빌더 연결 테스터 API (BuilderTesterService)", () => {
     expect(h.auditRecords).toHaveLength(1);
     expect(h.auditRecords[0]).toMatchObject({
       actorUserId: memberPrincipal.userId,
-      appSlug: "_cowork",
+      appSlug: "_fellow",
       action: "builder.tool_tested",
       targetType: "plugin",
       targetId: "core",
@@ -215,7 +219,7 @@ describe("Phase 3 빌더 연결 테스터 API (BuilderTesterService)", () => {
     });
 
     await expect(
-      h.service.testTool(memberPrincipal, "_cowork", {
+      h.service.testTool(memberPrincipal, "_fellow", {
         toolName: "memory_save",
         args: { content: "should fail" },
       }),

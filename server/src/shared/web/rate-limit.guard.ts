@@ -18,7 +18,7 @@ import { CommonErrorCode } from "../error/error-code";
  */
 @Injectable()
 export class RateLimitGuard implements CanActivate {
-  static readonly METADATA_KEY = "cowork:rate_limit";
+  static readonly METADATA_KEY = "fellow:rate_limit";
   private static readonly MAX_BUCKETS = 10_000;
   private static readonly DEFAULT_OPTIONS: RateLimitOptions = {
     bucket: "default",
@@ -94,7 +94,13 @@ export class RateLimitGuard implements CanActivate {
   }
 
   private static isDisabled(): boolean {
-    return process.env.COWORK_DISABLE_RATE_LIMIT === "true" || process.env.NODE_ENV === "test";
+    return (
+      process.env.FELLOW_DISABLE_RATE_LIMIT === "true" ||
+      process.env.COWORK_DISABLE_RATE_LIMIT === "true" ||
+      process.env.COOP_DISABLE_RATE_LIMIT === "true" ||
+      process.env.DEN_DISABLE_RATE_LIMIT === "true" ||
+      process.env.NODE_ENV === "test"
+    );
   }
 }
 

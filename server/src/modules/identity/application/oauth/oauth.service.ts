@@ -73,8 +73,8 @@ export class OAuthService {
     allowedScopes: ReadonlyArray<OAuthScope>;
   }): Promise<ProvisionedOAuthClient> {
     const now = this.clock.now();
-    const clientId = generateOpaqueToken("cowork_app_", 16);
-    const clientSecret = generateOpaqueToken("cowork_sec_", 24);
+    const clientId = generateOpaqueToken("fellow_app_", 16);
+    const clientSecret = generateOpaqueToken("fellow_sec_", 24);
     const client = OAuthClient.create({
       id: crypto.randomUUID(),
       clientId,
@@ -122,9 +122,9 @@ export class OAuthService {
       ALL_OAUTH_SCOPES,
     );
 
-    const clientId = generateOpaqueToken("cowork_mcp_", 16);
+    const clientId = generateOpaqueToken("fellow_mcp_", 16);
     const authMethod = input.token_endpoint_auth_method;
-    const rawSecret = authMethod === "none" ? null : generateOpaqueToken("cowork_sec_", 24);
+    const rawSecret = authMethod === "none" ? null : generateOpaqueToken("fellow_sec_", 24);
 
     const client = OAuthClient.createDynamic({
       id: crypto.randomUUID(),
@@ -168,7 +168,7 @@ export class OAuthService {
   }
 
   getAuthorizationServerMetadata(baseUrl?: string): OAuthAuthorizationServerMetadataView {
-    const issuer = (baseUrl ?? getEnv().COWORK_PUBLIC_URL).replace(/\/+$/, "");
+    const issuer = (baseUrl ?? getEnv().FELLOW_PUBLIC_URL).replace(/\/+$/, "");
     return {
       issuer,
       authorization_endpoint: `${issuer}/oauth/authorize`,
@@ -188,7 +188,7 @@ export class OAuthService {
   }
 
   getProtectedResourceMetadata(baseUrl?: string): OAuthProtectedResourceMetadataView {
-    const issuer = (baseUrl ?? getEnv().COWORK_PUBLIC_URL).replace(/\/+$/, "");
+    const issuer = (baseUrl ?? getEnv().FELLOW_PUBLIC_URL).replace(/\/+$/, "");
     return {
       resource: `${issuer}/mcp`,
       authorization_servers: [issuer],
@@ -203,7 +203,7 @@ export class OAuthService {
   ): Promise<OAuthAuthorizeDecideView> {
     const now = this.clock.now();
     const requestedScopes = Array.from(new Set(input.scopes));
-    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, "");
 
     if (!OAuthRedirectUriPolicy.matchesResource(input.resource, publicUrl)) {
       throw new BusinessException(
@@ -328,7 +328,7 @@ export class OAuthService {
 
   async exchangeToken(input: OAuthTokenRequest): Promise<OAuthTokenView> {
     const now = this.clock.now();
-    const issuer = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const issuer = getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, "");
 
     if (!input.client_id) {
       throw new BusinessException(
@@ -496,7 +496,7 @@ export class OAuthService {
   getUserInfo(oauth: OAuthAccessContext): OAuthUserInfoView {
     return {
       sub: oauth.userId,
-      iss: getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, ""),
+      iss: getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, ""),
       email: oauth.email,
       displayName: oauth.displayName,
       title: oauth.title,

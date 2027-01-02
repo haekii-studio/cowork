@@ -26,7 +26,7 @@ import {
   PluginIconTile,
   SkillRequiresBadges,
 } from "@/features/plugins";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -39,7 +39,7 @@ import { formatRelativeDate } from "@/shared/lib/format-date";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
 import { hasPermission } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
@@ -83,12 +83,12 @@ export const Route = createFileRoute("/_app/builder/plugins/$slug")({
   loader: ({ context, params, deps }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.pluginDetail(params.slug, deps.itemType),
-        queryFn: () => coworkApi.plugins.get(params.slug, deps.itemType),
+        queryKey: fellowQueryKeys.pluginDetail(params.slug, deps.itemType),
+        queryFn: () => fellowApi.plugins.get(params.slug, deps.itemType),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.pluginAgents(params.slug, deps.itemType),
-        queryFn: () => coworkApi.plugins.listAgents(params.slug, deps.itemType),
+        queryKey: fellowQueryKeys.pluginAgents(params.slug, deps.itemType),
+        queryFn: () => fellowApi.plugins.listAgents(params.slug, deps.itemType),
       }),
     ]),
   component: BuilderPluginDiagnosticRoute,
@@ -144,16 +144,16 @@ function BuilderPluginDiagnosticContent({
   } | null>(null);
 
   const detailQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginDetail(slug, itemType),
-    queryFn: () => coworkApi.plugins.get(slug, itemType),
+    queryKey: fellowQueryKeys.pluginDetail(slug, itemType),
+    queryFn: () => fellowApi.plugins.get(slug, itemType),
   });
 
   const plugin = detailQuery.data;
   const resolvedItemType = plugin?.itemType ?? itemType;
 
   const agentsQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginAgents(slug, itemType),
-    queryFn: () => coworkApi.plugins.listAgents(slug, itemType),
+    queryKey: fellowQueryKeys.pluginAgents(slug, itemType),
+    queryFn: () => fellowApi.plugins.listAgents(slug, itemType),
     enabled: Boolean(plugin),
   });
 
@@ -170,15 +170,15 @@ function BuilderPluginDiagnosticContent({
 
   const invalidateAll = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.builderSources }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.appDetail(slug) }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.adminNavApps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.builderSources }),
     ]);
 
   const syncMutation = useMutation({
-    mutationFn: () => coworkApi.plugins.sync(slug, resolvedItemType),
+    mutationFn: () => fellowApi.plugins.sync(slug, resolvedItemType),
     onSuccess: (res) => {
       void invalidateAll();
       const shortSha = formatShortSha(res.commitSha);
@@ -197,7 +197,7 @@ function BuilderPluginDiagnosticContent({
 
   const refreshMcpMutation = useMutation({
     mutationFn: (serverKey?: string) =>
-      coworkApi.plugins.refreshMcpTools(slug, { itemType: resolvedItemType, serverKey }),
+      fellowApi.plugins.refreshMcpTools(slug, { itemType: resolvedItemType, serverKey }),
     onSuccess: (res) => {
       void invalidateAll();
       toast.show({
@@ -214,7 +214,7 @@ function BuilderPluginDiagnosticContent({
   });
 
   const approveMutation = useMutation({
-    mutationFn: () => coworkApi.apps.approve(slug, { installForOrg: true }),
+    mutationFn: () => fellowApi.apps.approve(slug, { installForOrg: true }),
     onSuccess: (res) => {
       void invalidateAll();
       if (res.oauthCredentials) {
@@ -231,7 +231,7 @@ function BuilderPluginDiagnosticContent({
   });
 
   const rejectUpdateMutation = useMutation({
-    mutationFn: () => coworkApi.apps.rejectUpdate(slug),
+    mutationFn: () => fellowApi.apps.rejectUpdate(slug),
     onSuccess: () => {
       void invalidateAll();
       toast.show({ title: "변경 요청을 거절하고 기존 설정을 유지했어요.", color: "neutral" });
@@ -244,7 +244,7 @@ function BuilderPluginDiagnosticContent({
     },
   });
 
-  const agentsQueryKey = coworkQueryKeys.pluginAgents(slug, itemType);
+  const agentsQueryKey = fellowQueryKeys.pluginAgents(slug, itemType);
 
   const bindingMutation = useMutation({
     mutationFn: (vars: {
@@ -252,7 +252,7 @@ function BuilderPluginDiagnosticContent({
       enabled: boolean;
       permissionMode: PluginPermissionMode;
     }) =>
-      coworkApi.plugins.updateAgentBinding(slug, vars.agentId, {
+      fellowApi.plugins.updateAgentBinding(slug, vars.agentId, {
         itemType: resolvedItemType,
         enabled: vars.enabled,
         permissionMode: vars.permissionMode,
@@ -283,7 +283,7 @@ function BuilderPluginDiagnosticContent({
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentsQueryKey });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginDetail(slug, itemType) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginDetail(slug, itemType) });
     },
   });
 
@@ -317,7 +317,7 @@ function BuilderPluginDiagnosticContent({
       <div className="flex-1 min-h-0 flex flex-col bg-surface">
         <BuilderMobileHeader />
         <div className="flex-1 flex items-center justify-center p-6">
-          <CoworkEmptyState
+          <FellowEmptyState
             kind="error"
             title="플러그인 정보를 불러오지 못했어요"
             description="목록으로 돌아가 다시 선택해 주세요."
@@ -461,7 +461,7 @@ function BuilderPluginDiagnosticContent({
               </Callout>
               <CodeSnippet
                 title="발급된 OAuth 자격증명"
-                code={`COWORK_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOWORK_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+                code={`FELLOW_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nFELLOW_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
               />
             </div>
           ) : null}
@@ -561,7 +561,7 @@ function BuilderPluginDiagnosticContent({
             <div className="flex flex-col gap-5">
               <Callout color="info" size="s">
                 <p className="m-0 text-[12.5px]">
-                  이 화면은 읽기 전용입니다. 플러그인 설명·로고·화면 주소·스킬·MCP 구성을 바꾸려면 연결된 Git 저장소의 .cowork-plugin/plugin.json(또는 .cowork-plugin/marketplace.json)을 수정하고 푸시하세요.
+                  이 화면은 읽기 전용입니다. 플러그인 설명·로고·화면 주소·스킬·MCP 구성을 바꾸려면 연결된 Git 저장소의 .fellow-plugin/plugin.json(또는 .fellow-plugin/marketplace.json)을 수정하고 푸시하세요.
                 </p>
               </Callout>
 
@@ -729,11 +729,11 @@ function BuilderPluginDiagnosticContent({
           {activeTab === "diagnostics" ? (
             <div className="flex flex-col gap-4">
               {diagnostics.length === 0 ? (
-                <CoworkEmptyState
+                <FellowEmptyState
                   size="s"
                   kind="empty"
                   title="감지된 진단 경고가 없어요"
-                  description=".cowork-plugin 규격·비밀키 스캔·슬러그 충돌 검사에서 문제가 발견되지 않았습니다."
+                  description=".fellow-plugin 규격·비밀키 스캔·슬러그 충돌 검사에서 문제가 발견되지 않았습니다."
                 />
               ) : (
                 <div className="divide-y divide-[var(--hkui-sys-color-surface-border)] border-t border-b border-surface">
@@ -780,7 +780,7 @@ function BuilderPluginDiagnosticContent({
                   onUpdateBinding={(vars) => bindingMutation.mutate(vars)}
                 />
               ) : (
-                <CoworkEmptyState
+                <FellowEmptyState
                   size="s"
                   kind="empty"
                   title="연결 가능한 에이전트가 없어요"

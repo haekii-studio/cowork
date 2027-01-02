@@ -1,6 +1,6 @@
 ---
-description: "셀프호스트 팀 워크스페이스 Cowork을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 잉크 블랙 프라이머리와 순수 중립 내비게이션 표면 위에 순백 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다."
-name: Cowork Soft Light Workspace (Ink Black Neutral)
+description: "셀프호스트 팀 워크스페이스 Fellow를 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 잉크 블랙 프라이머리와 순수 중립 내비게이션 표면 위에 순백 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다."
+name: Fellow Soft Light Workspace (Ink Black Neutral)
 colors:
   pure-canvas: '#FFFFFF'
   neutral-lowered: '#F4F4F5'
@@ -111,12 +111,12 @@ motion:
     timingFunction: ease-out
 ---
 
-# Design System: Cowork (UI v2)
+# Design System: Fellow (UI v2)
 
-> **Haekii UI 연동 규약 (v2)**: 이 문서는 Google Stitch V2 프로젝트(`9142113608756845957`)의 `DESIGN.md`와 1:1로 동기화됩니다. `@haekii-studio/ui` · `@haekii-studio/ui-react` 정식 `neutral` 단일 기본 테마, 2×2 재질 · 입체감(`솔리드 · 프로스트` × `면 · 입체`, 기본 `솔리드 · 면`), `@haekii-studio/ui/tailwind.css` 브리지를 직접 불러오며, Cowork 전용 레이아웃 프리미티브는 [`client/apps/web/src/app/styles/cowork-theme.css`](../../client/apps/web/src/app/styles/cowork-theme.css)에 둡니다. 관련 결정기록: [`ADR-0010`](../adr/0010-ui-v2-and-admin-ia.md), [`ADR-0011`](../adr/0011-domain-level-rbac-and-mobile-forms.md).
+> **Haekii UI 연동 규약 (v2)**: 이 문서는 Google Stitch V2 프로젝트(`9142113608756845957`)의 `DESIGN.md`와 1:1로 동기화됩니다. `@haekii-studio/ui` · `@haekii-studio/ui-react` 정식 `neutral` 단일 기본 테마, 2×2 재질 · 입체감(`솔리드 · 프로스트` × `면 · 입체`, 기본 `솔리드 · 면`), `@haekii-studio/ui/tailwind.css` 브리지를 직접 불러오며, Fellow 전용 레이아웃 프리미티브는 [`client/apps/web/src/app/styles/fellow-theme.css`](../../client/apps/web/src/app/styles/fellow-theme.css)에 둡니다. 관련 결정기록: [`ADR-0010`](../adr/0010-ui-v2-and-admin-ia.md), [`ADR-0011`](../adr/0011-domain-level-rbac-and-mobile-forms.md).
 
 ## 1. Visual Theme, Atmosphere & Taste Dials
-셀프호스트 팀 워크스페이스 **Cowork**을 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 쿨 뉴트럴 계열의 고요한 내비게이션 표면과 순백의 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다.
+셀프호스트 팀 워크스페이스 **Fellow**를 위한 차분하고 정돈된 라이트 우선(Light-First) 디자인 언어입니다. 무채색 쿨 뉴트럴 계열의 고요한 내비게이션 표면과 순백의 작업 캔버스를 1px 헤어라인으로만 나누고, 진입 화면(초기 설정·초대 수락·로그인)에서는 Ordered Bayer 디더링 아트워크 무대로 따뜻한 정체성을 전달합니다. 도구가 작업 뒤로 자연스럽게 물러나는 고신뢰 업무용 UI를 지향합니다.
 
 - **Density:** `5 / 10` (Daily App Balanced: 차분한 여백과 빠른 스캔성 균형)
 - **Variance:** `4 / 10` (Structured Calm: 진입 화면은 비대칭 2단 무대, 앱 내부는 일관된 Edge-to-Edge Split Shell)
@@ -141,7 +141,7 @@ motion:
 ## 3. Typography, Iconography & Terminology
 - **UI Sans**: `Pretendard Variable` 단일 산세리프(고정 scale, `word-break: keep-all`, 제목 자간 `-0.025em`, 본문 14~15px, 행간 1.55~1.6, 본문 너비 65~75ch 이내)
 - **Monospace**: `JetBrains Mono` 및 시스템 모노스페이스: 워크스페이스 URL, 초대 링크, 6자리 인증 코드, 모델 ID, 마스킹된 API 키 힌트
-- **Icons**: Solar 아이콘 인라인 SVG(`duotone` 활성 / `linear` 비활성, `web/`는 `@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, Stitch는 `shared/solar-icons.js` `window.COWORK_SOLAR_ICONS` 40종 번들, Material Symbols 미사용). **예외 규칙**: 세로 더보기 `⋮`(`menu-dots-vertical`)는 앱 전반에서 outline 대신 **속이 채워진 점 3개(solid)** 로 통일합니다.
+- **Icons**: Solar 아이콘 인라인 SVG(`duotone` 활성 / `linear` 비활성, `web/`는 `@iconify-json/solar` 빌드 추출 `@/shared/ui/icon`, Stitch는 `shared/solar-icons.js` `window.FELLOW_SOLAR_ICONS` 40종 번들, Material Symbols 미사용). **예외 규칙**: 세로 더보기 `⋮`(`menu-dots-vertical`)는 앱 전반에서 outline 대신 **속이 채워진 점 3개(solid)** 로 통일합니다.
 - **Tab Icon Mapping**: 모든 세그먼트·언더라인 탭은 좌측 사이드바와 동일하게 활성 `duotone`(`text-primary`) / 비활성 `linear` 아이콘과 `gap-1.5`를 사용합니다.
   - 팀 보기: `목록`(`layout-list`) · `조직도`(`workflow`)
   - 역할 보기: `목록`(`layout-list`) · `권한 매트릭스`(`layers`)
@@ -155,14 +155,14 @@ motion:
   - 비활성 `linear`, 활성 `bold-duotone` (공용 Solar 40종 번들 기준)
 - **Font CDN (Stitch 시안)**: `https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css` (`web/`은 npm `pretendard` 로컬 번들)
 - **Copy Tone**: 담백하고 친근한 **해요체**. 마케팅 호객 문구 및 특정 회사 제품명 하드코딩 금지.
-- **Terminology**: 좌측 `워크스페이스` 그룹(`브랜딩` · `멤버` · `에이전트` · `팀` · `역할`)과 `1px #E4E4E7` 구분선 아래 `시스템` 그룹(`메일` · `스토리지`) 2그룹으로 구성합니다. 역할 상세 내부 탭은 `권한 | 멤버`를 사용하며 7개 도메인 × 단계형 15키 단일 권한 카탈로그와 1인 1역할 정책을 따릅니다(`ADR-0011`). 팀은 `@slug` 컬러 칩과 선택형 Solar 아이콘(Linear · hilos 스타일 팝오버 피커)을 사용합니다. 금지 용어(`디벨로퍼` · `개발자 포털` · `개발자` · `마켓플레이스` · `익스텐션` · `맵` · `Co-op` · `개인 에이전트` · `조직`)는 UI에 노출하지 않고 **`에이전틱 빌더` · `빌더` · `플러그인` · `둘러보기` · `멤버` · `Cowork`**로 통일합니다. (`Git 연동` · `감사 로그`의 최종 IA 배치는 추후 확정합니다.)
+- **Terminology**: 좌측 `워크스페이스` 그룹(`브랜딩` · `멤버` · `에이전트` · `팀` · `역할`)과 `1px #E4E4E7` 구분선 아래 `시스템` 그룹(`메일` · `스토리지`) 2그룹으로 구성합니다. 역할 상세 내부 탭은 `권한 | 멤버`를 사용하며 7개 도메인 × 단계형 15키 단일 권한 카탈로그와 1인 1역할 정책을 따릅니다(`ADR-0011`). 팀은 `@slug` 컬러 칩과 선택형 Solar 아이콘(Linear · hilos 스타일 팝오버 피커)을 사용합니다. 금지 용어(`디벨로퍼` · `개발자 포털` · `개발자` · `마켓플레이스` · `익스텐션` · `맵` · `Co-op` · `Cowork` · `개인 에이전트` · `조직`)는 UI에 노출하지 않고 **`에이전틱 빌더` · `빌더` · `플러그인` · `둘러보기` · `멤버` · `Fellow`**로 통일합니다. (`Git 연동` · `감사 로그`의 최종 IA 배치는 추후 확정합니다.)
 - **Agent Label & Visual Distinction (워크스페이스 에이전트 구분 규칙)**: 웹 제품에는 개인 에이전트 개념을 두지 않고 워크스페이스 에이전트만 존재합니다. 1차 구분 신호는 **역할별 크루 · 아바타 형태 대비**(멤버 = 원형 `rounded-full` · **Bite Crew 5인** `donut/cheese/onigiri/pudding/mochi` / 에이전트 = 둥근 정사각 `rounded-[7~13px]` · **Glyph Crew 5인** 특수문자 크루 `asterisk/ampersand/plus/tilde/bang`)이며, 둘 다 `클레이(3D)` / `일러스트(2D)` / `픽셀(24×24 SVG)` 스타일 전환, 팀 Appearance Picker와 동일한 8색 팔레트·컬러 휠·HEX 배경 틴트, Active Storage CAS 이미지 업로드(+ `sharp` 지배적 색상 · WebP 파생 · `<SmoothImage>` 캐시 인식 · 초기화)를 지원합니다. 2차 보조 태그는 무채색 **`AI` 마이크로 태그**(`bg-haekii-subtle` `#F0F0F2`, `text-muted-slate-ink` `#63636B`, `10.5px` `font-medium`, `rounded-[4px]`, 보더 없음, `BOT`·`APP` 미사용)입니다. 접근성 `aria-label`·툴팁·탭·섹션 헤더는 정식 용어 `에이전트`를 사용합니다.
   - **메시지 타임라인**: 발화자 이름 옆에 무채색 `AI` 마이크로 태그를 표시해 사람과 에이전트 응답을 즉시 구분합니다.
   - **사이드바 `다이렉트 메시지`**: 아바타 형태 대비 + 에이전트 행에만 컴팩트 `AI` 마이크로 태그를 표시합니다.
   - **`멤버` (`sticker-smile-square` 아이콘 · `멤버 · 에이전트 · 팀`)**: `멤버 · 에이전트 · 팀` 3개 탭으로 일반 사용자도 워크스페이스의 사람·에이전트·팀 구조를 한곳에서 둘러보고 바로 대화를 시작할 수 있습니다. `에이전트` 탭에서는 둥근 정사각 실루엣과 무채색 `AI` 마이크로 태그·실행 엔진을 함께 표기합니다.
   - **우측 `참여자 패널`**: `에이전트 (N)` · `멤버 (N)` 섹션을 분리하므로 개별 행에는 중복 `AI` 태그를 생략합니다.
 - **Extension 3-Layer Separation (확장 3계층 분리)**:
-  - **연결 플러그인 (Apps)**: `iframe + Cowork SSO(OAuth PKCE)`로 연결된 독립 외부 웹 제품. 단일 `268px` 사이드바 상단 `플러그인` 섹션에 화면 제공 플러그인으로 노출하고 선택 시 메인 영역에서 엽니다.
+  - **연결 플러그인 (Apps)**: `iframe + Fellow SSO(OAuth PKCE)`로 연결된 독립 외부 웹 제품. 단일 `268px` 사이드바 상단 `플러그인` 섹션에 화면 제공 플러그인으로 노출하고 선택 시 메인 영역에서 엽니다.
   - **재사용 UI 블록 (Blocks / A2UI)**: 대화 흐름 안이나 우측 패널에서 바로 조작하는 선언형 UI 부품(승인 카드, 투표, 요약, 미니 폼). 사이드바 메뉴를 따로 두지 않습니다.
   - **스킬 · MCP**: 에이전트 및 외부 로컬 에이전트용 지식·도구 계층.
 
@@ -183,7 +183,7 @@ motion:
   - 데스크톱: `workspace`(풀블리드) · `admin`(중앙 집중 설정 셸, 우측 상단 `× / ESC`) · `account`(중앙 집중 설정 셸, 우측 상단 `× / ESC`).
   - 모바일 관리자·개인 설정 진입 시 하단 `PhoneBar`를 숨기고, `#F4F4F5` 바탕 위 순백 면 그룹 리스트(`rounded-[14px]`, 좌측 Solar 아이콘 + 우측 `>`) + 우측 상단 원형 `×` 닫기 목록 화면(`4-0M. AdminSettingsMenuMobile`)을 진입점으로 사용합니다.
   - 하위 설정 화면(`4-M`, `4-BM`, `4-CM`, `4-DM`, `4-IM`, `4-EM`, `5-M`)은 하단 `PhoneBar` 없이 상단 좌측 원형 `←` 버튼으로 상위 목록으로 돌아갑니다.
-  - 모바일 상세 화면(`4-CM`, `4-DM`, `4-IM`, `4-EM`)은 텔레그램식 중앙 대형 프로필 헤더로 통일합니다. 상단 플로팅 바(`.cowork-page-bar::before` 가림막 비활성화)에는 버튼만 투명하게 띄우고(멤버 상세는 우측 `⋮` 생략), 양쪽 버튼 사이 중앙 공간에 `72~76px` 대형 아바타 + 유일한 H1 이름 + 메타 + `bg-calm-emerald-bg`(`● 활성`) 배지를 배치합니다. `4-CM`(`기본정보`)은 중앙 아바타가 실시간 미리보기를 겸하므로 중복 도트 무대 박스를 두지 않고 본문 첫 줄에 플랫 표정 세그먼트만 배치합니다.
+  - 모바일 상세 화면(`4-CM`, `4-DM`, `4-IM`, `4-EM`)은 텔레그램식 중앙 대형 프로필 헤더로 통일합니다. 상단 플로팅 바(`.fellow-page-bar::before` 가림막 비활성화)에는 버튼만 투명하게 띄우고(멤버 상세는 우측 `⋮` 생략), 양쪽 버튼 사이 중앙 공간에 `72~76px` 대형 아바타 + 유일한 H1 이름 + 메타 + `bg-calm-emerald-bg`(`● 활성`) 배지를 배치합니다. `4-CM`(`기본정보`)은 중앙 아바타가 실시간 미리보기를 겸하므로 중복 도트 무대 박스를 두지 않고 본문 첫 줄에 플랫 표정 세그먼트만 배치합니다.
 - **Bottom User Dock (하단 통합 유저 독)**: 일반 워크스페이스 · 빌더 셸 전용(중앙 집중 설정 셸 미표시). `268px` 단일 사이드바 하단에 배치되며 좌측 아바타·이름·상태 / 우측 알림 벨(`받은함`)·설정 버튼으로 구성합니다.
 - **Surface Elevation & Zero Double-Elevation Rule (단일 부유 원칙 · L0/L1/L2)**:
   - **L0 바탕 캔버스**: 메인 캔버스(`#FFFFFF`), 에이전트 스튜디오 도트 무대(`#FAFAFA`), 진입 블러 배경. L2 부유 효과(Liquid Glass · 그림자)는 상단 플로팅 헤더 · 우측 `× / ESC` 탈출 레일 · 워크스페이스 하단 `PhoneBar` · 하단 변경 사항 저장 바(Dirty Action Bar) · 모달/바텀 시트/진입 카드에만 한정합니다.
@@ -194,7 +194,7 @@ motion:
   - **플로팅 크롬 (`9999px` 원·알약)**: 상단 플로팅 헤더, 우측 `× / ESC` 탈출 버튼, `PhoneBar`, 하단 변경 사항 저장 바(및 내부 `되돌리기` · `저장` 알약), 필터 칩, 토글 스위치. 대표 CTA는 `.liquid-primary-pill`(`#14161B`, 높이 `36px`, 상단 1px 인셋 광택 + 소프트 그림자, 데스크톱 알약 / 모바일 원형), 보조 액션은 `.liquid-glass-btn` / `.liquid-glass-capsule`으로 분리합니다.
   - **고정 · 폼 · 모달 · 인스펙터 내부 (`8px` `rounded-field`)**: 주 브랜드 버튼(`#14161B`, 순백 글자, 네온 글로우 없음)은 화면당 최대 1개, 인라인 보조 버튼은 순백 면 + 연한 1px 보더(`bg-pure-canvas border-[#DFDFE4] hover:bg-soft-cloud`), 모달 `×` · 행 `⋮` · 필터 필 · 상태 배지 · 세그먼트 바깥 트랙은 보더 없는 순수 면(tonal fill)으로 유지합니다. 아웃라인 버튼 2개 나란히 배치 금지.
 - **Modals, Mobile Full-Page Forms & Bottom Sheets**: 데스크톱 모달은 정돈된 곡률(`16px` `rounded-overlay`) + 고명료 반투명 유리 표면(`rgba(255,255,255,0.88)`, `blur(28px) saturate(190%)`, 상단 1px 흰 광택) + 같은 면 토널 채움 닫기(`×`) 버튼(`rounded-selector` `6px`, `bg-surface-lowered`, 그림자·유리 금지)으로 구성합니다. 내부 입력 칸과 하단 액션 버튼은 `8px`(`rounded-field`)을 유지합니다.
-  - **모바일 복합 생성 · 편집 폼**: `4-FM`(멤버 초대), `4-TCM`(새 팀 만들기), `4-RCM`(새 역할 만들기), `5-BM`(AI 키 연결), 새 에이전트, 멤버 배정 등 다필드 폼은 바텀 시트 대신 풀페이지 `<dialog>`(`ResponsiveFormDialog`, `.cowork-mobile-fullpage-dialog`)로 열어 키보드 가림과 스크롤 중첩을 방지합니다.
+  - **모바일 복합 생성 · 편집 폼**: `4-FM`(멤버 초대), `4-TCM`(새 팀 만들기), `4-RCM`(새 역할 만들기), `5-BM`(AI 키 연결), 새 에이전트, 멤버 배정 등 다필드 폼은 바텀 시트 대신 풀페이지 `<dialog>`(`ResponsiveFormDialog`, `.fellow-mobile-fullpage-dialog`)로 열어 키보드 가림과 스크롤 중첩을 방지합니다.
   - **모바일 바텀 시트 (`20px`)**: 짧은 파괴적 확인(`4-GM`, `4-RXM`)과 `(i)` 보조 안내 시트에만 사용합니다.
   - **보조 정책 안내 `(i)` 트리거 (`4-RU` / `4-RUM`)**: 역할 상세 `멤버` 탭의 1인 1역할 안내는 상시 인라인 알러트 박스로 두지 않고 `(i)` 정보 아이콘 버튼으로 제공합니다(데스크톱 `Popover` / 모바일 컴팩트 `BottomSheet`).
 - **Inputs & Forms (3단계 명암 · 틴티드 헤어라인 규칙)**: 라벨은 입력 칸 위, `8px` 둥글기, 도움말·오류는 아래. 섹션 내부는 상단 라벨 2열 균일 그리드(모바일 1열 풀폭, `h-10` 통일).
@@ -202,7 +202,7 @@ motion:
   - **(2) 인라인 보조 버튼**(`테스트 발송` · `연결 테스트` · `로고 변경` · `+ 스킬 추가` · `취소` · `검색 · 필터 초기화`): 순백 `#FFFFFF` + 연한 1px 보더 `#DFDFE4`(행당 아웃라인 버튼 최대 1개).
   - **(3) 읽기 전용 · 비활성 칸**: 한 톤 가라앉은 `#F4F4F5` 면(읽기 전용은 보더 없음, 비활성은 연한 점선 보더). 시크릿 `제거`는 라벨 우측 인라인 텍스트 액션(`저장됨 · 제거`)으로 배치합니다.
 - **Open-Canvas Tables & Full-Bleed Mobile Lists**:
-  - 데스크톱(`4`, `4-B`, `5`)은 외곽 박스 없는 Haekii UI 오픈 캔버스 테이블(`.cowork-table`). 비호버 행 구분선은 양 끝이 휘지 않는 직선 수평선을 유지하며, `border-radius: 8px`는 `:hover` + `border-bottom-color: transparent` 상태에만 적용합니다.
+  - 데스크톱(`4`, `4-B`, `5`)은 외곽 박스 없는 Haekii UI 오픈 캔버스 테이블(`.fellow-table`). 비호버 행 구분선은 양 끝이 휘지 않는 직선 수평선을 유지하며, `border-radius: 8px`는 `:hover` + `border-bottom-color: transparent` 상태에만 적용합니다.
   - `멤버 · 에이전트 · AI 키` 리스트는 단일 컬럼 3단계 정렬 순환(미정렬 `↕`, 활성 `#14161B` `↑`/`↓`, `오름차순 → 내림차순 → 해제`, 중복 `정렬 초기화` 버튼 미사용)을 지원하며, 모바일은 단일 `[정렬키 ↑]` 버튼을 제공합니다.
   - `팀` 목록은 수동 순서 정렬이 기준이므로 컬럼 정렬 화살표 없이 모든 행 좌측에 6점 드래그 핸들(`⋮⋮`) 수직 레일(`draggable="true"`)을 배치합니다.
   - 멤버 상세(`4-E`, `4-EM`)는 보기·수정 통합형(필수·선택 개인정보 포함, 변경 시 하단 L2 Dirty Action Bar 등장). 초대(`4-F`, `4-FM`)와 탈퇴 확인(`4-G`, `4-GM`)은 `16px` 모달 / `20px` 바텀 시트 리퀴드 글래스 오버레이.
@@ -217,7 +217,7 @@ motion:
   - `워크스페이스 > 브랜딩`(`4-W/WM`): 단일 토널 라이브 프리뷰 무대 + 로고 · 아이콘 · 기본 정보.
   - `시스템 > 메일`(`4-WS/WSM`): `메일 발송` · `로그인 이메일 2단계 인증` 정책 토글, 균일한 2열 서버 연결 폼, `연결 테스트`. 꺼짐 상태(`4-WS2/WSM2`)에서는 `● 꺼짐` 배지 · 2FA 토글 잠금 · 안내 배너 · 테스트 입력/버튼 `disabled` 차단을 표시합니다.
   - `시스템 > 스토리지`(`4-WF/WFM`): 4행 오픈 토널 라디오(`로컬 스토리지 · Amazon S3 · Cloudflare R2 · S3 호환 MinIO/커스텀`) 아래 선택에 따라 로컬 CAS 요약 또는 외부 버킷 연결 폼과 `연결 테스트`를 전환합니다.
-- **Empty States & Crew Assets (`4-B0/B0M`, `4-S0/S0M`)**: Haekii UI **Bite Crew(멤버 아바타 · 기본 빈 상태) / Glyph Crew(에이전트 아바타)** 역할 분리 자산을 사용합니다. 빈 상태(`CoworkEmptyState`)는 Bite Crew 3D 클레이 WebP Scenes 7종(`empty · search · not-found · error · unselected · welcome · done`)을 항상 사용합니다(`all-done` → `done`, `no-access` · `offline` → `error` 매핑). 아바타는 `클레이(3D WebP)` / `일러스트(2D SVG)` / `픽셀(24×24 SVG)`와 8색 배경 틴트 및 업로드 이미지(`SmoothImage`)를 지원하며, 화면 설정(`display.tsx`)에서는 재질(`솔리드 · 프로스트`) × 입체감(`면 · 입체`) 2×2 조합을 제공합니다. 입체감(`입체`) 라이트 모드에서는 `--hkui-sys-bevel-rim-bottom`으로 하단 이중선을 제거하고, `tabs(filled)` · `segmented-control`의 연한 트랙 보더 및 동심 곡률(`10px - 4px - 1px = 5px`)을 유지합니다. 외부 앱 공간(`/explore`, `/apps/$slug`)은 데스크톱 워크스페이스 사이드바를 숨기고 56px 단독 레일만 표시하며, 모바일에서 실제 앱이 열린 상태(`/apps/$slug`, `/explore?app=<slug>`)에서는 하단 `PhoneBar`를 숨기고 상단 `←` 뒤로가기 버튼을 제공합니다. 데이터 0건(`4-B0/B0M`)은 검색·필터와 상단 중복 주 CTA를 생략하고 빈 상태의 `+ 첫 에이전트 만들기` 단일 주 CTA에 집중합니다. 검색·필터 결과 없음(`4-S0/S0M`)은 활성 검색어(인라인 `×`)와 필터 필을 유지한 채 `검색 · 필터 초기화` 보조 버튼을 제공합니다.
+- **Empty States & Crew Assets (`4-B0/B0M`, `4-S0/S0M`)**: Haekii UI **Bite Crew(멤버 아바타 · 기본 빈 상태) / Glyph Crew(에이전트 아바타)** 역할 분리 자산을 사용합니다. 빈 상태(`FellowEmptyState`)는 Bite Crew 3D 클레이 WebP Scenes 7종(`empty · search · not-found · error · unselected · welcome · done`)을 항상 사용합니다(`all-done` → `done`, `no-access` · `offline` → `error` 매핑). 아바타는 `클레이(3D WebP)` / `일러스트(2D SVG)` / `픽셀(24×24 SVG)`와 8색 배경 틴트 및 업로드 이미지(`SmoothImage`)를 지원하며, 화면 설정(`display.tsx`)에서는 재질(`솔리드 · 프로스트`) × 입체감(`면 · 입체`) 2×2 조합을 제공합니다. 입체감(`입체`) 라이트 모드에서는 `--hkui-sys-bevel-rim-bottom`으로 하단 이중선을 제거하고, `tabs(filled)` · `segmented-control`의 연한 트랙 보더 및 동심 곡률(`10px - 4px - 1px = 5px`)을 유지합니다. 외부 앱 공간(`/explore`, `/apps/$slug`)은 데스크톱 워크스페이스 사이드바를 숨기고 56px 단독 레일만 표시하며, 모바일에서 실제 앱이 열린 상태(`/apps/$slug`, `/explore?app=<slug>`)에서는 하단 `PhoneBar`를 숨기고 상단 `←` 뒤로가기 버튼을 제공합니다. 데이터 0건(`4-B0/B0M`)은 검색·필터와 상단 중복 주 CTA를 생략하고 빈 상태의 `+ 첫 에이전트 만들기` 단일 주 CTA에 집중합니다. 검색·필터 결과 없음(`4-S0/S0M`)은 활성 검색어(인라인 `×`)와 필터 필을 유지한 채 `검색 · 필터 초기화` 보조 버튼을 제공합니다.
 
 ## 5. Strict Anti-Slop Floor (Never Do)
 - 이모지 금지, 순흑 금지, 브랜드 네온 글로우·그라디언트 금지

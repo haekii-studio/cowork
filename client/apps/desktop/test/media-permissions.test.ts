@@ -29,14 +29,14 @@ describe("isAudioOnlyMediaRequest", () => {
 });
 
 describe("resolveAllowedMediaOrigin", () => {
-  it("https, cowork, 루프백 http만 정규화해 허용한다", () => {
+  it("https, fellow, 루프백 http만 정규화해 허용한다", () => {
     assert.equal(
       resolveAllowedMediaOrigin("https://app.example.com/voice?x=1"),
       "https://app.example.com",
     );
     assert.equal(resolveAllowedMediaOrigin("http://localhost:3000/rec"), "http://localhost:3000");
     assert.equal(resolveAllowedMediaOrigin("http://127.0.0.1:4000/"), "http://127.0.0.1:4000");
-    assert.equal(resolveAllowedMediaOrigin("cowork://app/apps/voice"), "cowork://app");
+    assert.equal(resolveAllowedMediaOrigin("fellow://app/apps/voice"), "fellow://app");
   });
 
   it("비암호화 외부 http 및 비정상 URL을 거부한다", () => {

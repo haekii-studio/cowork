@@ -60,7 +60,7 @@ export function PwaStatusBanners() {
     <>
       {!pwaState.online ? (
         <div
-          className="cowork-pwa-offline-banner"
+          className="fellow-pwa-offline-banner"
           role="status"
           aria-live="polite"
         >
@@ -71,15 +71,15 @@ export function PwaStatusBanners() {
 
       {pwaState.updateAvailable && !pwaState.updateDismissed ? (
         <div
-          className="cowork-pwa-update-banner"
+          className="fellow-pwa-update-banner"
           role="status"
           aria-live="polite"
         >
-          <span className="cowork-pwa-update-banner-text">
+          <span className="fellow-pwa-update-banner-text">
             <Icon name="sparkles" variant="duotone" size={16} />
             <span>새 버전이 준비됐어요</span>
           </span>
-          <span className="cowork-pwa-update-banner-actions">
+          <span className="fellow-pwa-update-banner-actions">
             <Button
               variant="accent"
               color="brand"

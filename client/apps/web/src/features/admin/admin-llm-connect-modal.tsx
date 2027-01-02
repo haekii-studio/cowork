@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Callout, Combobox, Field, Select, TextField, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { DiscoveredLlmModelView, LlmProviderType } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
@@ -51,7 +51,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   };
 
   const discoverMutation = useMutation({
-    mutationFn: coworkApi.llmProviders.discoverModels,
+    mutationFn: fellowApi.llmProviders.discoverModels,
     onSuccess: (res) => {
       if (res.source === "remote" && res.models.length > 0) {
         setDiscoveredModels(res.models);
@@ -82,12 +82,12 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   };
 
   const createMutation = useMutation({
-    mutationFn: coworkApi.llmProviders.create,
+    mutationFn: fellowApi.llmProviders.create,
     onSuccess: (created) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantProfile }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantProfile }),
       ]);
       toast.show({ title: `'${created.name}' 키를 연결했어요.`, color: "success" });
       handleClose();
@@ -135,13 +135,13 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
   const content = (
     <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="cowork-mobile-bar border-b border-surface/70">
-          <div className="cowork-mobile-bar-left min-w-0">
+        <header className="fellow-mobile-bar border-b border-surface/70">
+          <div className="fellow-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={handleClose}
-              className="cowork-liquid-glass-btn shrink-0"
+              className="fellow-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -333,7 +333,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
         <div className="flex md:hidden items-center justify-between py-1">
           <span className="text-[13px] font-medium text-normal">기본 키로 사용</span>
-          <CoworkToggle
+          <FellowToggle
             checked={isDefault}
             ariaLabel="기본 키로 사용"
             onChange={setIsDefault}
@@ -343,7 +343,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
       <footer className={isMobile ? "px-5 pt-3 pb-6 bg-surface border-t border-surface flex items-center justify-between gap-2.5 shrink-0" : "px-0 pt-3 pb-0 border-t border-surface flex items-center justify-between gap-4"}>
         <div className="hidden md:flex items-center gap-2.5">
-          <CoworkToggle
+          <FellowToggle
             checked={isDefault}
             ariaLabel="기본 키로 사용"
             onChange={setIsDefault}
@@ -371,7 +371,7 @@ export function AdminLlmConnectModal({ open, onClose }: AdminLlmConnectModalProp
 
   return (
     <ResponsiveFormDialog
-      id="cowork-llm-connect-modal"
+      id="fellow-llm-connect-modal"
       open={open}
       label="AI 키 연결"
       onClose={handleClose}

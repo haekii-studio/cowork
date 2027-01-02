@@ -2,11 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { StorageDriver, WorkspaceStorageView } from "@/shared/api/types";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -14,8 +14,8 @@ import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 export const Route = createFileRoute("/_app/admin/storage")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.storageSettings,
-      queryFn: () => coworkApi.storage.get(),
+      queryKey: fellowQueryKeys.storageSettings,
+      queryFn: () => fellowApi.storage.get(),
     }),
   component: AdminStoragePage,
 });
@@ -63,8 +63,8 @@ const STORAGE_DRIVERS: ReadonlyArray<{
  */
 function AdminStoragePage() {
   const storageQuery = useQuery({
-    queryKey: coworkQueryKeys.storageSettings,
-    queryFn: () => coworkApi.storage.get(),
+    queryKey: fellowQueryKeys.storageSettings,
+    queryFn: () => fellowApi.storage.get(),
   });
 
   if (storageQuery.isLoading || !storageQuery.data) {
@@ -98,7 +98,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      coworkApi.storage.update({
+      fellowApi.storage.update({
         driver: draft.driver,
         bucket: draft.bucket,
         region: draft.region,
@@ -109,7 +109,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
         pathStyle: draft.pathStyle,
       }),
     onSuccess: (nextSaved) => {
-      queryClient.setQueryData(coworkQueryKeys.storageSettings, nextSaved);
+      queryClient.setQueryData(fellowQueryKeys.storageSettings, nextSaved);
       setDraft(nextSaved);
       setSecretKey("");
       setClearSecret(false);
@@ -125,7 +125,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
 
   const testMutation = useMutation({
     mutationFn: () =>
-      coworkApi.storage.test({
+      fellowApi.storage.test({
         driver: draft.driver,
         bucket: draft.bucket,
         region: draft.region,
@@ -290,7 +290,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                 <span className="text-[13px] font-medium text-normal">버킷 이름</span>
                 <TextField
                   type="text"
-                  placeholder="cowork-media-prod"
+                  placeholder="fellow-media-prod"
                   value={draft.bucket}
                   onChange={(e) => setDraft((prev) => ({ ...prev, bucket: e.target.value }))}
                   className="font-mono"
@@ -396,7 +396,7 @@ function AdminStorageEditor({ saved }: { saved: WorkspaceStorageView }) {
                   버킷 이름을 경로에 포함해요. Cloudflare R2 · 사내 MinIO 연결 시 켜세요.
                 </span>
               </div>
-              <CoworkToggle
+              <FellowToggle
                 checked={draft.pathStyle}
                 ariaLabel="Path-style 주소 사용"
                 onChange={(next) => setDraft((prev) => ({ ...prev, pathStyle: next }))}

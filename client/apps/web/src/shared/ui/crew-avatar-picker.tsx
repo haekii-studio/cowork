@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Button, SegmentedControl, Spinner, useToast } from "@haekii-studio/ui-react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { BotAvatar } from "./bot-avatar";
 import {
@@ -110,7 +110,7 @@ export function CrewAvatarPicker({
     setUploading(true);
     try {
       const contentBase64 = await readFileAsBase64(file);
-      const uploaded = await coworkApi.media.uploadAvatar({
+      const uploaded = await fellowApi.media.uploadAvatar({
         fileName: file.name || "avatar.png",
         mimeType: file.type.toLowerCase(),
         contentBase64,
@@ -333,7 +333,7 @@ export function CrewAvatarPicker({
           <label
             title="커스텀 배경색 선택"
             aria-label="커스텀 배경색 선택"
-            className="cowork-color-wheel-dot relative w-[24px] h-[24px] rounded-full shrink-0 border border-black/10 hover:scale-105 transition-transform cursor-pointer overflow-hidden"
+            className="fellow-color-wheel-dot relative w-[24px] h-[24px] rounded-full shrink-0 border border-black/10 hover:scale-105 transition-transform cursor-pointer overflow-hidden"
           >
             <input
               type="color"

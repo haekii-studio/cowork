@@ -25,7 +25,7 @@ export interface DesktopTrayControllerOptions {
 }
 
 /**
- * 창을 닫아도 Cowork가 시스템 트레이에 상주해 실시간 알림을 계속 수신하도록 관리합니다.
+ * 창을 닫아도 Fellow가 시스템 트레이에 상주해 실시간 알림을 계속 수신하도록 관리합니다.
  * 헤드리스 환경 등 트레이 생성이 불가능하면 예외를 삼키고 안전하게 비활성 상태로 폴백합니다.
  */
 export class DesktopTrayController {
@@ -62,18 +62,18 @@ export class DesktopTrayController {
 
     try {
       const tray = this.createTrayFn(this.iconPath);
-      tray.setToolTip("Cowork");
+      tray.setToolTip("Fellow");
       tray.setContextMenu(
         this.buildContextMenuFn([
           {
-            label: "Cowork 열기",
+            label: "Fellow 열기",
             click: () => {
               this.showOrCreateMainWindow();
             },
           },
           { type: "separator" },
           {
-            label: "Cowork 종료",
+            label: "Fellow 종료",
             click: () => {
               this.onRequestQuit();
             },
@@ -104,7 +104,7 @@ export class DesktopTrayController {
     if (!this.tray) return;
     const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
     try {
-      this.tray.setToolTip(safeCount > 0 ? `Cowork (미확인 ${safeCount}건)` : "Cowork");
+      this.tray.setToolTip(safeCount > 0 ? `Fellow (미확인 ${safeCount}건)` : "Fellow");
     } catch {
       // 트레이 툴팁 미지원 환경은 무시합니다.
     }

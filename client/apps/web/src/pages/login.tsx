@@ -8,7 +8,7 @@ import {
   hasUsableActiveHost,
   saveActiveHostSession,
 } from "@/features/hosts";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AuthUserWithOptionalTokenView,
@@ -20,7 +20,7 @@ import type {
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 import { PwaInstallLoginAction } from "@/features/pwa";
-import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { FellowEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
 function deviceTypeIcon(type: DeviceType): IconName {
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/login")({
     }
     let needsSetup = false;
     try {
-      const status = await coworkApi.auth.setupStatus();
+      const status = await fellowApi.auth.setupStatus();
       needsSetup = status.needsSetup;
     } catch {
       // 서버 일시 오류 시 로그인 화면을 그대로 엽니다.
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/login")({
     if (needsSetup) {
       throw redirect({ to: "/setup" });
     }
-    const existingState = context.queryClient.getQueryState(coworkQueryKeys.me);
+    const existingState = context.queryClient.getQueryState(fellowQueryKeys.me);
     if (
       existingState?.status === "error" &&
       Date.now() - existingState.errorUpdatedAt < 5_000
@@ -136,7 +136,7 @@ function LoginPage() {
         expiresAt: user.expiresAt ?? null,
       });
     }
-    queryClient.setQueryData(coworkQueryKeys.me, user);
+    queryClient.setQueryData(fellowQueryKeys.me, user);
     toast.show({
       title: `${user.displayName}님, 반가워요`,
       color: "success",
@@ -198,7 +198,7 @@ function LoginPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const result = await coworkApi.auth.login(trimmedEmail, password);
+      const result = await fellowApi.auth.login(trimmedEmail, password);
       await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
@@ -224,7 +224,7 @@ function LoginPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const result = await coworkApi.auth.verifyMfa(mfaChallenge.mfaToken, trimmedCode);
+      const result = await fellowApi.auth.verifyMfa(mfaChallenge.mfaToken, trimmedCode);
       await handleLoginOutcome(result);
     } catch (err) {
       setErrorMessage(
@@ -243,7 +243,7 @@ function LoginPage() {
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      const user = await coworkApi.auth.resolveDeviceLimit(
+      const user = await fellowApi.auth.resolveDeviceLimit(
         deviceChallenge.challengeToken,
         selectedRevokeId,
       );
@@ -264,7 +264,7 @@ function LoginPage() {
     setErrorMessage(null);
     setResending(true);
     try {
-      const res = await coworkApi.auth.resendMfa(mfaChallenge.mfaToken);
+      const res = await fellowApi.auth.resendMfa(mfaChallenge.mfaToken);
       setMfaNotice(
         res.devCode
           ? `새 인증 코드가 발급됐어요: ${res.devCode}`
@@ -289,7 +289,7 @@ function LoginPage() {
       footer={
         <>
           <div className="flex items-center gap-2 shrink-0 min-w-0">
-            <CoworkEntryBrandMark branding={branding} />
+            <FellowEntryBrandMark branding={branding} />
             <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
           </div>
           {isDesktopRuntime() ? (

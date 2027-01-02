@@ -13,6 +13,10 @@ coverage/
 *.secret
 *.secret.*
 .mcp.json
+.fellow-project.json
+.fellow-sync-cache/
+.fellow-uploads/
+.fellow-blobs/
 .cowork-project.json
 .cowork-sync-cache/
 .cowork-uploads/

@@ -180,7 +180,7 @@ export function TeamOrgChartView({
     <div className="md:px-10 md:pb-12 flex-1 flex flex-col">
       <section
         aria-label="팀 조직도"
-        className="cowork-dot-stage relative w-full overflow-auto md:rounded-box md:border md:border-surface/80 min-h-[calc(100dvh-118px)] md:min-h-[540px]"
+        className="fellow-dot-stage relative w-full overflow-auto md:rounded-box md:border md:border-surface/80 min-h-[calc(100dvh-118px)] md:min-h-[540px]"
       >
         <div
           className="relative mx-auto origin-top"
@@ -240,7 +240,7 @@ export function TeamOrgChartView({
               />
             </svg>
             <span className="text-[12.5px] md:text-[13.5px] font-semibold tracking-[-0.02em] text-normal whitespace-nowrap">
-              {branding.name || "Cowork"}
+              {branding.name || "Fellow"}
             </span>
           </div>
 

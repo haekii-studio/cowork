@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   ChatApprovalView,
@@ -16,7 +16,7 @@ import {
   restoreNotificationQueries,
   snapshotNotificationQueries,
 } from "@/shared/lib/optimistic-notifications";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
 import { WorkspaceAsideBackdrop } from "@/shared/ui/layout/workspace-aside-backdrop";
@@ -48,7 +48,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-inbox-width:v2",
+    storageKey: "fellow:ws:aside-inbox-width:v2",
     defaultWidth: 560,
     minWidth: 320,
     maxWidth: 640,
@@ -63,14 +63,14 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   const markingIdsRef = useRef<Set<string>>(new Set());
 
   const notificationsQuery = useQuery({
-    queryKey: coworkQueryKeys.notifications(false, 80),
-    queryFn: () => coworkApi.notifications.list({ limit: 80 }),
+    queryKey: fellowQueryKeys.notifications(false, 80),
+    queryFn: () => fellowApi.notifications.list({ limit: 80 }),
     staleTime: 15_000,
   });
 
   const roomsQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRooms,
-    queryFn: () => coworkApi.messaging.listRooms(),
+    queryKey: fellowQueryKeys.messagingRooms,
+    queryFn: () => fellowApi.messaging.listRooms(),
     staleTime: 15_000,
   });
 
@@ -87,13 +87,13 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
       const now = Date.now();
       const results = await Promise.allSettled(
         botRooms.map((room) => {
-          const roomKey = coworkQueryKeys.messagingRoom(room.id);
+          const roomKey = fellowQueryKeys.messagingRoom(room.id);
           const cached = queryClient.getQueryData<ChatRoomDetailView>(roomKey);
           const state = queryClient.getQueryState(roomKey);
           if (cached && state && now - state.dataUpdatedAt < 20_000) {
             return Promise.resolve(cached);
           }
-          return coworkApi.messaging.getRoom(room.id);
+          return fellowApi.messaging.getRoom(room.id);
         }),
       );
       const items: ApprovalInboxItem[] = [];
@@ -114,9 +114,9 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   });
 
   const markReadMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.notifications.markRead(id),
+    mutationFn: (id: string) => fellowApi.notifications.markRead(id),
     onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.notificationsListRoot });
       const snapshot = snapshotNotificationQueries(queryClient);
       patchNotificationRead(queryClient, id);
       return { snapshot };
@@ -135,14 +135,14 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
     },
     onSettled: (_data, _err, id) => {
       markingIdsRef.current.delete(id);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.notificationsListRoot });
     },
   });
 
   const markAllReadMutation = useMutation({
-    mutationFn: () => coworkApi.notifications.markAllRead(),
+    mutationFn: () => fellowApi.notifications.markAllRead(),
     onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.notificationsListRoot });
       const snapshot = snapshotNotificationQueries(queryClient);
       patchAllNotificationsRead(queryClient);
       return { snapshot };
@@ -165,7 +165,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
       }
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.notificationsListRoot });
     },
   });
 
@@ -357,7 +357,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
 
       {isEmpty && !notificationsQuery.isLoading ? (
         <div className="py-10">
-          <CoworkEmptyState
+          <FellowEmptyState
             size="m"
             kind={activeTab === "saved" ? "empty" : "all-done"}
             title={
@@ -381,13 +381,13 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
   if (mode === "mobile") {
     return (
       <div className="h-dvh max-h-dvh bg-surface flex flex-col overflow-hidden">
-        <header className="cowork-mobile-bar">
-          <div className="cowork-mobile-bar-left">
+        <header className="fellow-mobile-bar">
+          <div className="fellow-mobile-bar-left">
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0 pl-1">
               알림
             </h1>
           </div>
-          <div className="cowork-mobile-bar-right">
+          <div className="fellow-mobile-bar-right">
             <button
               type="button"
               className="text-[13px] font-medium text-quiet hover:text-normal inline-flex items-center min-h-9 px-2.5 -mr-1.5 disabled:opacity-45"
@@ -442,9 +442,9 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
       ) : null}
       <aside
         ref={setPanelNode}
-        className="cowork-inbox-panel"
+        className="fellow-inbox-panel"
         data-overlay={overlay ? "true" : undefined}
-        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        style={{ "--fellow-aside-width": `${width}px` } as CSSProperties}
         aria-label="받은함"
       >
         <WorkspacePanelResizer
@@ -507,7 +507,7 @@ export function InboxPanel({ mode, overlay = false, onClose }: InboxPanelProps) 
           })}
         </div>
 
-        <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3">
+        <div className="flex-1 min-h-0 fellow-sb-scroll px-4 py-3">
           {renderContent()}
         </div>
       </aside>

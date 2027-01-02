@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { AppDetailView, OAuthScope } from "@/shared/api/types";
 import type { PendingOAuthConsent } from "../oauth-consent-dialog";
 
-type BridgeNamespace = "cowork" | "den";
+type BridgeNamespace = "fellow" | "cowork" | "den";
 
 const VALID_SCOPES = new Set<string>([
   "identity:read",
@@ -152,8 +152,16 @@ export function useAppBridge({
       const frameWin = target.iframe.contentWindow;
       if (!frameWin) return;
 
-      if (data.type === "cowork:app:ready" || data.type === "den:app:ready") {
-        const ns: BridgeNamespace = data.type.startsWith("cowork:") ? "cowork" : "den";
+      if (
+        data.type === "fellow:app:ready" ||
+        data.type === "cowork:app:ready" ||
+        data.type === "den:app:ready"
+      ) {
+        const ns: BridgeNamespace = data.type.startsWith("fellow:")
+          ? "fellow"
+          : data.type.startsWith("cowork:")
+            ? "cowork"
+            : "den";
         bridgeNsMapRef.current.set(target.slug, ns);
         connectedOriginsRef.current.set(target.slug, event.origin);
         setConnectedSlugs((prev) => {
@@ -169,6 +177,7 @@ export function useAppBridge({
           {
             type: `${ns}:host:init`,
             payload: {
+              fellowOrigin: window.location.origin,
               coworkOrigin: window.location.origin,
               denOrigin: window.location.origin,
               appSlug: target.slug,
@@ -187,7 +196,9 @@ export function useAppBridge({
       }
 
       if (
-        (data.type === "cowork:app:toast" || data.type === "den:app:toast") &&
+        (data.type === "fellow:app:toast" ||
+          data.type === "cowork:app:toast" ||
+          data.type === "den:app:toast") &&
         typeof data.title === "string"
       ) {
         const color =
@@ -198,8 +209,16 @@ export function useAppBridge({
         return;
       }
 
-      if (data.type === "cowork:app:auth-request" || data.type === "den:app:auth-request") {
-        const ns: BridgeNamespace = data.type.startsWith("cowork:") ? "cowork" : "den";
+      if (
+        data.type === "fellow:app:auth-request" ||
+        data.type === "cowork:app:auth-request" ||
+        data.type === "den:app:auth-request"
+      ) {
+        const ns: BridgeNamespace = data.type.startsWith("fellow:")
+          ? "fellow"
+          : data.type.startsWith("cowork:")
+            ? "cowork"
+            : "den";
         bridgeNsMapRef.current.set(target.slug, ns);
         const state = typeof data.state === "string" ? data.state : undefined;
         const app = target.app;
@@ -272,7 +291,7 @@ export function useAppBridge({
     for (const [slug, origin] of connectedOriginsRef.current.entries()) {
       const win = getIframeRef.current(slug)?.contentWindow;
       if (!win) continue;
-      const ns = bridgeNsMapRef.current.get(slug) ?? "cowork";
+      const ns = bridgeNsMapRef.current.get(slug) ?? "fellow";
       postToWindow(win, { type: `${ns}:host:theme`, payload: { mode: resolvedMode } }, origin);
     }
   }, [resolvedMode, postToWindow]);
@@ -285,7 +304,7 @@ export function useAppBridge({
     if (!deepLinkSlug || !deepLinkPath || !connectedSlugs.has(deepLinkSlug)) return;
     const targetOrigin = connectedOriginsRef.current.get(deepLinkSlug) ?? deepLinkFallbackOrigin;
     if (!targetOrigin) return;
-    const ns = bridgeNsMapRef.current.get(deepLinkSlug) ?? "cowork";
+    const ns = bridgeNsMapRef.current.get(deepLinkSlug) ?? "fellow";
     postToWindow(
       getIframeRef.current(deepLinkSlug)?.contentWindow,
       { type: `${ns}:host:deeplink`, path: deepLinkPath },
@@ -296,7 +315,7 @@ export function useAppBridge({
   const handleConsentDecision = useCallback(
     async (decision: "approve" | "deny") => {
       if (!effectiveConsent) return;
-      const ns = bridgeNsMapRef.current.get(effectiveConsent.appSlug) ?? "cowork";
+      const ns = bridgeNsMapRef.current.get(effectiveConsent.appSlug) ?? "fellow";
       const targetWin = getIframeRef.current(effectiveConsent.appSlug)?.contentWindow;
 
       if (decision === "deny") {
@@ -315,7 +334,7 @@ export function useAppBridge({
 
       setConsentSubmitting(true);
       try {
-        const res = await coworkApi.oauth.authorizeDecide({
+        const res = await fellowApi.oauth.authorizeDecide({
           clientId: effectiveConsent.clientId,
           scopes: effectiveConsent.scopes,
           codeChallenge: effectiveConsent.codeChallenge,
@@ -334,7 +353,7 @@ export function useAppBridge({
             },
             effectiveConsent.origin,
           );
-          void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.oauthGrants });
+          void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.oauthGrants });
           toastRef.current.show({
             title: `${effectiveConsent.appTitle} 계정 연결을 승인했습니다.`,
             color: "success",

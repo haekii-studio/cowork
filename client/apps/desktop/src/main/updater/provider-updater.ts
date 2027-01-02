@@ -2,7 +2,7 @@ import type {
   LocalProviderKind,
   ProviderInstallMethod,
   ProviderUpdateItem,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import { resolveExecutablePath, resolveSpawnSpec } from "../process/command-resolver.js";
 import { buildSanitizedChildEnv } from "../process/env-sanitizer.js";
 import { spawnAndCollect, type SpawnAndCollectResult } from "../process/safe-spawn.js";

@@ -44,7 +44,7 @@ import {
   type KnowledgeItemFilter,
   type KnowledgeSupersedeSubmitPayload,
 } from "@/features/knowledge";
-import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, meQueryOptions } from "@/shared/api/fellow-api";
 import type {
   KnowledgeDomainGroup,
   OntologyEntityDetail,
@@ -55,7 +55,7 @@ import { hasPermission } from "@/shared/lib/permissions";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -130,7 +130,7 @@ function KnowledgeBasePage() {
 
   useEffect(() => {
     setTopbarMeta({
-      crumbs: [{ label: branding.name || "Cowork", to: "/" }, { label: "지식베이스" }],
+      crumbs: [{ label: branding.name || "Fellow", to: "/" }, { label: "지식베이스" }],
     });
     return () => setTopbarMeta(null);
   }, [branding.name, setTopbarMeta]);
@@ -152,7 +152,7 @@ function KnowledgeBasePage() {
 
   const schemaQuery = useQuery({
     queryKey: knowledgeQueryKeys.schema,
-    queryFn: () => coworkApi.ontology.schema(),
+    queryFn: () => fellowApi.ontology.schema(),
     staleTime: 60_000,
   });
 
@@ -196,13 +196,13 @@ function KnowledgeBasePage() {
 
   const statsQuery = useQuery({
     queryKey: knowledgeQueryKeys.stats(asOfDate || undefined),
-    queryFn: () => coworkApi.ontology.stats(asOfDate || undefined),
+    queryFn: () => fellowApi.ontology.stats(asOfDate || undefined),
     staleTime: 15_000,
   });
 
   const listQuery = useQuery({
     queryKey: knowledgeQueryKeys.list(desktopListParams),
-    queryFn: () => coworkApi.ontology.list(desktopListParams),
+    queryFn: () => fellowApi.ontology.list(desktopListParams),
     placeholderData: keepPreviousData,
     enabled: !isMobile && tab === "items",
   });
@@ -211,7 +211,7 @@ function KnowledgeBasePage() {
     queryKey: [...knowledgeQueryKeys.list({ ...baseFilterParams, size: MOBILE_BATCH_SIZE }), "infinite"],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      coworkApi.ontology.list({
+      fellowApi.ontology.list({
         ...baseFilterParams,
         cursor: pageParam,
         size: MOBILE_BATCH_SIZE,
@@ -222,19 +222,19 @@ function KnowledgeBasePage() {
 
   const pinnedSummaryQuery = useQuery({
     queryKey: knowledgeQueryKeys.pinnedSummary(asOfDate || undefined),
-    queryFn: () => coworkApi.ontology.pinnedSummary({ asOf: asOfDate || undefined, limit: 20 }),
+    queryFn: () => fellowApi.ontology.pinnedSummary({ asOf: asOfDate || undefined, limit: 20 }),
     staleTime: 30_000,
   });
 
   const reviewQuery = useQuery({
     queryKey: knowledgeQueryKeys.reviewCandidates(asOfDate || undefined),
-    queryFn: () => coworkApi.ontology.reviewCandidates({ asOf: asOfDate || undefined }),
+    queryFn: () => fellowApi.ontology.reviewCandidates({ asOf: asOfDate || undefined }),
     staleTime: 30_000,
   });
 
   const pendingProposalsQuery = useQuery({
     queryKey: knowledgeQueryKeys.proposals("pending"),
-    queryFn: () => coworkApi.ontology.listProposals({ status: "pending" }),
+    queryFn: () => fellowApi.ontology.listProposals({ status: "pending" }),
     staleTime: 15_000,
   });
 
@@ -245,7 +245,7 @@ function KnowledgeBasePage() {
     mutationFn: async (payload: KnowledgeEntitySubmitPayload) => {
       // 제안 전용 권한 사용자는 원본을 덮어쓰지 않고 kb_proposals 대기열에 제출한다.
       if (!canWrite) {
-        await coworkApi.ontology.createProposal({
+        await fellowApi.ontology.createProposal({
           entityKey: payload.entityKey,
           domainGroup: payload.domainGroup,
           kind: payload.mode === "create" ? "create" : "update",
@@ -264,7 +264,7 @@ function KnowledgeBasePage() {
       }
 
       if (payload.mode === "create") {
-        await coworkApi.ontology.create({
+        await fellowApi.ontology.create({
           entityKey: payload.entityKey,
           domainGroup: payload.domainGroup,
           title: payload.title || undefined,
@@ -279,7 +279,7 @@ function KnowledgeBasePage() {
         return { kind: "entity" as const };
       }
 
-      await coworkApi.ontology.update(payload.entityKey, {
+      await fellowApi.ontology.update(payload.entityKey, {
         title: payload.title || undefined,
         summary: payload.summary || undefined,
         pinned: payload.pinned,
@@ -312,7 +312,7 @@ function KnowledgeBasePage() {
 
   const togglePinMutation = useMutation({
     mutationFn: ({ entityKey, pinned }: { entityKey: string; pinned: boolean }) =>
-      coworkApi.ontology.update(entityKey, {
+      fellowApi.ontology.update(entityKey, {
         pinned,
         reason: pinned ? "핵심 요약 목차 지정" : "핵심 요약 목차 해제",
         sourceChannel: "web",
@@ -333,7 +333,7 @@ function KnowledgeBasePage() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: (entityKey: string) => coworkApi.ontology.approve(entityKey),
+    mutationFn: (entityKey: string) => fellowApi.ontology.approve(entityKey),
     onSuccess: async () => {
       await invalidateKnowledge();
       toast.show({ title: "항목을 승인했어요", color: "success" });
@@ -348,7 +348,7 @@ function KnowledgeBasePage() {
 
   const supersedeMutation = useMutation({
     mutationFn: (payload: KnowledgeSupersedeSubmitPayload) =>
-      coworkApi.ontology.supersede(payload.oldEntityKey, {
+      fellowApi.ontology.supersede(payload.oldEntityKey, {
         newEntityKey: payload.newEntityKey,
         title: payload.title || undefined,
         summary: payload.summary || undefined,
@@ -375,7 +375,7 @@ function KnowledgeBasePage() {
 
   const rollbackMutation = useMutation({
     mutationFn: ({ entityKey, revisionNo }: { entityKey: string; revisionNo: number }) =>
-      coworkApi.ontology.rollback(entityKey, revisionNo, `버전 #${revisionNo} 상태로 롤백`),
+      fellowApi.ontology.rollback(entityKey, revisionNo, `버전 #${revisionNo} 상태로 롤백`),
     onSuccess: async () => {
       await invalidateKnowledge();
       toast.show({ title: "이전 버전으로 롤백했어요", color: "success" });
@@ -389,7 +389,7 @@ function KnowledgeBasePage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (entityKey: string) => coworkApi.ontology.remove(entityKey),
+    mutationFn: (entityKey: string) => fellowApi.ontology.remove(entityKey),
     onSuccess: async () => {
       await invalidateKnowledge();
       setDeleteTarget(null);
@@ -528,7 +528,7 @@ function KnowledgeBasePage() {
 
   const openEditByKey = async (entityKey: string) => {
     try {
-      const detail = await coworkApi.ontology.get(entityKey);
+      const detail = await fellowApi.ontology.get(entityKey);
       setFormState({ open: true, editing: detail });
     } catch (err) {
       toast.show({
@@ -616,9 +616,9 @@ function KnowledgeBasePage() {
   if (isMobile) {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
-        <header className="cowork-mobile-bar">
-          <div className="cowork-mobile-bar-left gap-2">
-            <Link to="/" className="cowork-liquid-glass-btn shrink-0" aria-label="홈으로 돌아가기">
+        <header className="fellow-mobile-bar">
+          <div className="fellow-mobile-bar-left gap-2">
+            <Link to="/" className="fellow-liquid-glass-btn shrink-0" aria-label="홈으로 돌아가기">
               <Icon name="arrow-left" size={17} />
             </Link>
             <h1 className="text-[20px] font-semibold tracking-[-0.025em] text-normal m-0">
@@ -695,7 +695,7 @@ function KnowledgeBasePage() {
                   options={domainTypeOptions}
                   onValueChange={handleDomainFilterChange}
                 />
-                <div className="cowork-pill-filter-rail pb-0.5">
+                <div className="fellow-pill-filter-rail pb-0.5">
                   {validityFilterChips.map((chip) => {
                     const active = itemFilter === chip.id;
                     return (
@@ -740,7 +740,7 @@ function KnowledgeBasePage() {
               </div>
             ) : items.length === 0 ? (
               <div className="px-5 py-10">
-                <CoworkEmptyState
+                <FellowEmptyState
                   size="m"
                   kind={hasSearchFilter ? "search" : "empty"}
                   title="표시할 항목이 없어요"
@@ -786,7 +786,7 @@ function KnowledgeBasePage() {
                               <Icon name="star" variant="duotone" size={13} className="text-normal shrink-0" />
                             ) : null}
                           </div>
-                          <div className="mt-0.5 text-[12px] text-quiet truncate cowork-mono">
+                          <div className="mt-0.5 text-[12px] text-quiet truncate fellow-mono">
                             {item.entityKey}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -909,7 +909,7 @@ function KnowledgeBasePage() {
                 접기
               </Button>
             </div>
-            <pre className="m-0 text-[12.5px] leading-[1.6] text-normal cowork-mono whitespace-pre-wrap">
+            <pre className="m-0 text-[12.5px] leading-[1.6] text-normal fellow-mono whitespace-pre-wrap">
               {pinnedSummary.markdown}
             </pre>
           </div>
@@ -1002,7 +1002,7 @@ function KnowledgeBasePage() {
               </div>
 
               {/* 2줄: 유효 상태 칩 + 핵심 필터 */}
-              <div className="cowork-pill-filter-rail">
+              <div className="fellow-pill-filter-rail">
                 {validityFilterChips.map((chip) => {
                   const active = itemFilter === chip.id;
                   return (
@@ -1053,7 +1053,7 @@ function KnowledgeBasePage() {
                 <Spinner size="s" label="지식베이스 불러오는 중" />
               </div>
             ) : items.length === 0 ? (
-              <CoworkEmptyState
+              <FellowEmptyState
                 stage
                 kind={hasSearchFilter ? "search" : "empty"}
                 title={
@@ -1093,7 +1093,7 @@ function KnowledgeBasePage() {
             ) : (
               <>
                 <Table
-                  className="cowork-table"
+                  className="fellow-table"
                   size="m"
                   layout="fixed"
                   resizable
@@ -1148,7 +1148,7 @@ function KnowledgeBasePage() {
                                     title={item.summary ? `${item.summary} · ${item.entityKey}` : item.entityKey}
                                   >
                                     {item.summary ? `${item.summary} · ` : ""}
-                                    <span className="cowork-mono">{item.entityKey}</span>
+                                    <span className="fellow-mono">{item.entityKey}</span>
                                   </div>
                                 </div>
                               </div>

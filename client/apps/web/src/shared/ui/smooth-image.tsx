@@ -97,13 +97,13 @@ export function SmoothImage({
 
   const frameStyle = {
     ...(resolvedRatio ? { aspectRatio: resolvedRatio } : undefined),
-    ...(dominantColor ? { "--cowork-img-dominant": dominantColor } : undefined),
+    ...(dominantColor ? { "--fellow-img-dominant": dominantColor } : undefined),
     ...style,
   } as CSSProperties;
 
   return (
     <span
-      className={className ? `cowork-smooth-img-frame ${className}` : "cowork-smooth-img-frame"}
+      className={className ? `fellow-smooth-img-frame ${className}` : "fellow-smooth-img-frame"}
       style={frameStyle}
       data-fit={fit}
       data-has-dominant={dominantColor ? "" : undefined}
@@ -121,7 +121,7 @@ export function SmoothImage({
         decoding={decoding}
         onLoad={handleLoad}
         onError={handleError}
-        className={imgClassName ? `cowork-smooth-img ${imgClassName}` : "cowork-smooth-img"}
+        className={imgClassName ? `fellow-smooth-img ${imgClassName}` : "fellow-smooth-img"}
       />
     </span>
   );

@@ -1,8 +1,8 @@
 /**
- * Cowork 앱 전체와 Haekii UI 코어 10종 슬롯에서 쓰는 Solar(@iconify-json/solar, CC BY 4.0) 아이콘 매핑.
+ * Fellow 앱 전체와 Haekii UI 코어 10종 슬롯에서 쓰는 Solar(@iconify-json/solar, CC BY 4.0) 아이콘 매핑.
  * 새 아이콘이 필요하면 여기에 항목을 추가한 뒤 `pnpm icons:gen`을 실행합니다.
  */
-export const COWORK_ICONS = {
+export const FELLOW_ICONS = {
   "add-circle": "add-circle",
   "arrow-left": "arrow-left",
   "arrow-right": "arrow-right",
@@ -116,5 +116,5 @@ export const COWORK_ICONS = {
   workflow: "workflow",
 } as const;
 
-export type IconName = keyof typeof COWORK_ICONS;
+export type IconName = keyof typeof FELLOW_ICONS;
 export type IconVariant = "linear" | "duotone" | "solid";

@@ -15,7 +15,7 @@ export class WellKnownSkillsController {
   @Get("index.json")
   @ApiOperation({ summary: "공개 승인 스킬 표준 인덱스 (/.well-known/agent-skills/index.json)" })
   async getIndex(): Promise<WellKnownSkillsIndexView> {
-    const publicUrl = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const publicUrl = getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, "");
     const skills = await this.itemService.listPublicVerifiedSkills();
     return {
       schemaVersion: "0.2.0",

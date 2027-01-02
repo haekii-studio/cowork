@@ -87,8 +87,8 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
   };
 
   return (
-    <div className="cowork-att-pill-frame">
-      <div className="cowork-att-row cowork-att-audio-row">
+    <div className="fellow-att-pill-frame">
+      <div className="fellow-att-row fellow-att-audio-row">
         <audio
           ref={audioRef}
           src={resolveHostAssetUrl(file.url)}
@@ -102,12 +102,12 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         />
-        <span className="cowork-att-type-icon" aria-hidden="true">
+        <span className="fellow-att-type-icon" aria-hidden="true">
           <Icon name="play" variant="duotone" size={14} />
         </span>
-        <span className="cowork-att-time cowork-tabular">{formatAudioSeconds(currentTime)}</span>
+        <span className="fellow-att-time fellow-tabular">{formatAudioSeconds(currentTime)}</span>
         <div
-          className="cowork-att-wave"
+          className="fellow-att-wave"
           role="slider"
           aria-label={`${file.fileName} 재생 위치`}
           aria-valuemin={0}
@@ -126,29 +126,29 @@ function AudioAttachmentPillRow({ file }: { file: ChatAttachmentView }) {
             return (
               <span
                 key={idx}
-                className="cowork-att-wave-bar"
+                className="fellow-att-wave-bar"
                 data-played={played ? "" : undefined}
                 style={{ height: `${heightPct}%` }}
               />
             );
           })}
         </div>
-        <span className="cowork-att-time cowork-tabular">
+        <span className="fellow-att-time fellow-tabular">
           {duration > 0 ? formatAudioSeconds(duration) : formatFileSize(file.sizeBytes)}
         </span>
         <button
           type="button"
-          className="cowork-att-play-btn"
+          className="fellow-att-play-btn"
           aria-label={playing ? "일시정지" : "재생"}
           onClick={togglePlay}
         >
           <Icon name={playing ? "pause" : "play"} size={14} />
         </button>
-        <span className="cowork-att-sep" aria-hidden="true" />
+        <span className="fellow-att-sep" aria-hidden="true" />
         <a
           href={resolveHostAssetUrl(file.url)}
           download={file.fileName}
-          className="cowork-att-icon-btn"
+          className="fellow-att-icon-btn"
           aria-label={`${file.fileName} 다운로드`}
         >
           <Icon name="download" size={14} />
@@ -174,19 +174,19 @@ export function AttachmentUploadQueue({
   const fileItems = items.filter((item) => !item.previewUrl);
 
   return (
-    <div className="cowork-att-queue" aria-label="첨부 대기 파일">
+    <div className="fellow-att-queue" aria-label="첨부 대기 파일">
       {fileItems.length > 0 ? (
-        <div className="cowork-att-rows">
+        <div className="fellow-att-rows">
           {fileItems.map((item) => (
-            <div key={item.localId} className="cowork-att-pill-frame" data-status={item.status}>
-              <div className="cowork-att-row">
-                <span className="cowork-att-type-icon" aria-hidden="true">
+            <div key={item.localId} className="fellow-att-pill-frame" data-status={item.status}>
+              <div className="fellow-att-row">
+                <span className="fellow-att-type-icon" aria-hidden="true">
                   <Icon name={fileIconForMime(item.mimeType, item.fileName)} size={15} />
                 </span>
-                <span className="cowork-att-name" title={item.fileName}>
+                <span className="fellow-att-name" title={item.fileName}>
                   {item.fileName}
                 </span>
-                <span className="cowork-att-size cowork-tabular">
+                <span className="fellow-att-size fellow-tabular">
                   {item.status === "uploading"
                     ? "업로드 중..."
                     : item.status === "error"
@@ -194,10 +194,10 @@ export function AttachmentUploadQueue({
                       : formatFileSize(item.sizeBytes)}
                 </span>
                 {item.status === "uploading" ? <Spinner size="s" label="업로드 중" /> : null}
-                <span className="cowork-att-sep" aria-hidden="true" />
+                <span className="fellow-att-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="cowork-att-icon-btn"
+                  className="fellow-att-icon-btn"
                   aria-label={`${item.fileName} 첨부 취소`}
                   onClick={() => onRemove(item.localId)}
                 >
@@ -210,11 +210,11 @@ export function AttachmentUploadQueue({
       ) : null}
 
       {imageItems.length > 0 ? (
-        <div className="cowork-att-thumb-strip">
+        <div className="fellow-att-thumb-strip">
           {imageItems.map((item) => (
-            <div key={item.localId} className="cowork-att-thumb-tile" data-status={item.status}>
-              <img src={item.previewUrl!} alt={item.fileName} className="cowork-att-thumb-img" />
-              <span className="cowork-att-thumb-badge cowork-tabular">
+            <div key={item.localId} className="fellow-att-thumb-tile" data-status={item.status}>
+              <img src={item.previewUrl!} alt={item.fileName} className="fellow-att-thumb-img" />
+              <span className="fellow-att-thumb-badge fellow-tabular">
                 {item.status === "uploading"
                   ? "업로드..."
                   : item.status === "error"
@@ -223,7 +223,7 @@ export function AttachmentUploadQueue({
               </span>
               <button
                 type="button"
-                className="cowork-att-thumb-remove"
+                className="fellow-att-thumb-remove"
                 aria-label={`${item.fileName} 첨부 취소`}
                 onClick={() => onRemove(item.localId)}
               >
@@ -234,7 +234,7 @@ export function AttachmentUploadQueue({
           {onAddMore ? (
             <button
               type="button"
-              className="cowork-att-thumb-add"
+              className="fellow-att-thumb-add"
               aria-label="이미지 더 추가"
               onClick={onAddMore}
             >
@@ -265,19 +265,19 @@ function ImageSaveAllRow({ images }: { images: ReadonlyArray<ChatAttachmentView>
 
   return (
     <div
-      className="cowork-att-pill-frame cowork-att-save-all"
+      className="fellow-att-pill-frame fellow-att-save-all"
       data-status={state.status === "error" ? "error" : undefined}
     >
       <button
         type="button"
-        className="cowork-att-row cowork-att-row-link"
+        className="fellow-att-row fellow-att-row-link"
         aria-disabled={running}
         onClick={save}
       >
-        <span className="cowork-att-type-icon" aria-hidden="true">
+        <span className="fellow-att-type-icon" aria-hidden="true">
           <Icon name="image" variant="duotone" size={15} />
         </span>
-        <span className="cowork-att-name">
+        <span className="fellow-att-name">
           {running
             ? "이미지를 받는 중"
             : state.status === "error"
@@ -286,11 +286,11 @@ function ImageSaveAllRow({ images }: { images: ReadonlyArray<ChatAttachmentView>
                 ? "준비됐어요. 눌러서 저장"
                 : `이미지 ${images.length}장 모두 저장`}
         </span>
-        <span className="cowork-att-size cowork-tabular">
+        <span className="fellow-att-size fellow-tabular">
           {running ? `${state.done} / ${images.length}` : formatFileSize(totalBytes)}
         </span>
-        <span className="cowork-att-sep" aria-hidden="true" />
-        <span className="cowork-att-icon-btn" aria-hidden="true">
+        <span className="fellow-att-sep" aria-hidden="true" />
+        <span className="fellow-att-icon-btn" aria-hidden="true">
           {running ? <Spinner size="s" label="받는 중" /> : <Icon name="download" size={14} />}
         </span>
       </button>
@@ -311,16 +311,16 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
   const files = attachments.filter((a) => !a.isImage && !a.mimeType.toLowerCase().startsWith("audio/"));
 
   return (
-    <div className="cowork-attach-list">
+    <div className="fellow-attach-list">
       {images.length > 0 ? (
-        <div className="cowork-attach-img-grid" data-count={Math.min(images.length, 3)}>
+        <div className="fellow-attach-img-grid" data-count={Math.min(images.length, 3)}>
           {images.map((img, index) => {
             const thumbSrc = img.thumbnailUrl ?? img.url;
             return (
               <button
                 key={img.id}
                 type="button"
-                className="cowork-attach-img-btn"
+                className="fellow-attach-img-btn"
                 onClick={() => onPreviewImage?.({ images, index, canSaveAll: true })}
                 aria-label={`${img.fileName} 크게 보기`}
               >
@@ -331,9 +331,9 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
                   width={img.width}
                   height={img.height}
                   dominantColor={img.dominantColor}
-                  className="cowork-attach-img-frame"
+                  className="fellow-attach-img-frame"
                 />
-                <span className="cowork-att-thumb-badge cowork-tabular">
+                <span className="fellow-att-thumb-badge fellow-tabular">
                   {formatFileSize(img.sizeBytes)}
                 </span>
               </button>
@@ -344,7 +344,7 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
       {images.length > 1 ? <ImageSaveAllRow images={images} /> : null}
 
       {audios.length > 0 ? (
-        <div className="cowork-att-rows">
+        <div className="fellow-att-rows">
           {audios.map((audio) => (
             <AudioAttachmentPillRow key={audio.id} file={audio} />
           ))}
@@ -352,23 +352,23 @@ export function AttachmentCardList({ attachments, onPreviewImage }: AttachmentCa
       ) : null}
 
       {files.length > 0 ? (
-        <div className="cowork-att-rows">
+        <div className="fellow-att-rows">
           {files.map((file) => (
-            <div key={file.id} className="cowork-att-pill-frame">
+            <div key={file.id} className="fellow-att-pill-frame">
               <a
                 href={resolveHostAssetUrl(file.url)}
                 download={file.fileName}
-                className="cowork-att-row cowork-att-row-link"
+                className="fellow-att-row fellow-att-row-link"
               >
-                <span className="cowork-att-type-icon" aria-hidden="true">
+                <span className="fellow-att-type-icon" aria-hidden="true">
                   <Icon name={fileIconForMime(file.mimeType, file.fileName)} variant="duotone" size={15} />
                 </span>
-                <span className="cowork-att-name" title={file.fileName}>
+                <span className="fellow-att-name" title={file.fileName}>
                   {file.fileName}
                 </span>
-                <span className="cowork-att-size cowork-tabular">{formatFileSize(file.sizeBytes)}</span>
-                <span className="cowork-att-sep" aria-hidden="true" />
-                <span className="cowork-att-icon-btn" aria-hidden="true">
+                <span className="fellow-att-size fellow-tabular">{formatFileSize(file.sizeBytes)}</span>
+                <span className="fellow-att-sep" aria-hidden="true" />
+                <span className="fellow-att-icon-btn" aria-hidden="true">
                   <Icon name="download" size={14} />
                 </span>
               </a>
@@ -420,7 +420,7 @@ function LightboxSaveCapsule({ gallery }: { gallery: ImageGallery }) {
   };
 
   return (
-    <div className="cowork-liquid-glass-capsule cowork-lightbox-actions">
+    <div className="fellow-liquid-glass-capsule fellow-lightbox-actions">
       <a
         href={resolveHostAssetUrl(attachment.url)}
         download={attachment.fileName}
@@ -442,10 +442,10 @@ function LightboxSaveCapsule({ gallery }: { gallery: ImageGallery }) {
       </a>
       {showOsShareBtn ? (
         <>
-          <span className="cowork-att-sep" aria-hidden="true" />
+          <span className="fellow-att-sep" aria-hidden="true" />
           <button
             type="button"
-            className="cowork-lightbox-save-all"
+            className="fellow-lightbox-save-all"
             aria-label={`${attachment.fileName} 공유`}
             aria-disabled={sharingOs}
             onClick={() => void handleOsShare()}
@@ -457,10 +457,10 @@ function LightboxSaveCapsule({ gallery }: { gallery: ImageGallery }) {
       ) : null}
       {canSaveAll ? (
         <>
-          <span className="cowork-att-sep" aria-hidden="true" />
+          <span className="fellow-att-sep" aria-hidden="true" />
           <button
             type="button"
-            className="cowork-lightbox-save-all cowork-tabular"
+            className="fellow-lightbox-save-all fellow-tabular"
             aria-label={`이미지 ${images.length}장 모두 저장`}
             aria-disabled={all.state.status === "running"}
             onClick={all.save}
@@ -543,16 +543,16 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
     <div
       ref={dialogRef}
       tabIndex={-1}
-      className="cowork-lightbox-backdrop"
+      className="fellow-lightbox-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={attachment.fileName}
       onClick={onClose}
     >
-      <div className="cowork-lightbox-bar" onClick={(e) => e.stopPropagation()}>
-        <div className="cowork-lightbox-meta">
+      <div className="fellow-lightbox-bar" onClick={(e) => e.stopPropagation()}>
+        <div className="fellow-lightbox-meta">
           <strong>{attachment.fileName}</strong>
-          <span className="cowork-tabular">
+          <span className="fellow-tabular">
             {hasMultiple ? (
               <>
                 <span aria-live="polite">
@@ -567,14 +567,14 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
         <LightboxSaveCapsule gallery={gallery} />
         <button
           type="button"
-          className="cowork-liquid-glass-btn shrink-0"
+          className="fellow-liquid-glass-btn shrink-0"
           aria-label="닫기"
           onClick={onClose}
         >
           <Icon name="close" size={17} />
         </button>
       </div>
-      <div className="cowork-lightbox-stage" onClick={(e) => e.stopPropagation()}>
+      <div className="fellow-lightbox-stage" onClick={(e) => e.stopPropagation()}>
         <SmoothImage
           key={attachment.id}
           src={attachment.displayUrl ?? attachment.url}
@@ -585,15 +585,15 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
           dominantColor={attachment.dominantColor}
           fit="contain"
           loading="eager"
-          className="cowork-lightbox-img-frame"
-          imgClassName="cowork-lightbox-img"
+          className="fellow-lightbox-img-frame"
+          imgClassName="fellow-lightbox-img"
         />
         {hasMultiple ? (
           <>
             {/* 양 끝에서도 키보드 초점을 잃지 않도록 disabled 대신 aria-disabled를 씁니다. */}
             <button
               type="button"
-              className="cowork-liquid-glass-btn cowork-lightbox-nav"
+              className="fellow-liquid-glass-btn fellow-lightbox-nav"
               data-side="prev"
               aria-label="이전 이미지"
               aria-disabled={index === 0}
@@ -603,7 +603,7 @@ export function ImageLightbox({ gallery, onNavigate, onClose }: ImageLightboxPro
             </button>
             <button
               type="button"
-              className="cowork-liquid-glass-btn cowork-lightbox-nav"
+              className="fellow-liquid-glass-btn fellow-lightbox-nav"
               data-side="next"
               aria-label="다음 이미지"
               aria-disabled={index === images.length - 1}

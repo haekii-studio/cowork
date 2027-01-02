@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { meQueryOptions } from "@/shared/api/cowork-api";
+import { meQueryOptions } from "@/shared/api/fellow-api";
 import { canViewBuilderSources } from "@/shared/lib/permissions";
 import { Icon } from "@/shared/ui/icon";
 
@@ -37,7 +37,7 @@ export function BuilderMobileHeader() {
           <span>워크스페이스</span>
         </Link>
         <span className="text-[13.5px] font-semibold tracking-[-0.02em] text-normal">
-          Cowork 빌더
+          Fellow 빌더
         </span>
         <span className="w-16" aria-hidden="true" />
       </div>

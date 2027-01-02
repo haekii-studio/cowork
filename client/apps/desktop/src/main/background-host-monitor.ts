@@ -5,7 +5,7 @@ import {
   type HostBackgroundStateMap,
   type HostBackgroundStatus,
   type HostProfile,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import type { HostIdentityGuard } from "./host-client.js";
 
 const PING_INTERVAL_MS = 25_000;
@@ -29,7 +29,7 @@ interface NotificationPayload {
 }
 
 /**
- * 비활성 Cowork 호스트의 알림을 Electron Main 프로세스에서 경량 WebSocket(일회용 WS 티켓 인증)으로 수신해
+ * 비활성 Fellow 호스트의 알림을 Electron Main 프로세스에서 경량 WebSocket(일회용 WS 티켓 인증)으로 수신해
  * 배지 상태 IPC와 OS 네이티브 알림을 전달합니다.
  */
 export class BackgroundHostMonitor {
@@ -197,7 +197,7 @@ export class BackgroundHostMonitor {
     const authHeaders = {
       Authorization: `Bearer ${accessToken}`,
       Accept: "application/json",
-      "User-Agent": `Cowork Desktop/${this.appVersion} (${process.platform})`,
+      "User-Agent": `Fellow Desktop/${this.appVersion} (${process.platform})`,
     };
 
     try {

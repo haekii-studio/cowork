@@ -42,8 +42,8 @@ function isOutsideDialogBackdrop(target: EventTarget | null, x: number, y: numbe
 function isSheetBackdropTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (
-    target.classList.contains("cowork-phone-more-backdrop") ||
-    target.classList.contains("cowork-ws-aside-backdrop")
+    target.classList.contains("fellow-phone-more-backdrop") ||
+    target.classList.contains("fellow-ws-aside-backdrop")
   ) {
     return true;
   }

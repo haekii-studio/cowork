@@ -9,7 +9,7 @@ import {
   SegmentedControl,
   Spinner,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type { CatalogItemType, CatalogSkillFileSummary } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Icon } from "@/shared/ui/icon";
@@ -82,8 +82,8 @@ export function BuilderSkillPreviewDialog({
   );
 
   const fileDetailQuery = useQuery({
-    queryKey: coworkQueryKeys.pluginSkillFile(slug, selectedPath, itemType),
-    queryFn: () => coworkApi.plugins.getSkillFile(slug, selectedPath, itemType),
+    queryKey: fellowQueryKeys.pluginSkillFile(slug, selectedPath, itemType),
+    queryFn: () => fellowApi.plugins.getSkillFile(slug, selectedPath, itemType),
     enabled: Boolean(open && !isEntry && selectedPath),
   });
 
@@ -93,7 +93,7 @@ export function BuilderSkillPreviewDialog({
     isEntry || /\.(md|mdx|markdown)$/i.test(selectedPath);
 
   const rawDownloadUrl = !isEntry
-    ? coworkApi.plugins.getSkillFileRawUrl(slug, selectedPath, itemType)
+    ? fellowApi.plugins.getSkillFileRawUrl(slug, selectedPath, itemType)
     : null;
 
   const allPaths = [entryFileName, ...refFiles.map((f) => f.relPath)];
@@ -212,7 +212,7 @@ export function BuilderSkillPreviewDialog({
         ) : !displayContent.trim() ? (
           <p className="text-[13px] text-quiet py-8 text-center m-0">작성된 내용이 아직 없어요.</p>
         ) : isMarkdown && viewMode === "rendered" ? (
-          <div className="cowork-doc-markdown text-[14px] leading-[1.65] text-normal break-words">
+          <div className="fellow-doc-markdown text-[14px] leading-[1.65] text-normal break-words">
             <ChatMarkdown
               content={displayContent}
               stripFrontmatter

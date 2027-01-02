@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Callout, Select, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { WorkspaceSmtpView } from "@/shared/api/types";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
@@ -26,8 +26,8 @@ const SMTP_PROVIDER_PRESETS = [
 
 export function AdminSmtpPanel() {
   const smtpQuery = useQuery({
-    queryKey: coworkQueryKeys.smtpSettings,
-    queryFn: () => coworkApi.smtp.get(),
+    queryKey: fellowQueryKeys.smtpSettings,
+    queryFn: () => fellowApi.smtp.get(),
   });
 
   if (smtpQuery.isLoading || !smtpQuery.data) {
@@ -85,7 +85,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      coworkApi.smtp.update({
+      fellowApi.smtp.update({
         enabled,
         requireEmailMfa: enabled ? requireEmailMfa : false,
         host: host.trim() || null,
@@ -96,7 +96,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
         fromAddress: fromAddress.trim() || null,
       }),
     onSuccess: (updated) => {
-      queryClient.setQueryData(coworkQueryKeys.smtpSettings, updated);
+      queryClient.setQueryData(fellowQueryKeys.smtpSettings, updated);
       setPassword("");
       setClearPassword(false);
       setFormError(null);
@@ -110,7 +110,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
   });
 
   const testMutation = useMutation({
-    mutationFn: (to: string) => coworkApi.smtp.sendTest(to),
+    mutationFn: (to: string) => fellowApi.smtp.sendTest(to),
     onSuccess: (res) => {
       if (res.delivered) {
         setTestFeedback({ ok: true, text: "테스트 메일을 발송했어요." });
@@ -191,7 +191,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
               />
               {enabled ? "사용 중" : "꺼짐"}
             </span>
-            <CoworkToggle
+            <FellowToggle
               checked={enabled}
               ariaLabel="메일 발송 사용"
               onChange={(next) => {
@@ -218,7 +218,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
                 : "메일 발송을 켜면 설정할 수 있어요."}
             </span>
           </div>
-          <CoworkToggle
+          <FellowToggle
             checked={enabled && requireEmailMfa}
             disabled={!enabled}
             ariaLabel="로그인 이메일 2단계 인증"
@@ -292,7 +292,7 @@ function SmtpSettingsEditor({ initial }: { initial: WorkspaceSmtpView }) {
             <TextField
               id="smtp-from"
               type="email"
-              placeholder="cowork@haekii.example"
+              placeholder="fellow@haekii.example"
               value={fromAddress}
               onChange={(e) => setFromAddress(e.target.value)}
               className="font-mono"

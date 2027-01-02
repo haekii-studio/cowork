@@ -51,7 +51,7 @@ export class LocalCatalogMediaStorage implements CatalogMediaStoragePort {
       );
     }
 
-    const mediaDir = path.resolve(getEnv().COWORK_UPLOAD_DIR, "catalog");
+    const mediaDir = path.resolve(getEnv().FELLOW_UPLOAD_DIR, "catalog");
     await fs.mkdir(mediaDir, { recursive: true });
 
     const filename = `${crypto.randomUUID()}.${ext}`;
@@ -78,7 +78,7 @@ export class LocalCatalogMediaStorage implements CatalogMediaStoragePort {
       return null;
     }
 
-    const mediaDir = path.resolve(getEnv().COWORK_UPLOAD_DIR, "catalog");
+    const mediaDir = path.resolve(getEnv().FELLOW_UPLOAD_DIR, "catalog");
     const resolved = path.resolve(mediaDir, trimmed);
     if (!resolved.startsWith(`${mediaDir}${path.sep}`)) {
       return null;

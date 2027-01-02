@@ -5,7 +5,7 @@ import {
   createDefaultAgentExtras,
   normalizeAgentHandle,
 } from "@/features/admin/agent-extras-adapter";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import {
@@ -68,7 +68,7 @@ export function AdminAgentCreateModal({
   const createMutation = useMutation({
     mutationFn: () => {
       const defaults = createDefaultAgentExtras("new", name.trim());
-      return coworkApi.assistant.createBot({
+      return fellowApi.assistant.createBot({
         scope: "org",
         name: name.trim(),
         description: description.trim(),
@@ -87,7 +87,7 @@ export function AdminAgentCreateModal({
       });
     },
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots });
       toast.show({ title: `'${created.name}' 에이전트를 만들었어요.`, color: "success" });
       reset();
       onCreated(created.id);
@@ -112,13 +112,13 @@ export function AdminAgentCreateModal({
   const content = (
     <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="cowork-mobile-bar border-b border-surface/70">
-          <div className="cowork-mobile-bar-left min-w-0">
+        <header className="fellow-mobile-bar border-b border-surface/70">
+          <div className="fellow-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={handleClose}
-              className="cowork-liquid-glass-btn shrink-0"
+              className="fellow-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -216,7 +216,7 @@ export function AdminAgentCreateModal({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-create-agent-modal"
+      id="fellow-create-agent-modal"
       open={open}
       label="새 에이전트"
       onClose={handleClose}

@@ -17,7 +17,7 @@ import {
   useUpdateMyPresence,
   PRESENCE_META,
 } from "@/features/workspace/presence-adapter";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel, isAdminRole } from "@/shared/lib/permissions";
@@ -31,8 +31,8 @@ import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 export const Route = createFileRoute("/_app/account/")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.myPreferences,
-      queryFn: () => coworkApi.auth.getMyPreferences(),
+      queryKey: fellowQueryKeys.myPreferences,
+      queryFn: () => fellowApi.auth.getMyPreferences(),
       staleTime: 30_000,
     }),
   component: AccountIndexPage,
@@ -72,19 +72,19 @@ function AccountMobileMenu() {
     path === "/account" ? "/account/profile" : path;
 
   return (
-    <div className="cowork-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
-      <header className="cowork-mobile-bar" data-surface="lowered">
-        <div className="cowork-mobile-bar-left">
+    <div className="fellow-mobile-menu-page min-h-dvh bg-surface-lowered flex flex-col relative">
+      <header className="fellow-mobile-bar" data-surface="lowered">
+        <div className="fellow-mobile-bar-left">
           <h1 className="text-[20px] leading-[26px] tracking-[-0.025em] font-bold text-normal pl-1">
             내 설정
           </h1>
         </div>
-        <div className="cowork-mobile-bar-right">
+        <div className="fellow-mobile-bar-right">
           <button
             type="button"
             aria-label="설정 닫기"
             onClick={() => void navigate({ to: "/" })}
-            className="cowork-liquid-glass-btn shrink-0"
+            className="fellow-liquid-glass-btn shrink-0"
           >
             <Icon name="close" size={17} />
           </button>
@@ -115,13 +115,13 @@ function AccountMobileMenu() {
           </div>
         </div>
 
-        <section aria-label="개인 설정 메뉴" className="cowork-settings-mobile-group">
-          <div className="cowork-settings-mobile-card">
+        <section aria-label="개인 설정 메뉴" className="fellow-settings-mobile-group">
+          <div className="fellow-settings-mobile-card">
             {ACCOUNT_NAV_ITEMS.filter((item) => !item.desktopOnly || isDesktopRuntime()).map((item) => (
               <Link
                 key={item.id ?? item.to}
                 to={mobileTarget(item.to)}
-                className="cowork-settings-mobile-row active:bg-surface-raised transition-colors"
+                className="fellow-settings-mobile-row active:bg-surface-raised transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon name={item.icon} variant="linear" size={19} className="text-quiet shrink-0" />
@@ -129,7 +129,7 @@ function AccountMobileMenu() {
                     {item.label}
                   </span>
                 </div>
-                <span className="cowork-settings-mobile-row-end" aria-hidden="true">
+                <span className="fellow-settings-mobile-row-end" aria-hidden="true">
                   <Icon name="chevron-right" size={16} />
                 </span>
               </Link>
@@ -138,11 +138,11 @@ function AccountMobileMenu() {
         </section>
 
         {isAdmin ? (
-          <section aria-label="워크스페이스 관리" className="cowork-settings-mobile-group">
-            <div className="cowork-settings-mobile-card">
+          <section aria-label="워크스페이스 관리" className="fellow-settings-mobile-group">
+            <div className="fellow-settings-mobile-card">
               <Link
                 to="/admin"
-                className="cowork-settings-mobile-row active:bg-surface-raised transition-colors"
+                className="fellow-settings-mobile-row active:bg-surface-raised transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon name="settings" variant="linear" size={19} className="text-quiet shrink-0" />
@@ -150,7 +150,7 @@ function AccountMobileMenu() {
                     워크스페이스 관리
                   </span>
                 </div>
-                <span className="cowork-settings-mobile-row-end" aria-hidden="true">
+                <span className="fellow-settings-mobile-row-end" aria-hidden="true">
                   <Icon name="chevron-right" size={16} />
                 </span>
               </Link>
@@ -182,7 +182,7 @@ function AccountProfileStatusEditor({
   user,
   savedPrefs,
 }: {
-  user: ReturnType<typeof useSuspenseQuery<Awaited<ReturnType<typeof coworkApi.auth.me>>>>["data"];
+  user: ReturnType<typeof useSuspenseQuery<Awaited<ReturnType<typeof fellowApi.auth.me>>>>["data"];
   savedPrefs: AccountProfilePrefs;
 }) {
   const queryClient = useQueryClient();
@@ -232,7 +232,7 @@ function AccountProfileStatusEditor({
 
   const saveProfileMutation = useMutation({
     mutationFn: () =>
-      coworkApi.auth.updateMe({
+      fellowApi.auth.updateMe({
         displayName: trimmedDisplayName,
         title: title.trim(),
         avatarMember: avatarDraft.member,
@@ -243,12 +243,12 @@ function AccountProfileStatusEditor({
       }),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(user.id) }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingDirectory }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.me }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.memberDetail(user.id) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingDirectory }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams }),
       ]);
     },
   });
@@ -378,7 +378,7 @@ function AccountProfileStatusEditor({
                     </span>
                     {isSyncingPresence ? (
                       <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0 cowork-presence-syncing"
+                        className="w-1.5 h-1.5 rounded-full shrink-0 fellow-presence-syncing"
                         style={{ backgroundColor: PRESENCE_META[myPresence.status].color }}
                         title="상태 동기화 중"
                         aria-label="상태 동기화 중"

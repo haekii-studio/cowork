@@ -32,11 +32,11 @@ export function BuilderSidebar({
     : null;
 
   return (
-    <nav className="cowork-ws-sidebar" aria-label="빌더 사이드바">
-      <div className="flex-1 min-h-0 cowork-sb-scroll flex flex-col gap-3 pt-1.5">
+    <nav className="fellow-ws-sidebar" aria-label="빌더 사이드바">
+      <div className="flex-1 min-h-0 fellow-sb-scroll flex flex-col gap-3 pt-1.5">
         <Link
           to="/"
-          className="cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2 text-[13px] font-medium text-quiet transition-colors"
+          className="fellow-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2 text-[13px] font-medium text-quiet transition-colors"
         >
           <Icon name="arrow-left" size={16} className="shrink-0" />
           <span className="truncate">워크스페이스로</span>
@@ -46,7 +46,7 @@ export function BuilderSidebar({
           <Link
             to="/builder"
             activeOptions={{ exact: true }}
-            className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+            className={`fellow-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
               isHomeActive
                 ? "bg-surface-selected text-normal font-semibold"
                 : "text-quiet font-medium"
@@ -65,7 +65,7 @@ export function BuilderSidebar({
           {canViewSources ? (
             <Link
               to="/builder/sources"
-              className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+              className={`fellow-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
                 isSourcesActive
                   ? "bg-surface-selected text-normal font-semibold"
                   : "text-quiet font-medium"
@@ -84,7 +84,7 @@ export function BuilderSidebar({
 
           <Link
             to="/builder/plugins"
-            className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+            className={`fellow-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
               isPluginsActive
                 ? "bg-surface-selected text-normal font-semibold"
                 : "text-quiet font-medium"
@@ -97,7 +97,7 @@ export function BuilderSidebar({
 
           <Link
             to="/builder/tester"
-            className={`cowork-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
+            className={`fellow-sb-nav-item h-[32px] px-2.5 rounded-[8px] flex items-center gap-2.5 text-[13px] transition-colors ${
               isTesterActive
                 ? "bg-surface-selected text-normal font-semibold"
                 : "text-quiet font-medium"
@@ -131,7 +131,7 @@ export function BuilderSidebar({
                     key={item.id}
                     to="/builder/docs/local-agents"
                     search={item.id === "local-agents" ? {} : { section: item.id }}
-                    className={`cowork-sb-nav-item h-[30px] px-2.5 rounded-[8px] flex items-center text-[12.5px] transition-colors ${
+                    className={`fellow-sb-nav-item h-[30px] px-2.5 rounded-[8px] flex items-center text-[12.5px] transition-colors ${
                       active
                         ? "bg-surface-selected text-normal font-semibold"
                         : "text-quiet font-medium"

@@ -7,14 +7,14 @@ import type {
   ProviderInstallMethod,
   ProviderUpdateItem,
   UpdateChannel,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import {
   getDesktopBridge,
   isDesktopRuntime,
   isLocalProvidersUiEnabled,
   openExternalUrl,
 } from "@/shared/platform/runtime";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import {
@@ -112,8 +112,8 @@ export function DesktopUpdatesSettingsView() {
         backTo="/account"
         description={
           showLocalProviders
-            ? "Cowork 데스크톱 앱과 로컬 CLI 프로바이더 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
-            : "Cowork 데스크톱 앱 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
+            ? "Fellow 데스크톱 앱과 로컬 CLI 프로바이더 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
+            : "Fellow 데스크톱 앱 업데이트는 데스크톱 앱에서만 관리할 수 있어요."
         }
       >
         <Callout color="info">
@@ -177,8 +177,8 @@ export function DesktopUpdatesSettingsView() {
       backTo="/account"
       description={
         showLocalProviders
-          ? "Cowork 데스크톱 앱과 PC에 설치된 로컬 프로바이더 CLI(Claude · Codex · Antigravity)를 한곳에서 최신 상태로 유지해요."
-          : "Cowork 데스크톱 앱을 최신 버전으로 유지하고 릴리스 채널을 선택해요."
+          ? "Fellow 데스크톱 앱과 PC에 설치된 로컬 프로바이더 CLI(Claude · Codex · Antigravity)를 한곳에서 최신 상태로 유지해요."
+          : "Fellow 데스크톱 앱을 최신 버전으로 유지하고 릴리스 채널을 선택해요."
       }
       headerAction={
         <div className="flex items-center gap-2 shrink-0">
@@ -204,10 +204,10 @@ export function DesktopUpdatesSettingsView() {
         </div>
       }
     >
-      {/* Cowork 데스크톱 앱 자체 업데이트 */}
-      <section aria-label="Cowork 데스크톱 앱" className="flex flex-col gap-3">
+      {/* Fellow 데스크톱 앱 자체 업데이트 */}
+      <section aria-label="Fellow 데스크톱 앱" className="flex flex-col gap-3">
         <h2 className="text-[12px] font-semibold tracking-[0.02em] text-quiet m-0">
-          Cowork 데스크톱 앱
+          Fellow 데스크톱 앱
         </h2>
 
         {!appState ? (
@@ -220,7 +220,7 @@ export function DesktopUpdatesSettingsView() {
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[14.5px] font-semibold text-normal">Cowork Desktop</span>
+                  <span className="text-[14.5px] font-semibold text-normal">Fellow Desktop</span>
                   <span className="text-[12px] text-quiet tabular-nums">v{appState.currentVersion}</span>
                   <span
                     className={`inline-flex items-center h-5 px-2 rounded-full text-[11px] font-medium ${appMeta.className}`}
@@ -284,7 +284,7 @@ export function DesktopUpdatesSettingsView() {
                 <ProgressBar
                   value={appState.downloadPercent ?? 0}
                   max={100}
-                  label="Cowork 데스크톱 앱 다운로드 진행률"
+                  label="Fellow 데스크톱 앱 다운로드 진행률"
                 />
                 <div className="flex items-center justify-between text-[11.5px] font-mono text-quiet">
                   <span>{appState.downloadPercent ?? 0}%</span>
@@ -457,10 +457,10 @@ export function DesktopUpdatesSettingsView() {
                 <span className="text-[12.5px] text-quiet">
                   {showLocalProviders
                     ? "앱 실행 시와 주기적으로 데스크톱 앱 및 로컬 프로바이더 새 버전을 확인해요."
-                    : "앱 실행 시와 주기적으로 Cowork 데스크톱 앱 새 버전을 확인해요."}
+                    : "앱 실행 시와 주기적으로 Fellow 데스크톱 앱 새 버전을 확인해요."}
                 </span>
               </div>
-              <CoworkToggle
+              <FellowToggle
                 checked={settings.autoCheck}
                 ariaLabel="자동 업데이트 확인"
                 onChange={(next) => void updateUpdaterSettings({ autoCheck: next })}
@@ -476,7 +476,7 @@ export function DesktopUpdatesSettingsView() {
                   패키징된 설치판에서 새 릴리스를 발견하면 백그라운드에서 미리 내려받아요.
                 </span>
               </div>
-              <CoworkToggle
+              <FellowToggle
                 checked={settings.autoDownload}
                 ariaLabel="데스크톱 앱 자동 다운로드"
                 onChange={(next) => void updateUpdaterSettings({ autoDownload: next })}
@@ -515,7 +515,7 @@ export function DesktopUpdatesSettingsView() {
                   실행 중인 로컬 대화가 없을 때 새 버전이 있는 CLI 에이전트를 자동으로 업데이트해요.
                 </span>
               </div>
-              <CoworkToggle
+              <FellowToggle
                 checked={settings.autoUpdateProviders}
                 ariaLabel="유휴 시 로컬 프로바이더 자동 업데이트"
                 onChange={(next) => void updateUpdaterSettings({ autoUpdateProviders: next })}

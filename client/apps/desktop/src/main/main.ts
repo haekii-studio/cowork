@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BrowserWindow, app, dialog, session, shell, systemPreferences } from "electron";
-import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract";
+import { DESKTOP_IPC_CHANNELS } from "@fellow/desktop-contract";
 import { BackgroundHostMonitor } from "./background-host-monitor.js";
 import { HostIdentityGuard } from "./host-client.js";
 import { readWindowState, registerIpcHandlers } from "./ipc.js";
@@ -33,6 +33,7 @@ import { computeNextZoomLevel, resolveZoomShortcutAction } from "./zoom-shortcut
 const LOCAL_PROVIDERS_ENABLED = false;
 
 const devServerUrl =
+  process.env.FELLOW_DEV_SERVER_URL?.trim() ||
   process.env.COWORK_DEV_SERVER_URL?.trim() ||
   process.env.COOP_DEV_SERVER_URL?.trim() ||
   null;
@@ -47,7 +48,7 @@ const MAC_TITLEBAR_HEIGHT = 36;
 registerPrivilegedSchemes();
 configureLinuxSecretStore();
 if (process.platform === "win32") {
-  app.setAppUserModelId("org.haekii.cowork.desktop");
+  app.setAppUserModelId("org.haekii.fellow.desktop");
 }
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -111,7 +112,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     backgroundColor: "#14161b",
-    title: "Cowork",
+    title: "Fellow",
     ...(appIconPath && !isMac ? { icon: appIconPath } : {}),
     titleBarStyle: isMac ? "hiddenInset" : "hidden",
     ...(isMac

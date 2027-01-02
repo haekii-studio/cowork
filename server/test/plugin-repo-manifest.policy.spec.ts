@@ -4,8 +4,8 @@ import {
   parsePublicIndexManifest,
 } from "../src/modules/catalog/domain/git-connection/plugin-repo-manifest.policy";
 
-describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () => {
-  it(".cowork-plugin/plugin.json + app 중첩 블록 + skills + .mcp.json + 상대 로고 경로를 파싱한다", () => {
+describe("ADR-0021 .fellow-plugin/* exclusive plugin-repo-manifest.policy", () => {
+  it(".fellow-plugin/plugin.json + app 중첩 블록 + skills + .mcp.json + 상대 로고 경로를 파싱한다", () => {
     const bundle = parsePluginRepoBundle({
       commitSha: "abc1234",
       repoFullName: "acme/design-tools",
@@ -13,7 +13,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
       webUrl: "https://github.com/acme/design-tools",
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "design-workspace",
             title: "디자인 워크스페이스",
@@ -103,7 +103,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
     expect(bundle.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
   });
 
-  it("logo 필드 생략 시 .cowork-plugin/logo.{png,svg,...}를 자동 감지하고 상위 경로 탈출은 차단한다", () => {
+  it("logo 필드 생략 시 .fellow-plugin/logo.{png,svg,...}를 자동 감지하고 상위 경로 탈출은 차단한다", () => {
     const autoDetected = parsePluginRepoBundle({
       commitSha: "logo001",
       repoFullName: "acme/auto-logo",
@@ -111,13 +111,13 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
       webUrl: "https://github.com/acme/auto-logo",
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({ slug: "auto-logo", title: "자동 로고" }),
         },
       ],
       logoFiles: [
         {
-          path: ".cowork-plugin/logo.png",
+          path: ".fellow-plugin/logo.png",
           buffer: Buffer.from("fake"),
           mimeType: "image/png",
         },
@@ -126,7 +126,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
     });
     expect(autoDetected.plugins[0]?.logoRef).toEqual({
       kind: "file",
-      path: ".cowork-plugin/logo.png",
+      path: ".fellow-plugin/logo.png",
     });
 
     const escaped = parsePluginRepoBundle({
@@ -136,7 +136,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
       webUrl: "https://github.com/acme/escape-logo",
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "escape-logo",
             title: "탈출 시도",
@@ -152,9 +152,9 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
     ).toBe(true);
   });
 
-  it(".cowork-plugin/* 없는 저장소(.claude-plugin/ 또는 맨 스킬만 있는 저장소)는 0개와 NO_COWORK_PLUGIN_MANIFEST를 반환한다", () => {
+  it(".fellow-plugin/* 없는 저장소(.claude-plugin/ 또는 맨 스킬만 있는 저장소)는 0개와 NO_FELLOW_PLUGIN_MANIFEST를 반환한다", () => {
     const bundle = parsePluginRepoBundle({
-      commitSha: "noncowork",
+      commitSha: "nonfellow",
       repoFullName: "acme/claude-only",
       defaultBranch: "main",
       webUrl: "https://github.com/acme/claude-only",
@@ -177,18 +177,18 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
     expect(bundle.plugins).toHaveLength(0);
     expect(bundle.detectedManifests).toHaveLength(0);
     expect(
-      bundle.diagnostics.some((d) => d.code === "NO_COWORK_PLUGIN_MANIFEST"),
+      bundle.diagnostics.some((d) => d.code === "NO_FELLOW_PLUGIN_MANIFEST"),
     ).toBe(true);
   });
 
-  it(".cowork-plugin/marketplace.json 1레포 = N플러그인을 파싱하고 { source: 'local', path } 및 .. 탈출 차단을 지원한다", () => {
+  it(".fellow-plugin/marketplace.json 1레포 = N플러그인을 파싱하고 { source: 'local', path } 및 .. 탈출 차단을 지원한다", () => {
     const bundle = parsePluginRepoBundle({
       commitSha: "def5678",
       repoFullName: "acme/plugin-pack",
       defaultBranch: "main",
       webUrl: "https://github.com/acme/plugin-pack",
       marketplaceJson: {
-        path: ".cowork-plugin/marketplace.json",
+        path: ".fellow-plugin/marketplace.json",
         content: JSON.stringify({
           plugins: [
             { name: "alpha", source: "./plugins/alpha", description: "알파 플러그인" },
@@ -203,11 +203,11 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
       },
       pluginJsonFiles: [
         {
-          path: "plugins/alpha/.cowork-plugin/plugin.json",
+          path: "plugins/alpha/.fellow-plugin/plugin.json",
           content: JSON.stringify({ slug: "alpha", title: "Alpha", version: "1.0.0" }),
         },
         {
-          path: "plugins/beta/.cowork-plugin/plugin.json",
+          path: "plugins/beta/.fellow-plugin/plugin.json",
           content: JSON.stringify({
             slug: "beta",
             title: "Beta",
@@ -248,7 +248,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
       webUrl: "https://github.com/acme/leaky",
       pluginJsonFiles: [
         {
-          path: ".cowork-plugin/plugin.json",
+          path: ".fellow-plugin/plugin.json",
           content: JSON.stringify({ slug: "leaky", title: "Leaky" }),
         },
       ],
@@ -289,7 +289,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
     expect(serialized).not.toContain(fakeApiKey);
   });
 
-  it("공개 인덱스 .cowork-plugin/marketplace.json에서 사설망·로컬·자격증명 URL을 차단하고 공개 HTTP(S)만 반환한다", () => {
+  it("공개 인덱스 .fellow-plugin/marketplace.json에서 사설망·로컬·자격증명 URL을 차단하고 공개 HTTP(S)만 반환한다", () => {
     const parsed = parsePublicIndexManifest(
       JSON.stringify({
         plugins: [
@@ -310,7 +310,7 @@ describe("ADR-0021 .cowork-plugin/* exclusive plugin-repo-manifest.policy", () =
           },
         ],
       }),
-      ".cowork-plugin/marketplace.json",
+      ".fellow-plugin/marketplace.json",
     );
 
     expect(parsed.entries.map((e) => e.slug)).toEqual(["public-kit"]);

@@ -8,7 +8,7 @@ import type {
   DirectoryUserSummary,
 } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import {
   CALENDAR_SCOPE_LABELS,
@@ -51,7 +51,7 @@ interface CalendarMobileViewProps {
 
 /**
  * CAL-1M 모바일 TimeTree식 2단 캘린더 뷰 (< md).
- * - cowork-mobile-bar Liquid Glass 상단 바 (홈 뒤로가기 · 월 이동 · 레이어 · +)
+ * - fellow-mobile-bar Liquid Glass 상단 바 (홈 뒤로가기 · 월 이동 · 레이어 · +)
  * - 상단 컴팩트 7열 월간 달력(오늘 원형 강조 + 컬러 도트 1~3개)
  * - 하단 선택 날짜 풀블리드 오픈 리스트(px-5, 외곽 박스 금지, PhoneBar 여백 확보)
  */
@@ -95,11 +95,11 @@ export function CalendarMobileView({
   return (
     <div className="md:hidden flex-1 min-h-0 flex flex-col bg-surface">
       {/* Liquid Glass 상단 바 */}
-      <header className="cowork-mobile-bar">
-        <div className="cowork-mobile-bar-left gap-1.5 min-w-0">
+      <header className="fellow-mobile-bar">
+        <div className="fellow-mobile-bar-left gap-1.5 min-w-0">
           <Link
             to="/"
-            className="cowork-liquid-glass-btn shrink-0"
+            className="fellow-liquid-glass-btn shrink-0"
             aria-label="홈으로 돌아가기"
           >
             <Icon name="arrow-left" size={17} />
@@ -135,10 +135,10 @@ export function CalendarMobileView({
           </div>
         </div>
 
-        <div className="cowork-mobile-bar-right gap-1.5 shrink-0">
+        <div className="fellow-mobile-bar-right gap-1.5 shrink-0">
           <button
             type="button"
-            className="cowork-liquid-glass-btn !w-auto !px-2.5 gap-1 text-[12px] font-medium tabular-nums"
+            className="fellow-liquid-glass-btn !w-auto !px-2.5 gap-1 text-[12px] font-medium tabular-nums"
             aria-label="레이어 및 보기 설정"
             onClick={() => setLayerSheetOpen(true)}
           >
@@ -147,7 +147,7 @@ export function CalendarMobileView({
           </button>
           <button
             type="button"
-            className="cowork-liquid-primary-pill !w-[calc(2rem*var(--hkui-sys-scale-field))] !p-0"
+            className="fellow-liquid-primary-pill !w-[calc(2rem*var(--hkui-sys-scale-field))] !p-0"
             aria-label="새 일정 추가"
             onClick={onCreateAtSelectedDate}
           >
@@ -254,7 +254,7 @@ export function CalendarMobileView({
 
           {selectedDayEvents.length === 0 ? (
             <div className="py-6">
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 layout="compact"
                 title="등록된 일정이 없어요"
@@ -326,7 +326,7 @@ export function CalendarMobileView({
         open={layerSheetOpen}
         label="캘린더 레이어 및 옵션"
         size="s"
-        className="cowork-flush-dialog"
+        className="fellow-flush-dialog"
         onClose={() => setLayerSheetOpen(false)}
       >
         <div className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full">

@@ -4,10 +4,10 @@ import type {
   DiscoveredLocalMcpServer,
   LocalMcpKeyValue,
   SavedLocalMcpServer,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import { getDesktopBridge, isDesktopRuntime } from "@/shared/platform/runtime";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -94,11 +94,11 @@ export function LocalMcpSettingsView() {
         title="도구 / MCP"
         mobileTitle="도구 / MCP"
         backTo="/account"
-        description="Cowork 데스크톱 앱에서만 PC의 로컬 MCP 설정을 탐색하고 가져올 수 있어요."
+        description="Fellow 데스크톱 앱에서만 PC의 로컬 MCP 설정을 탐색하고 가져올 수 있어요."
       >
         <Callout color="info">
           <p>
-            브라우저에서는 로컬 에이전트 설정 파일을 읽을 수 없어요. Cowork 데스크톱 앱을 사용해
+            브라우저에서는 로컬 에이전트 설정 파일을 읽을 수 없어요. Fellow 데스크톱 앱을 사용해
             주세요.
           </p>
         </Callout>
@@ -294,7 +294,7 @@ export function LocalMcpSettingsView() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <CoworkToggle
+                  <FellowToggle
                     checked={srv.enabled}
                     ariaLabel={`${srv.name} 활성화`}
                     onChange={(next) => void handleToggleSaved(srv, next)}
@@ -397,7 +397,7 @@ export function LocalMcpSettingsView() {
 
       {/* 시크릿 재입력 모달 */}
       <ResponsiveFormDialog
-        id="cowork-mcp-secret-dialog"
+        id="fellow-mcp-secret-dialog"
         open={secretDraftServer !== null}
         label="MCP 시크릿 값 재입력"
         size="s"
@@ -462,7 +462,7 @@ export function LocalMcpSettingsView() {
 
       {/* 직접 추가 모달 */}
       <ResponsiveFormDialog
-        id="cowork-mcp-add-dialog"
+        id="fellow-mcp-add-dialog"
         open={addOpen}
         label="MCP 서버 직접 추가"
         size="s"

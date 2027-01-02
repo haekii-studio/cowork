@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { meQueryOptions } from "@/shared/api/cowork-api";
+import { meQueryOptions } from "@/shared/api/fellow-api";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { PublicBrandingView } from "@/shared/api/types";
 import { hasPermission } from "@/shared/lib/permissions";
 import { isDesktopRuntime, isLocalProvidersUiEnabled } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkBrandMark } from "@/shared/ui/shell-icons";
+import { FellowBrandMark } from "@/shared/ui/shell-icons";
 import {
   ACCOUNT_NAV_ITEMS,
   ADMIN_NAV_GROUPS,
@@ -94,14 +94,14 @@ export function SettingsShell({
         />
         <span>{item.label}</span>
         {item.disabled && item.soonLabel ? (
-          <span className="cowork-settings-nav-soon">{item.soonLabel}</span>
+          <span className="fellow-settings-nav-soon">{item.soonLabel}</span>
         ) : null}
       </>
     );
 
     if (item.disabled) {
       return (
-        <span key={key} className="cowork-settings-nav-item" aria-disabled="true">
+        <span key={key} className="fellow-settings-nav-item" aria-disabled="true">
           {content}
         </span>
       );
@@ -113,7 +113,7 @@ export function SettingsShell({
         to={item.to}
         search={item.search as never}
         activeOptions={{ exact: Boolean(item.exact) }}
-        className="cowork-settings-nav-item"
+        className="fellow-settings-nav-item"
         aria-current={active ? "page" : undefined}
       >
         {content}
@@ -133,9 +133,9 @@ export function SettingsShell({
           className="text-quiet shrink-0"
         />
         <span className="truncate">{item.label}</span>
-        <span className="cowork-settings-mobile-row-end" aria-hidden="true">
+        <span className="fellow-settings-mobile-row-end" aria-hidden="true">
           {item.disabled && item.soonLabel ? (
-            <span className="cowork-settings-nav-soon">{item.soonLabel}</span>
+            <span className="fellow-settings-nav-soon">{item.soonLabel}</span>
           ) : (
             <Icon name="chevron-right" size={16} />
           )}
@@ -145,7 +145,7 @@ export function SettingsShell({
 
     if (item.disabled) {
       return (
-        <span key={key} className="cowork-settings-mobile-row" aria-disabled="true">
+        <span key={key} className="fellow-settings-mobile-row" aria-disabled="true">
           {content}
         </span>
       );
@@ -157,7 +157,7 @@ export function SettingsShell({
         to={item.to}
         search={item.search as never}
         activeOptions={{ exact: Boolean(item.exact) }}
-        className="cowork-settings-mobile-row"
+        className="fellow-settings-mobile-row"
         aria-current={active ? "page" : undefined}
         onClick={() => setMobileMenuOpen(false)}
       >
@@ -167,13 +167,13 @@ export function SettingsShell({
   };
 
   return (
-    <div className="cowork-settings-shell" data-space={space}>
+    <div className="fellow-settings-shell" data-space={space}>
       <aside
-        className="cowork-settings-nav"
+        className="fellow-settings-nav"
         aria-label={space === "admin" ? "설정 내비게이션" : "계정 설정 메뉴"}
       >
-        <div className="cowork-settings-nav-inner">
-          <div className="cowork-settings-brand" title={branding.name}>
+        <div className="fellow-settings-nav-inner">
+          <div className="fellow-settings-brand" title={branding.name}>
             {branding.hasCustomLogo ? (
               <img
                 src={resolveHostAssetUrl(branding.logoUrl)}
@@ -181,16 +181,16 @@ export function SettingsShell({
                 className="w-5 h-5 rounded-[4px] object-contain shrink-0"
               />
             ) : (
-              <CoworkBrandMark size={20} className="text-normal" />
+              <FellowBrandMark size={20} className="text-normal" />
             )}
             <span className="truncate">{branding.name}</span>
           </div>
 
           {groups.map((group) => (
             <div key={group.label}>
-              <div className="cowork-settings-nav-divider" role="separator" />
-              <nav className="cowork-settings-nav-group" aria-label={`${group.label} 설정`}>
-                <div className="cowork-settings-nav-group-label">{group.label}</div>
+              <div className="fellow-settings-nav-divider" role="separator" />
+              <nav className="fellow-settings-nav-group" aria-label={`${group.label} 설정`}>
+                <div className="fellow-settings-nav-group-label">{group.label}</div>
                 {group.items.map(renderDesktopItem)}
               </nav>
             </div>
@@ -198,10 +198,10 @@ export function SettingsShell({
         </div>
       </aside>
 
-      <div className="cowork-settings-mobile-bar">
+      <div className="fellow-settings-mobile-bar">
         <button
           type="button"
-          className="cowork-liquid-glass-btn"
+          className="fellow-liquid-glass-btn"
           aria-label="설정 목록 열기"
           onClick={() => setMobileMenuOpen(true)}
         >
@@ -209,7 +209,7 @@ export function SettingsShell({
         </button>
         <button
           type="button"
-          className="cowork-liquid-glass-btn"
+          className="fellow-liquid-glass-btn"
           aria-label="설정 닫기"
           onClick={closeSettings}
         >
@@ -219,18 +219,18 @@ export function SettingsShell({
 
       {mobileMenuOpen ? (
         <div
-          className="cowork-settings-mobile-menu"
+          className="fellow-settings-mobile-menu"
           role="dialog"
           aria-modal="true"
           aria-label="설정 메뉴"
         >
-          <div className="cowork-settings-mobile-menu-head">
-            <h2 className="cowork-settings-mobile-menu-title">
+          <div className="fellow-settings-mobile-menu-head">
+            <h2 className="fellow-settings-mobile-menu-title">
               {space === "admin" ? "설정" : "내 설정"}
             </h2>
             <button
               type="button"
-              className="cowork-liquid-glass-btn"
+              className="fellow-liquid-glass-btn"
               aria-label="설정 닫기"
               onClick={closeSettings}
             >
@@ -239,29 +239,29 @@ export function SettingsShell({
           </div>
 
           {groups.map((group) => (
-            <div key={group.label} className="cowork-settings-mobile-group">
-              <div className="cowork-settings-mobile-group-label">{group.label}</div>
-              <div className="cowork-settings-mobile-card">{group.items.map(renderMobileItem)}</div>
+            <div key={group.label} className="fellow-settings-mobile-group">
+              <div className="fellow-settings-mobile-group-label">{group.label}</div>
+              <div className="fellow-settings-mobile-card">{group.items.map(renderMobileItem)}</div>
             </div>
           ))}
         </div>
       ) : null}
 
-      <main id="cowork-main-content" tabIndex={-1} className="cowork-settings-content">
-        <div className="cowork-settings-stage">
-          <div className="cowork-settings-column" data-hkui-transition-content="">
+      <main id="fellow-main-content" tabIndex={-1} className="fellow-settings-content">
+        <div className="fellow-settings-stage">
+          <div className="fellow-settings-column" data-hkui-transition-content="">
             {children}
           </div>
-          <div className="cowork-settings-escape-rail">
+          <div className="fellow-settings-escape-rail">
             <button
               type="button"
-              className="cowork-liquid-glass-btn"
+              className="fellow-liquid-glass-btn"
               aria-label="설정 닫기"
               onClick={closeSettings}
             >
               <Icon name="close" size={17} />
             </button>
-            <span className="cowork-settings-escape-hint" aria-hidden="true">
+            <span className="fellow-settings-escape-hint" aria-hidden="true">
               ESC
             </span>
           </div>

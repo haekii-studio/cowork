@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Callout, Spinner, useToast } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type { PushProvider, PushSubscriptionStatus, PushSubscriptionView } from "@/shared/api/types";
 import { formatRelativeDate } from "@/shared/lib/format-date";
 import {
@@ -178,22 +178,22 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
   }, [desktop]);
 
   const configQuery = useQuery({
-    queryKey: coworkQueryKeys.pushConfig,
-    queryFn: () => coworkApi.notifications.getPushConfig(),
+    queryKey: fellowQueryKeys.pushConfig,
+    queryFn: () => fellowApi.notifications.getPushConfig(),
     staleTime: 60_000,
     enabled: !desktop,
   });
 
   const subscriptionsQuery = useQuery({
-    queryKey: coworkQueryKeys.pushSubscriptions,
-    queryFn: () => coworkApi.notifications.listPushSubscriptions(),
+    queryKey: fellowQueryKeys.pushSubscriptions,
+    queryFn: () => fellowApi.notifications.listPushSubscriptions(),
     staleTime: 15_000,
     enabled: !desktop,
   });
 
   const testPushMutation = useMutation({
     mutationFn: (subscriptionId?: string) =>
-      coworkApi.notifications.sendTestPush(subscriptionId ? { subscriptionId } : undefined),
+      fellowApi.notifications.sendTestPush(subscriptionId ? { subscriptionId } : undefined),
     onSuccess: (result) => {
       if (result.delivered > 0) {
         toast.show({
@@ -207,7 +207,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
           description: "다시 연결 버튼으로 이 기기 구독을 갱신해 주세요.",
           color: "warning",
         });
-        void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pushSubscriptions });
+        void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pushSubscriptions });
       } else {
         toast.show({
           title: "전달할 활성 기기가 없어요.",
@@ -225,10 +225,10 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
   });
 
   const deleteDeviceMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.notifications.deletePushSubscription(id),
+    mutationFn: (id: string) => fellowApi.notifications.deletePushSubscription(id),
     onSuccess: async () => {
       toast.show({ title: "기기 푸시 등록을 해제했어요.", color: "neutral" });
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pushSubscriptions });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pushSubscriptions });
       await refreshLocalState();
     },
     onError: () => {
@@ -248,7 +248,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
               데스크톱 OS 알림 · 시스템 트레이로 동작 중이에요
             </span>
             <span className="text-[12.5px] text-quiet">
-              창을 닫아도 시스템 트레이에 상주해 알림을 계속 받아요. 앱을 완전히 끝내려면 트레이 아이콘 우클릭에서 &lsquo;Cowork 종료&rsquo;를 선택하세요.
+              창을 닫아도 시스템 트레이에 상주해 알림을 계속 받아요. 앱을 완전히 끝내려면 트레이 아이콘 우클릭에서 &lsquo;Fellow 종료&rsquo;를 선택하세요.
             </span>
           </div>
         </Callout>
@@ -281,7 +281,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
     try {
       const result = await subscribeCurrentBrowserPush();
       await refreshLocalState();
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pushSubscriptions });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pushSubscriptions });
       if (result.ok) {
         toast.show({ title: "이 기기 웹 푸시를 연결했어요.", color: "success" });
       } else if (result.reason === "denied" || result.reason === "unsupported") {
@@ -299,7 +299,7 @@ export function PushDevicesSection({ pushEnabled }: PushDevicesSectionProps) {
     try {
       await unsubscribeCurrentBrowserPush();
       await refreshLocalState();
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pushSubscriptions });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pushSubscriptions });
       toast.show({ title: "이 기기 웹 푸시를 해제했어요.", color: "neutral" });
     } finally {
       setUnsubscribing(false);

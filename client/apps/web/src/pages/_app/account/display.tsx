@@ -1,15 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Button, SegmentedControl } from "@haekii-studio/ui-react";
 import {
-  useCoworkTheme,
-  type CoworkArtworkDitherStyle,
-  type CoworkColorScheme,
-  type CoworkDepth,
-  type CoworkMaterial,
-  type CoworkScale,
-  type CoworkShellLayout,
+  useFellowTheme,
+  type FellowArtworkDitherStyle,
+  type FellowColorScheme,
+  type FellowDepth,
+  type FellowMaterial,
+  type FellowScale,
+  type FellowShellLayout,
 } from "@/shared/model/theme-store";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { SettingRow } from "@/shared/ui/setting-row";
@@ -38,7 +38,7 @@ function AccountDisplayPage() {
     setArtworkDitherStyle,
     artworkShimmer,
     setArtworkShimmer,
-  } = useCoworkTheme();
+  } = useFellowTheme();
 
   const materialLabel = material === "frost" ? "프로스트" : "솔리드";
   const depthLabel = depth === "raised" ? "입체" : "면";
@@ -60,7 +60,7 @@ function AccountDisplayPage() {
               size="m"
               fit="content"
               value={scheme}
-              onValueChange={(value) => setScheme(value as CoworkColorScheme)}
+              onValueChange={(value) => setScheme(value as FellowColorScheme)}
               options={[
                 { value: "system", label: "시스템" },
                 { value: "light", label: "라이트" },
@@ -79,7 +79,7 @@ function AccountDisplayPage() {
               size="m"
               fit="content"
               value={layout}
-              onValueChange={(value) => setLayout(value as CoworkShellLayout)}
+              onValueChange={(value) => setLayout(value as FellowShellLayout)}
               options={[
                 { value: "inset", label: "Inset" },
                 { value: "flat", label: "Flat" },
@@ -97,7 +97,7 @@ function AccountDisplayPage() {
               size="m"
               fit="content"
               value={scale}
-              onValueChange={(value) => setScale(value as CoworkScale)}
+              onValueChange={(value) => setScale(value as FellowScale)}
               options={[
                 { value: "95", label: "작게" },
                 { value: "100", label: "기본" },
@@ -124,7 +124,7 @@ function AccountDisplayPage() {
 
         {/* 실시간 미리보기 무대 */}
         <div
-          className="cowork-dot-stage relative rounded-[14px] border border-surface p-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden"
+          className="fellow-dot-stage relative rounded-[14px] border border-surface p-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden"
           aria-label="재질 및 입체감 미리보기"
         >
           <div className="flex flex-wrap items-center gap-2.5">
@@ -134,12 +134,12 @@ function AccountDisplayPage() {
             <Button variant="outlined" size="m">
               보조 버튼
             </Button>
-            <div className="cowork-liquid-glass-capsule px-2.5 gap-1.5">
+            <div className="fellow-liquid-glass-capsule px-2.5 gap-1.5">
               <Icon name="sparkles" size={14} className="text-quiet" />
               <span className="text-[12px] font-medium text-normal">플로팅 캡슐</span>
             </div>
           </div>
-          <div className="cowork-menu-popover flex items-center gap-2 px-3 py-2 min-w-[160px]">
+          <div className="fellow-menu-popover flex items-center gap-2 px-3 py-2 min-w-[160px]">
             <Icon name="layers" size={15} className="text-quiet shrink-0" />
             <div className="flex flex-col leading-tight">
               <span className="text-[12px] font-medium text-normal">떠 있는 표면</span>
@@ -160,7 +160,7 @@ function AccountDisplayPage() {
                 size="m"
                 fit="content"
                 value={material}
-                onValueChange={(value) => setMaterial(value as CoworkMaterial)}
+                onValueChange={(value) => setMaterial(value as FellowMaterial)}
                 options={[
                   { value: "solid", label: "솔리드" },
                   { value: "frost", label: "프로스트" },
@@ -178,7 +178,7 @@ function AccountDisplayPage() {
                 size="m"
                 fit="content"
                 value={depth}
-                onValueChange={(value) => setDepth(value as CoworkDepth)}
+                onValueChange={(value) => setDepth(value as FellowDepth)}
                 options={[
                   { value: "flat", label: "면" },
                   { value: "raised", label: "입체" },
@@ -205,7 +205,7 @@ function AccountDisplayPage() {
                 fit="equal"
                 className="w-full sm:w-auto"
                 value={artworkDitherStyle}
-                onValueChange={(value) => setArtworkDitherStyle(value as CoworkArtworkDitherStyle)}
+                onValueChange={(value) => setArtworkDitherStyle(value as FellowArtworkDitherStyle)}
                 options={[
                   { value: "bayer", label: "베이어" },
                   { value: "halftone", label: "컬러 도트" },
@@ -219,7 +219,7 @@ function AccountDisplayPage() {
             title="배경 아트워크 물결 쉬머"
             description="로그인 배경에 천천히 빛이 흔들리는 효과를 켜요. 모션 축소 설정이 켜져 있으면 멈춰요."
             control={
-              <CoworkToggle
+              <FellowToggle
                 checked={artworkShimmer}
                 ariaLabel="배경 아트워크 물결 쉬머"
                 onChange={setArtworkShimmer}

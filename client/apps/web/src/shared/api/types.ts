@@ -1860,7 +1860,7 @@ export type MessagingWsEvent =
   | { type: "presence.changed"; userId: string; presenceStatus: PresenceStatus };
 
 // ============================================================================
-// Cowork 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)
+// Fellow 다중 Git 호스팅 1:N 연동 타입 (ADR 0009)
 // ============================================================================
 
 export type GitProvider = "github" | "gitlab" | "gitea";

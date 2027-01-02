@@ -115,7 +115,7 @@ export function buildRecoveryPageDataUrl(
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<title>Cowork 복구 안내</title>
+<title>Fellow 복구 안내</title>
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, "Pretendard", sans-serif; background: ${bg}; color: ${text}; }
@@ -131,7 +131,7 @@ export function buildRecoveryPageDataUrl(
 <body>
   <main class="card">
     <h1>화면이 반복해서 중단되었어요</h1>
-    <p>안전을 위해 자동 새로고침을 멈췄습니다. 아래 버튼을 눌러 Cowork를 다시 불러오거나, 문제가 계속되면 앱을 다시 실행해 주세요.</p>
+    <p>안전을 위해 자동 새로고침을 멈췄습니다. 아래 버튼을 눌러 Fellow를 다시 불러오거나, 문제가 계속되면 앱을 다시 실행해 주세요.</p>
     <div class="code">${safeReason}</div>
     <div><a class="btn" href="${safeOrigin}">다시 불러오기</a></div>
   </main>

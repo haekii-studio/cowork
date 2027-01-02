@@ -14,7 +14,7 @@ import type {
   LocalProviderUpdateRequest,
   SavedLocalMcpServer,
   SaveLocalMcpServerRequest,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import { discoverLocalMcpServers } from "../mcp/local-mcp-discovery.js";
 import type { ProcessTreeTracker } from "../process/windows-job.js";
 import { AntigravityProviderDriver } from "./drivers/antigravity-driver.js";

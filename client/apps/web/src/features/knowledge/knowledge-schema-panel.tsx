@@ -13,7 +13,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import type {
   KnowledgeConstraintRuleKind,
   KnowledgeEntityTypeView,
@@ -62,7 +62,7 @@ export function KnowledgeSchemaPanel({
 
   const toggleConstraintMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      coworkApi.ontology.updateConstraint(id, { enabled }),
+      fellowApi.ontology.updateConstraint(id, { enabled }),
     onSuccess: async (_res, vars) => {
       await invalidateAll();
       toast.show({
@@ -79,7 +79,7 @@ export function KnowledgeSchemaPanel({
   });
 
   const deleteTypeMutation = useMutation({
-    mutationFn: (slug: string) => coworkApi.ontology.deleteEntityType(slug),
+    mutationFn: (slug: string) => fellowApi.ontology.deleteEntityType(slug),
     onSuccess: async () => {
       await invalidateAll();
       setDeleteTypeTarget(null);
@@ -94,7 +94,7 @@ export function KnowledgeSchemaPanel({
   });
 
   const deleteRelMutation = useMutation({
-    mutationFn: (key: string) => coworkApi.ontology.deleteRelationType(key),
+    mutationFn: (key: string) => fellowApi.ontology.deleteRelationType(key),
     onSuccess: async () => {
       await invalidateAll();
       setDeleteRelTarget(null);
@@ -168,12 +168,12 @@ export function KnowledgeSchemaPanel({
                       <div className="text-[13px] font-medium text-normal truncate">
                         {item.label}
                       </div>
-                      <div className="cowork-mono text-[11px] text-quiet truncate">{item.slug}</div>
+                      <div className="fellow-mono text-[11px] text-quiet truncate">{item.slug}</div>
                     </div>
                   </div>
                 </td>
                 <td className="whitespace-nowrap">
-                  <span className="cowork-mono text-[12px] text-normal">{item.keyPrefix}</span>
+                  <span className="fellow-mono text-[12px] text-normal">{item.keyPrefix}</span>
                 </td>
                 <td className="min-w-0">
                   {item.requiredFields.length > 0 ? (
@@ -255,7 +255,7 @@ export function KnowledgeSchemaPanel({
             {relationTypes.map((rel) => (
               <tr key={rel.key}>
                 <td className="min-w-0">
-                  <span className="cowork-mono text-[12px] text-normal truncate block">
+                  <span className="fellow-mono text-[12px] text-normal truncate block">
                     {rel.key}
                   </span>
                 </td>
@@ -355,7 +355,7 @@ export function KnowledgeSchemaPanel({
                       </Badge>
                     ) : null}
                   </div>
-                  <div className="cowork-mono text-[11px] text-quiet truncate">{rule.code}</div>
+                  <div className="fellow-mono text-[11px] text-quiet truncate">{rule.code}</div>
                 </td>
                 <td className="whitespace-nowrap">
                   <Badge color="neutral" variant="outlined" size="xs">
@@ -474,7 +474,7 @@ function AddEntityTypeDialog({
       const prefixNamespace = normalizedPrefix.split(".")[0]?.trim() || "";
       const resolvedNamespace =
         namespace.trim() || prefixNamespace || cleanSlug.replace(/s$/, "") || cleanSlug;
-      return coworkApi.ontology.createEntityType({
+      return fellowApi.ontology.createEntityType({
         slug: cleanSlug,
         label: label.trim(),
         keyPrefix: normalizedPrefix,
@@ -536,7 +536,7 @@ function AddEntityTypeDialog({
             <TextField
               variant="filled"
               size="s"
-              className="cowork-mono"
+              className="fellow-mono"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
             />
@@ -553,7 +553,7 @@ function AddEntityTypeDialog({
             <TextField
               variant="filled"
               size="s"
-              className="cowork-mono"
+              className="fellow-mono"
               value={keyPrefix}
               onChange={(e) => setKeyPrefix(e.target.value)}
             />
@@ -562,7 +562,7 @@ function AddEntityTypeDialog({
             <TextField
               variant="filled"
               size="s"
-              className="cowork-mono"
+              className="fellow-mono"
               value={namespace}
               onChange={(e) => setNamespace(e.target.value)}
             />
@@ -617,7 +617,7 @@ function AddRelationTypeDialog({
 
   const createMutation = useMutation({
     mutationFn: () =>
-      coworkApi.ontology.createRelationType({
+      fellowApi.ontology.createRelationType({
         key: key.trim(),
         label: label.trim(),
         inverseLabel: inverseLabel.trim(),
@@ -674,7 +674,7 @@ function AddRelationTypeDialog({
           <TextField
             variant="filled"
             size="s"
-            className="cowork-mono"
+            className="fellow-mono"
             value={key}
             onChange={(e) => setKey(e.target.value)}
           />
@@ -761,7 +761,7 @@ function AddConstraintDialog({
       if (ruleKind === "required_relation") config.relationType = paramValue.trim();
       if (ruleKind === "required_field") config.field = paramValue.trim();
       if (ruleKind === "expiring_soon") config.days = Number(paramValue) || 14;
-      return coworkApi.ontology.createConstraint({
+      return fellowApi.ontology.createConstraint({
         code: code.trim(),
         label: label.trim(),
         targetType,
@@ -816,7 +816,7 @@ function AddConstraintDialog({
             <TextField
               variant="filled"
               size="s"
-              className="cowork-mono"
+              className="fellow-mono"
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
@@ -892,7 +892,7 @@ function AddConstraintDialog({
             <TextField
               variant="filled"
               size="s"
-              className="cowork-mono"
+              className="fellow-mono"
               placeholder="예: owner"
               value={paramValue}
               onChange={(e) => setParamValue(e.target.value)}

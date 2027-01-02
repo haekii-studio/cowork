@@ -2,8 +2,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, Tooltip, useToast } from "@haekii-studio/ui-react";
-import { useCoworkTheme } from "@/shared/model/theme-store";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { useFellowTheme } from "@/shared/model/theme-store";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { isAdminRole } from "@/shared/lib/permissions";
 import {
@@ -11,7 +11,7 @@ import {
   restoreAppsCaches,
   snapshotAppsCaches,
 } from "@/shared/lib/optimistic-apps";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { Page } from "@/shared/ui/layout/page";
 import {
@@ -36,7 +36,7 @@ export function InAppHost({
   initialConsentPreview = false,
 }: InAppHostProps) {
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { scheme } = useCoworkTheme();
+  const { scheme } = useFellowTheme();
   const resolvedMode: "light" | "dark" =
     scheme === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -53,8 +53,8 @@ export function InAppHost({
   const [previewDismissed, setPreviewDismissed] = useState(false);
 
   const appQuery = useQuery({
-    queryKey: coworkQueryKeys.appDetail(slug),
-    queryFn: () => coworkApi.apps.get(slug),
+    queryKey: fellowQueryKeys.appDetail(slug),
+    queryFn: () => fellowApi.apps.get(slug),
   });
 
   const app = appQuery.data;
@@ -114,18 +114,18 @@ export function InAppHost({
 
   const pinMutation = useMutation({
     mutationFn: (nextPinned: boolean) =>
-      coworkApi.apps.install(slug, { scope: "personal", pinned: nextPinned }),
+      fellowApi.apps.install(slug, { scope: "personal", pinned: nextPinned }),
     onMutate: async (nextPinned: boolean) => {
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: coworkQueryKeys.appDetail(slug) }),
-        queryClient.cancelQueries({ queryKey: coworkQueryKeys.apps }),
+        queryClient.cancelQueries({ queryKey: fellowQueryKeys.appDetail(slug) }),
+        queryClient.cancelQueries({ queryKey: fellowQueryKeys.apps }),
       ]);
       const snapshot = snapshotAppsCaches(queryClient, slug);
       patchAppsPinnedCache(queryClient, slug, nextPinned);
       return { snapshot };
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData(coworkQueryKeys.appDetail(slug), updated);
+      queryClient.setQueryData(fellowQueryKeys.appDetail(slug), updated);
       toast.show({
         title: updated.pinned ? "사이드바에 앱을 고정했어요." : "앱 고정을 해제했어요.",
         color: "success",
@@ -144,7 +144,7 @@ export function InAppHost({
       });
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps });
     },
   });
 
@@ -165,9 +165,9 @@ export function InAppHost({
       maxWidth="full"
       actions={
         app ? (
-          <div className="cowork-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
+          <div className="fellow-row" style={{ gap: "var(--hkui-sys-space-2xs)" }}>
             {deepLinkPath ? (
-              <Badge variant="outlined" size="xs" className="cowork-desktop-only cowork-mono">
+              <Badge variant="outlined" size="xs" className="fellow-desktop-only fellow-mono">
                 {deepLinkPath}
               </Badge>
             ) : null}
@@ -175,7 +175,7 @@ export function InAppHost({
               color={app.authMode === "oauth" ? "brand" : "neutral"}
               variant="filled"
               size="xs"
-              className="cowork-desktop-only"
+              className="fellow-desktop-only"
             >
               {app.authMode === "oauth" ? "OAuth 2.0" : "무인증"}
             </Badge>
@@ -186,7 +186,7 @@ export function InAppHost({
                 start={<Icon name="settings" size={14} />}
                 render={<Link to="/admin/apps/$slug" params={{ slug: app.slug }} />}
               >
-                <span className="cowork-desktop-only">앱 관리</span>
+                <span className="fellow-desktop-only">앱 관리</span>
               </Button>
             ) : null}
             {mode === "admin" ? (
@@ -196,7 +196,7 @@ export function InAppHost({
                 start={<Icon name="compass" size={14} />}
                 render={<Link to="/plugins/$slug" params={{ slug: app.slug }} search={{ itemType: "app" }} />}
               >
-                <span className="cowork-desktop-only">플러그인 상세</span>
+                <span className="fellow-desktop-only">플러그인 상세</span>
               </Button>
             ) : null}
             {mode === "user" ? (
@@ -204,7 +204,7 @@ export function InAppHost({
                 <Button
                   variant={app.pinned ? "filled" : "plain"}
                   size="s"
-                  className="cowork-header-icon-btn"
+                  className="fellow-header-icon-btn"
                   aria-label={app.pinned ? "사이드바 고정 해제" : "사이드바에 고정"}
                   aria-busy={pinMutation.isPending}
                   onClick={() => {
@@ -216,7 +216,7 @@ export function InAppHost({
                     name="bookmark"
                     variant={app.pinned ? "solid" : "linear"}
                     size={16}
-                    className={pinMutation.isPending ? "cowork-presence-syncing" : undefined}
+                    className={pinMutation.isPending ? "fellow-presence-syncing" : undefined}
                   />
                 </Button>
               </Tooltip>
@@ -225,7 +225,7 @@ export function InAppHost({
               <Button
                 variant="plain"
                 size="s"
-                className="cowork-header-icon-btn cowork-desktop-only"
+                className="fellow-header-icon-btn fellow-desktop-only"
                 aria-label="인앱 새로고침"
                 onClick={() => setReloadNonce((n) => n + 1)}
               >
@@ -237,7 +237,7 @@ export function InAppHost({
                 <Button
                   variant="plain"
                   size="s"
-                  className="cowork-header-icon-btn cowork-desktop-only"
+                  className="fellow-header-icon-btn fellow-desktop-only"
                   aria-label="새 창으로 열기"
                   render={<a href={iframeSrc} target="_blank" rel="noopener noreferrer" />}
                 >
@@ -250,11 +250,11 @@ export function InAppHost({
       }
     >
       {appQuery.isLoading ? (
-        <div className="cowork-app-host-state">
+        <div className="fellow-app-host-state">
           <Spinner label="인앱 불러오는 중" />
         </div>
       ) : appQuery.isError ? (
-        <div className="cowork-app-host-state">
+        <div className="fellow-app-host-state">
           {(() => {
             const err = appQuery.error;
             const status = err instanceof ProblemDetailsError ? err.status : 0;
@@ -280,7 +280,7 @@ export function InAppHost({
                   ? "인터넷 연결이 복구되면 다시 시도해 주세요."
                   : "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
             return (
-              <CoworkEmptyState
+              <FellowEmptyState
                 stage
                 kind={kind}
                 title={title}
@@ -301,8 +301,8 @@ export function InAppHost({
           })()}
         </div>
       ) : !app || !iframeSrc ? (
-        <div className="cowork-app-host-state">
-          <CoworkEmptyState
+        <div className="fellow-app-host-state">
+          <FellowEmptyState
             stage
             kind={mode === "admin" ? "no-access" : "not-found"}
             title={
@@ -323,13 +323,13 @@ export function InAppHost({
         const iframeAllow =
           mode === "admin" ? undefined : buildAppIframeAllow(app.browserPermissions);
         return (
-          <div className="cowork-app-host-frame-wrap">
+          <div className="fellow-app-host-frame-wrap">
             <iframe
               key={`${iframeSrc}-${reloadNonce}-${iframeAllow ?? ""}`}
               ref={iframeRef}
               src={iframeSrc}
               title={mode === "admin" ? `${app.title} 관리` : app.title}
-              className="cowork-app-host-iframe"
+              className="fellow-app-host-iframe"
               sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
               allow={iframeAllow}
               referrerPolicy="strict-origin-when-cross-origin"

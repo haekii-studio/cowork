@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type {
   AdminMessagingPolicyView,
   ClockFormat,
@@ -104,8 +104,8 @@ const DEFAULT_CHAT_PREFS: AccountChatPrefs = {
 
 export function useMyPreferencesQuery() {
   return useQuery({
-    queryKey: coworkQueryKeys.myPreferences,
-    queryFn: () => coworkApi.auth.getMyPreferences(),
+    queryKey: fellowQueryKeys.myPreferences,
+    queryFn: () => fellowApi.auth.getMyPreferences(),
     staleTime: 30_000,
   });
 }
@@ -152,9 +152,9 @@ export function useSavePreferencesMutation() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: (payload: Partial<Omit<UserPreferencesView, "statusUpdatedAt" | "updatedAt">>) =>
-      coworkApi.auth.updateMyPreferences(payload),
+      fellowApi.auth.updateMyPreferences(payload),
     onSuccess: (updated) => {
-      queryClient.setQueryData(coworkQueryKeys.myPreferences, updated);
+      queryClient.setQueryData(fellowQueryKeys.myPreferences, updated);
     },
   });
   return useCallback(

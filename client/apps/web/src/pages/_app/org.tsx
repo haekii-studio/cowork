@@ -7,13 +7,13 @@ import { AGENT_ENGINE_META, resolveAgentExtras } from "@/features/admin";
 import { resolveTeamColorStyle, resolveTeamExtras } from "@/features/admin";
 import { ProfileCard } from "@/features/profile-card";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type { ChatRoomKind, DirectoryBotSummary, TeamView, UserView } from "@/shared/api/types";
 import { getRoleLabel, hasPermission } from "@/shared/lib/permissions";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { BotAvatar } from "@/shared/ui/bot-avatar";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
@@ -25,12 +25,12 @@ export const Route = createFileRoute("/_app/org")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.messagingDirectory,
-        queryFn: () => coworkApi.messaging.directory(),
+        queryKey: fellowQueryKeys.messagingDirectory,
+        queryFn: () => fellowApi.messaging.directory(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.teams,
-        queryFn: () => coworkApi.teams.list(),
+        queryKey: fellowQueryKeys.teams,
+        queryFn: () => fellowApi.teams.list(),
       }),
     ]),
   component: OrgDirectoryPage,
@@ -76,35 +76,35 @@ function OrgDirectoryPage() {
   const canReadDirectory = hasPermission(me, "directory.read");
 
   const directoryQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingDirectory,
-    queryFn: () => coworkApi.messaging.directory(),
+    queryKey: fellowQueryKeys.messagingDirectory,
+    queryFn: () => fellowApi.messaging.directory(),
     staleTime: 30_000,
   });
 
   const teamsQuery = useQuery({
-    queryKey: coworkQueryKeys.teams,
-    queryFn: () => coworkApi.teams.list(),
+    queryKey: fellowQueryKeys.teams,
+    queryFn: () => fellowApi.teams.list(),
     staleTime: 30_000,
   });
 
   const usersDetailQuery = useQuery({
-    queryKey: coworkQueryKeys.users,
-    queryFn: () => coworkApi.auth.listUsers(),
+    queryKey: fellowQueryKeys.users,
+    queryFn: () => fellowApi.auth.listUsers(),
     enabled: canReadDirectory,
     staleTime: 30_000,
   });
 
   const roomsQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRooms,
-    queryFn: () => coworkApi.messaging.listRooms(),
+    queryKey: fellowQueryKeys.messagingRooms,
+    queryFn: () => fellowApi.messaging.listRooms(),
     staleTime: 15_000,
   });
 
   const startChatMutation = useMutation({
     mutationFn: (payload: { kind: ChatRoomKind; targetUserId?: string; targetBotId?: string }) =>
-      coworkApi.messaging.createOrOpenRoom(payload),
+      fellowApi.messaging.createOrOpenRoom(payload),
     onSuccess: async (room) => {
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       await navigate({ to: "/messages/$roomId", params: { roomId: room.id } });
     },
     onError: (err) => {
@@ -274,11 +274,11 @@ function OrgDirectoryPage() {
   if (isMobile) {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
-        <header className="cowork-mobile-bar">
-          <div className="cowork-mobile-bar-left gap-2">
+        <header className="fellow-mobile-bar">
+          <div className="fellow-mobile-bar-left gap-2">
             <Link
               to="/"
-              className="cowork-liquid-glass-btn shrink-0"
+              className="fellow-liquid-glass-btn shrink-0"
               aria-label="홈으로 돌아가기"
             >
               <Icon name="arrow-left" size={17} />
@@ -336,7 +336,7 @@ function OrgDirectoryPage() {
           ) : tab === "members" ? (
             memberRows.length === 0 ? (
               <div className="px-5 py-10">
-                <CoworkEmptyState
+                <FellowEmptyState
                   size="m"
                   kind={search.trim() ? "search" : "empty"}
                   title="일치하는 멤버가 없어요"
@@ -416,7 +416,7 @@ function OrgDirectoryPage() {
           ) : tab === "agents" ? (
             filteredAgents.length === 0 ? (
               <div className="px-5 py-10">
-                <CoworkEmptyState
+                <FellowEmptyState
                   size="m"
                   kind={search.trim() ? "search" : "empty"}
                   title="일치하는 에이전트가 없어요"
@@ -468,7 +468,7 @@ function OrgDirectoryPage() {
                               <span className="text-[14.5px] font-medium text-normal truncate">
                                 {bot.name}
                               </span>
-                              <span className="cowork-ai-tag" aria-label="에이전트">
+                              <span className="fellow-ai-tag" aria-label="에이전트">
                                 AI
                               </span>
                             </div>
@@ -495,7 +495,7 @@ function OrgDirectoryPage() {
             )
           ) : filteredTeams.length === 0 ? (
             <div className="px-5 py-10">
-              <CoworkEmptyState
+              <FellowEmptyState
                 size="m"
                 kind={search.trim() ? "search" : "empty"}
                 title="등록된 팀이 없어요"
@@ -610,7 +610,7 @@ function OrgDirectoryPage() {
           </div>
         ) : tab === "members" ? (
           memberRows.length === 0 ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               stage
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "조건에 맞는 멤버가 없어요" : "표시할 멤버가 없어요"}
@@ -631,7 +631,7 @@ function OrgDirectoryPage() {
               }
             />
           ) : (
-            <Table className="cowork-table" size="m" layout="fixed" aria-label="멤버 목록">
+            <Table className="fellow-table" size="m" layout="fixed" aria-label="멤버 목록">
               <thead>
                 <tr>
                   <th>
@@ -791,14 +791,14 @@ function OrgDirectoryPage() {
           )
         ) : tab === "agents" ? (
           filteredAgents.length === 0 ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               stage
               kind={search.trim() ? "search" : "empty"}
               title={search.trim() ? "일치하는 에이전트가 없어요" : "등록된 에이전트가 없어요"}
               description="워크스페이스 에이전트가 등록되면 이곳에서 바로 대화를 시작할 수 있어요."
             />
           ) : (
-            <Table className="cowork-table" size="m" layout="fixed" aria-label="에이전트 목록">
+            <Table className="fellow-table" size="m" layout="fixed" aria-label="에이전트 목록">
               <thead>
                 <tr>
                   <th>에이전트</th>
@@ -851,7 +851,7 @@ function OrgDirectoryPage() {
                               <span className="text-[14px] font-medium text-normal truncate">
                                 {bot.name}
                               </span>
-                              <span className="cowork-ai-tag" aria-label="에이전트">
+                              <span className="fellow-ai-tag" aria-label="에이전트">
                                 AI
                               </span>
                             </div>
@@ -901,14 +901,14 @@ function OrgDirectoryPage() {
             </Table>
           )
         ) : filteredTeams.length === 0 ? (
-          <CoworkEmptyState
+          <FellowEmptyState
             stage
             kind={search.trim() ? "search" : "empty"}
             title={search.trim() ? "일치하는 팀이 없어요" : "등록된 팀이 없어요"}
             description="관리자 설정에서 팀을 만들면 이곳에서 구성을 확인할 수 있어요."
           />
         ) : (
-          <Table className="cowork-table" size="m" layout="fixed" aria-label="팀 목록">
+          <Table className="fellow-table" size="m" layout="fixed" aria-label="팀 목록">
             <thead>
               <tr>
                 <th className="w-[220px]">팀</th>

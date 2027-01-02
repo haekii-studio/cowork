@@ -7,11 +7,11 @@ import {
   Switch,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { resolveHostAssetUrl } from "@/shared/api/host-connection";
 import type { AppSummaryView } from "@/shared/api/types";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 
@@ -102,8 +102,8 @@ export function PersonalSidebarPrefsDialog({
 
   const invalidate = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
     ]);
 
   const saveMutation = useMutation({
@@ -124,7 +124,7 @@ export function PersonalSidebarPrefsDialog({
       if (items.length === 0) {
         return Promise.resolve({ updatedCount: 0 });
       }
-      return coworkApi.plugins.saveSidebarPrefs(items);
+      return fellowApi.plugins.saveSidebarPrefs(items);
     },
     onSuccess: () => {
       void invalidate();
@@ -140,7 +140,7 @@ export function PersonalSidebarPrefsDialog({
   });
 
   const resetAllMutation = useMutation({
-    mutationFn: () => coworkApi.plugins.resetAllSidebarPrefs(),
+    mutationFn: () => fellowApi.plugins.resetAllSidebarPrefs(),
     onSuccess: () => {
       void invalidate();
       toast.show({ title: "팀 기본 노출·순서로 초기화했어요.", color: "neutral" });
@@ -185,7 +185,7 @@ export function PersonalSidebarPrefsDialog({
       </div>
       <div className="flex flex-col gap-4">
         {rows.length === 0 ? (
-          <CoworkEmptyState
+          <FellowEmptyState
             size="s"
             kind="empty"
             title="표시할 UI 플러그인이 없어요"
@@ -348,8 +348,8 @@ export function TeamSidebarDefaultsDialog({
 
   const invalidate = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
     ]);
 
   const saveMutation = useMutation({
@@ -359,7 +359,7 @@ export function TeamSidebarDefaultsDialog({
         visible: isTeamVisible(app),
         order: (index + 1) * 10,
       }));
-      return coworkApi.plugins.reorderSidebarDefaults(items);
+      return fellowApi.plugins.reorderSidebarDefaults(items);
     },
     onSuccess: () => {
       void invalidate();
@@ -406,7 +406,7 @@ export function TeamSidebarDefaultsDialog({
         </Callout>
 
         {rows.length === 0 ? (
-          <CoworkEmptyState
+          <FellowEmptyState
             size="s"
             kind="empty"
             title="설치된 UI 플러그인이 없어요"

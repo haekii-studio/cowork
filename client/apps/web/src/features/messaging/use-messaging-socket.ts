@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import {
   getActiveHostRuntime,
   resolveWsUrl,
@@ -145,7 +145,7 @@ export function useMessagingSocket({
         return;
       }
 
-      void coworkApi.auth
+      void fellowApi.auth
         .issueWsTicket()
         .then((issued) => {
           openSocket(issued.ticket);

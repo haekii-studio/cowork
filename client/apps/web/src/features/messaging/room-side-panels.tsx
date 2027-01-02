@@ -18,7 +18,7 @@ import {
   useRemoveMessageBookmark,
   useSavedBookmarks,
 } from "@/features/workspace";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import type {
   BotScheduleKind,
   ChatMention,
@@ -124,7 +124,7 @@ export function ParticipantsPanel({
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-participants-width:v2",
+    storageKey: "fellow:ws:aside-participants-width:v2",
     defaultWidth: 560,
     minWidth: 320,
     maxWidth: 640,
@@ -148,10 +148,10 @@ export function ParticipantsPanel({
 
   const addMembersMutation = useMutation({
     mutationFn: (payload: { userIds?: string[]; botIds?: string[] }) =>
-      coworkApi.messaging.addMembers(room.id, payload),
+      fellowApi.messaging.addMembers(room.id, payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       setInviteUserId("");
       setInviteBotId("");
       setInviteOpen(false);
@@ -161,9 +161,9 @@ export function ParticipantsPanel({
 
   const startDmMutation = useMutation({
     mutationFn: (payload: { kind: "dm" | "bot_dm"; targetUserId?: string; targetBotId?: string }) =>
-      coworkApi.messaging.createOrOpenRoom(payload),
+      fellowApi.messaging.createOrOpenRoom(payload),
     onSuccess: async (targetRoom) => {
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       if (isMobile) onClose();
       await navigate({ to: "/messages/$roomId", params: { roomId: targetRoom.publicId ?? targetRoom.id } });
     },
@@ -205,7 +205,7 @@ export function ParticipantsPanel({
         </Button>
       </div>
 
-      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-4 flex flex-col gap-5">
+      <div className="flex-1 min-h-0 fellow-sb-scroll px-4 py-4 flex flex-col gap-5">
         {room.kind === "group" && (invitableUsers.length > 0 || invitableBots.length > 0) ? (
           <div className="flex flex-col gap-2">
             <Button
@@ -427,7 +427,7 @@ export function ParticipantsPanel({
   if (isMobile) {
     return (
       <BottomSheet
-        id="cowork-participants-sheet"
+        id="fellow-participants-sheet"
         ref={sheetRef}
         label="참여자 목록"
         onClose={onClose}
@@ -447,10 +447,10 @@ export function ParticipantsPanel({
         data-overlay={isTabletOverlay ? "true" : undefined}
         className={
           isTabletOverlay
-            ? "hidden md:flex cowork-ws-aside shrink-0 bg-surface flex-col"
-            : "hidden md:flex cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex-col"
+            ? "hidden md:flex fellow-ws-aside shrink-0 bg-surface flex-col"
+            : "hidden md:flex fellow-ws-aside shrink-0 h-full bg-surface border-l border-surface flex-col"
         }
-        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        style={{ "--fellow-aside-width": `${width}px` } as CSSProperties}
         aria-label="참여자"
       >
         <WorkspacePanelResizer
@@ -485,7 +485,7 @@ export function ThreadPanel({
   const isTabletOverlay = !isMobile && !isWideDesktop;
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-thread-width:v2",
+    storageKey: "fellow:ws:aside-thread-width:v2",
     defaultWidth: 560,
     minWidth: 320,
     maxWidth: 640,
@@ -520,12 +520,12 @@ export function ThreadPanel({
         data-overlay={isTabletOverlay ? "true" : undefined}
         className={
           isMobile
-            ? "fixed inset-0 z-40 cowork-ws-aside shrink-0 h-full bg-surface flex flex-col"
+            ? "fixed inset-0 z-40 fellow-ws-aside shrink-0 h-full bg-surface flex flex-col"
             : isTabletOverlay
-              ? "cowork-ws-aside shrink-0 bg-surface flex flex-col"
-              : "relative cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
+              ? "fellow-ws-aside shrink-0 bg-surface flex flex-col"
+              : "relative fellow-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
         }
-        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        style={{ "--fellow-aside-width": `${width}px` } as CSSProperties}
         aria-label="스레드"
       >
       <WorkspacePanelResizer
@@ -551,7 +551,7 @@ export function ThreadPanel({
         </Button>
       </div>
 
-      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-4 flex flex-col gap-4">
+      <div className="flex-1 min-h-0 fellow-sb-scroll px-4 py-4 flex flex-col gap-4">
         {/* 원글 */}
         <div className="flex items-start gap-2.5 pb-4 border-b border-surface">
           {rootMessage.senderType === "bot" ? (
@@ -581,7 +581,7 @@ export function ThreadPanel({
                 {rootMessage.senderName}
               </span>
               {rootMessage.senderType === "bot" ? (
-                <span className="cowork-ai-tag" aria-label="에이전트">
+                <span className="fellow-ai-tag" aria-label="에이전트">
                   AI
                 </span>
               ) : null}
@@ -630,7 +630,7 @@ export function ThreadPanel({
                       {reply.senderName}
                     </span>
                     {reply.senderType === "bot" ? (
-                      <span className="cowork-ai-tag" aria-label="에이전트">
+                      <span className="fellow-ai-tag" aria-label="에이전트">
                         AI
                       </span>
                     ) : null}
@@ -705,7 +705,7 @@ export function SearchPinsPanel({
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-search-width:v2",
+    storageKey: "fellow:ws:aside-search-width:v2",
     defaultWidth: 560,
     minWidth: 320,
     maxWidth: 640,
@@ -748,8 +748,8 @@ export function SearchPinsPanel({
   );
 
   const filesQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingAttachments(room.id),
-    queryFn: () => coworkApi.messaging.listAttachments(room.id, 50),
+    queryKey: fellowQueryKeys.messagingAttachments(room.id),
+    queryFn: () => fellowApi.messaging.listAttachments(room.id, 50),
     enabled: tab === "files",
   });
   const imageFiles = useMemo(
@@ -758,14 +758,14 @@ export function SearchPinsPanel({
   );
 
   const schedulesQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingSchedules(room.id),
-    queryFn: () => coworkApi.messaging.listSchedules(room.id),
+    queryKey: fellowQueryKeys.messagingSchedules(room.id),
+    queryFn: () => fellowApi.messaging.listSchedules(room.id),
     enabled: tab === "schedules",
   });
 
   const createScheduleMutation = useMutation({
     mutationFn: () =>
-      coworkApi.messaging.createSchedule(room.id, {
+      fellowApi.messaging.createSchedule(room.id, {
         botId: roomBotMembers[0]?.botId ?? undefined,
         title: schedTitle.trim(),
         prompt: schedPrompt.trim(),
@@ -775,8 +775,8 @@ export function SearchPinsPanel({
         timezone: "Asia/Seoul",
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRoom(room.id) });
       setSchedTitle("");
       setSchedPrompt("");
       setSchedFormOpen(false);
@@ -793,26 +793,26 @@ export function SearchPinsPanel({
 
   const toggleScheduleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      coworkApi.messaging.updateSchedule(room.id, id, { enabled }),
+      fellowApi.messaging.updateSchedule(room.id, id, { enabled }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingSchedules(room.id) });
     },
   });
 
   const deleteScheduleMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.messaging.deleteSchedule(room.id, id),
+    mutationFn: (id: string) => fellowApi.messaging.deleteSchedule(room.id, id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRoom(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRoom(room.id) });
       toast.show({ title: "예약 작업을 삭제했어요.", color: "neutral" });
     },
   });
 
   const runScheduleNowMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.messaging.runScheduleNow(room.id, id),
+    mutationFn: (id: string) => fellowApi.messaging.runScheduleNow(room.id, id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingSchedules(room.id) });
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingMessages(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingSchedules(room.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingMessages(room.id) });
       toast.show({ title: "예약 작업을 실행했어요.", color: "success" });
     },
   });
@@ -827,12 +827,12 @@ export function SearchPinsPanel({
         data-overlay={isTabletOverlay ? "true" : undefined}
         className={
           isMobile
-            ? "fixed inset-0 z-40 cowork-ws-aside shrink-0 h-full bg-surface flex flex-col"
+            ? "fixed inset-0 z-40 fellow-ws-aside shrink-0 h-full bg-surface flex flex-col"
             : isTabletOverlay
-              ? "cowork-ws-aside shrink-0 bg-surface flex flex-col"
-              : "relative cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
+              ? "fellow-ws-aside shrink-0 bg-surface flex flex-col"
+              : "relative fellow-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
         }
-        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        style={{ "--fellow-aside-width": `${width}px` } as CSSProperties}
         aria-label="검색 및 고정 메시지"
       >
       <WorkspacePanelResizer
@@ -885,7 +885,7 @@ export function SearchPinsPanel({
         })}
       </div>
 
-      <div className="flex-1 min-h-0 cowork-sb-scroll px-4 py-3 flex flex-col gap-3">
+      <div className="flex-1 min-h-0 fellow-sb-scroll px-4 py-3 flex flex-col gap-3">
         {tab === "search" ? (
           <>
             <TextField
@@ -1214,7 +1214,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
   const toast = useToast();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-artifact-width:v2",
+    storageKey: "fellow:ws:aside-artifact-width:v2",
     defaultWidth: 560,
     minWidth: 320,
     maxWidth: 760,
@@ -1236,12 +1236,12 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
         data-overlay={isTabletOverlay ? "true" : undefined}
         className={
           isMobile
-            ? "fixed inset-0 z-40 cowork-ws-aside shrink-0 h-full bg-surface flex flex-col"
+            ? "fixed inset-0 z-40 fellow-ws-aside shrink-0 h-full bg-surface flex flex-col"
             : isTabletOverlay
-              ? "cowork-ws-aside shrink-0 bg-surface flex flex-col"
-              : "relative cowork-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
+              ? "fellow-ws-aside shrink-0 bg-surface flex flex-col"
+              : "relative fellow-ws-aside shrink-0 h-full bg-surface border-l border-surface flex flex-col"
         }
-        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        style={{ "--fellow-aside-width": `${width}px` } as CSSProperties}
         aria-label="아티팩트 뷰어"
       >
       <WorkspacePanelResizer
@@ -1311,7 +1311,7 @@ export function ArtifactSplitPanel({ artifact, onClose }: ArtifactSplitPanelProp
             {artifact.content}
           </pre>
         ) : (
-          <div className="cowork-msg-prose text-[13.5px] leading-[1.65]">
+          <div className="fellow-msg-prose text-[13.5px] leading-[1.65]">
             <ChatMarkdown content={artifact.content} />
           </div>
         )}

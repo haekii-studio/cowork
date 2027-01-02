@@ -1,0 +1,15 @@
+{
+  "name": "fellow-builder",
+  "version": "0.5.2",
+  "description": "Fellow 확장 제작자용 플러그인: Tier 1/2 미니앱(OAuth 2.0 PKCE · 5대 Foundation API) · .fellow-plugin/* 규격 Git 소스 동기화(/builder/sources) · 도구/보안 테스트",
+  "author": {
+    "name": "haekii-studio"
+  },
+  "skills": "./skills/",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "Fellow Builder",
+    "shortDescription": "Fellow 인앱 미니앱 · Git 소스 플러그인 규격 · 도구/보안 검증 플러그인",
+    "developerName": "haekii-studio"
+  }
+}

@@ -9,7 +9,7 @@ import {
   resolveAgentExtras,
   type AgentEngine,
 } from "@/features/admin";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -19,7 +19,7 @@ import type {
 } from "@/shared/api/types";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { BotAvatar, resolveBotColorHex } from "@/shared/ui/bot-avatar";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
@@ -74,12 +74,12 @@ export const Route = createFileRoute("/_app/admin/agents")({
   loader: ({ context }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.assistantBots,
-        queryFn: () => coworkApi.assistant.listBots(),
+        queryKey: fellowQueryKeys.assistantBots,
+        queryFn: () => fellowApi.assistant.listBots(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.llmProviders,
-        queryFn: () => coworkApi.llmProviders.list(),
+        queryKey: fellowQueryKeys.llmProviders,
+        queryFn: () => fellowApi.llmProviders.list(),
       }),
     ]),
   component: AdminAgentsPage,
@@ -124,12 +124,12 @@ function AdminAgentsPage() {
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const botsQuery = useQuery({
-    queryKey: coworkQueryKeys.assistantBots,
-    queryFn: () => coworkApi.assistant.listBots(),
+    queryKey: fellowQueryKeys.assistantBots,
+    queryFn: () => fellowApi.assistant.listBots(),
   });
   const providersQuery = useQuery({
-    queryKey: coworkQueryKeys.llmProviders,
-    queryFn: () => coworkApi.llmProviders.list(),
+    queryKey: fellowQueryKeys.llmProviders,
+    queryFn: () => fellowApi.llmProviders.list(),
   });
 
   useEffect(() => {
@@ -226,11 +226,11 @@ function AdminAgentsPage() {
   }, [providers, keySortKey, keySortDir]);
 
   const deleteBotMutation = useMutation({
-    mutationFn: (botId: string) => coworkApi.assistant.deleteBot(botId),
+    mutationFn: (botId: string) => fellowApi.assistant.deleteBot(botId),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms }),
       ]);
       setDeleteBotTarget(null);
       toast.show({ title: "에이전트를 삭제했어요.", color: "success" });
@@ -245,11 +245,11 @@ function AdminAgentsPage() {
 
   const updateKeyMutation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: { isDefault?: boolean; enabled?: boolean } }) =>
-      coworkApi.llmProviders.update(id, payload),
+      fellowApi.llmProviders.update(id, payload),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
       ]);
       toast.show({ title: "AI 키 상태를 바꿨어요.", color: "success" });
     },
@@ -262,11 +262,11 @@ function AdminAgentsPage() {
   });
 
   const deleteKeyMutation = useMutation({
-    mutationFn: (id: string) => coworkApi.llmProviders.remove(id),
+    mutationFn: (id: string) => fellowApi.llmProviders.remove(id),
     onSuccess: () => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.llmProviders }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.llmProviders }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
       ]);
       setDeleteKeyTarget(null);
       toast.show({ title: "AI 키를 삭제했어요.", color: "success" });
@@ -384,14 +384,14 @@ function AdminAgentsPage() {
   );
 
   return (
-    <div className="cowork-v2-page">
+    <div className="fellow-v2-page">
       {/* 모바일 플로팅 헤더 */}
-      <header className="cowork-mobile-bar md:hidden">
-        <div className="cowork-mobile-bar-left">
+      <header className="fellow-mobile-bar md:hidden">
+        <div className="fellow-mobile-bar-left">
           <Link
             to="/admin"
             aria-label="설정 목록으로 돌아가기"
-            className="cowork-liquid-glass-btn shrink-0"
+            className="fellow-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>
@@ -400,7 +400,7 @@ function AdminAgentsPage() {
           </h1>
         </div>
         {!isAgentsEmpty ? (
-          <div className="cowork-mobile-bar-right">
+          <div className="fellow-mobile-bar-right">
             {activeTab === "agents" ? (
               <>
                 {!mobileShowSearch ? (
@@ -411,7 +411,7 @@ function AdminAgentsPage() {
                       setMobileSearchOpen(true);
                       window.setTimeout(() => mobileSearchInputRef.current?.focus(), 0);
                     }}
-                    className="cowork-liquid-glass-btn shrink-0"
+                    className="fellow-liquid-glass-btn shrink-0"
                   >
                     <Icon name="search" size={17} />
                   </button>
@@ -420,7 +420,7 @@ function AdminAgentsPage() {
                   type="button"
                   aria-label="새 에이전트"
                   onClick={() => setCreateBotOpen(true)}
-                  className="cowork-liquid-primary-pill w-9 h-9 px-0 shrink-0"
+                  className="fellow-liquid-primary-pill w-9 h-9 px-0 shrink-0"
                 >
                   <Icon name="plus" size={17} />
                 </button>
@@ -431,7 +431,7 @@ function AdminAgentsPage() {
                   type="button"
                   aria-label="연결 상태 새로고침"
                   onClick={() => void providersQuery.refetch()}
-                  className="cowork-liquid-glass-btn shrink-0"
+                  className="fellow-liquid-glass-btn shrink-0"
                 >
                   <Icon name="refresh" size={16} />
                 </button>
@@ -439,7 +439,7 @@ function AdminAgentsPage() {
                   type="button"
                   aria-label="AI 키 연결"
                   onClick={() => setConnectKeyOpen(true)}
-                  className="cowork-liquid-primary-pill w-9 h-9 px-0 shrink-0"
+                  className="fellow-liquid-primary-pill w-9 h-9 px-0 shrink-0"
                 >
                   <Icon name="plus" size={17} />
                 </button>
@@ -469,7 +469,7 @@ function AdminAgentsPage() {
               <button
                 type="button"
                 onClick={() => setCreateBotOpen(true)}
-                className="cowork-liquid-primary-pill shrink-0"
+                className="fellow-liquid-primary-pill shrink-0"
               >
                 <Icon name="plus" size={15} />
                 <span>새 에이전트</span>
@@ -481,14 +481,14 @@ function AdminAgentsPage() {
                 type="button"
                 aria-label="연결 상태 새로고침"
                 onClick={() => void providersQuery.refetch()}
-                className="cowork-liquid-glass-btn shrink-0"
+                className="fellow-liquid-glass-btn shrink-0"
               >
                 <Icon name="refresh" size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => setConnectKeyOpen(true)}
-                className="cowork-liquid-primary-pill shrink-0"
+                className="fellow-liquid-primary-pill shrink-0"
               >
                 <Icon name="plus" size={15} />
                 <span>키 연결</span>
@@ -506,7 +506,7 @@ function AdminAgentsPage() {
             </div>
           ) : isAgentsEmpty ? (
             <div className="pt-8">
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 title="아직 만든 에이전트가 없어요"
                 description={
@@ -580,7 +580,7 @@ function AdminAgentsPage() {
               </div>
 
               <div className="min-w-0">
-                <table className="cowork-table" data-layout="fixed" aria-label="에이전트 목록">
+                <table className="fellow-table" data-layout="fixed" aria-label="에이전트 목록">
                   <thead>
                     <tr>
                       {(
@@ -723,13 +723,13 @@ function AdminAgentsPage() {
                             {openMenuId === `bot-${row.bot.id}` ? (
                               <div
                                 role="menu"
-                                className="cowork-menu-popover absolute right-3.5 top-12 z-30"
+                                className="fellow-menu-popover absolute right-3.5 top-12 z-30"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="cowork-menu-item"
+                                  className="fellow-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     void navigate({
@@ -744,7 +744,7 @@ function AdminAgentsPage() {
                                   type="button"
                                   role="menuitem"
                                   data-danger=""
-                                  className="cowork-menu-item"
+                                  className="fellow-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     setDeleteBotTarget(row);
@@ -763,7 +763,7 @@ function AdminAgentsPage() {
 
                 {visibleAgents.length === 0 ? (
                   <div className="pt-4">
-                    <CoworkEmptyState
+                    <FellowEmptyState
                       kind="search"
                       layout="compact"
                       title={
@@ -807,7 +807,7 @@ function AdminAgentsPage() {
                 <Spinner label="AI 키 목록 불러오는 중" />
               </div>
             ) : providers.length === 0 ? (
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 title="아직 연결한 AI 키가 없어요"
                 description="OpenAI, Anthropic, Google Gemini 키를 연결하면 모든 에이전트가 바로 동작해요."
@@ -824,7 +824,7 @@ function AdminAgentsPage() {
               />
             ) : (
               <div className="min-w-0">
-                <table className="cowork-table" data-layout="fixed" aria-label="연결된 AI 키 목록">
+                <table className="fellow-table" data-layout="fixed" aria-label="연결된 AI 키 목록">
                   <thead>
                     <tr>
                       {(
@@ -938,14 +938,14 @@ function AdminAgentsPage() {
                           {openMenuId === `key-${prov.id}` ? (
                             <div
                               role="menu"
-                              className="cowork-menu-popover absolute right-3.5 top-12 z-30"
+                              className="fellow-menu-popover absolute right-3.5 top-12 z-30"
                               onClick={(e) => e.stopPropagation()}
                             >
                               {!prov.isDefault && prov.enabled ? (
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="cowork-menu-item"
+                                  className="fellow-menu-item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     updateKeyMutation.mutate({
@@ -960,7 +960,7 @@ function AdminAgentsPage() {
                               <button
                                 type="button"
                                 role="menuitem"
-                                className="cowork-menu-item"
+                                className="fellow-menu-item"
                                 onClick={() => {
                                   setOpenMenuId(null);
                                   updateKeyMutation.mutate({
@@ -978,7 +978,7 @@ function AdminAgentsPage() {
                                 type="button"
                                 role="menuitem"
                                 data-danger=""
-                                className="cowork-menu-item"
+                                className="fellow-menu-item"
                                 onClick={() => {
                                   setOpenMenuId(null);
                                   setDeleteKeyTarget(prov);
@@ -1010,7 +1010,7 @@ function AdminAgentsPage() {
             </div>
           ) : isAgentsEmpty ? (
             <div className="flex-1 flex flex-col items-center justify-center px-3 py-10">
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 size="m"
                 title="아직 만든 에이전트가 없어요"
@@ -1217,7 +1217,7 @@ function AdminAgentsPage() {
 
             {providers.length === 0 ? (
               <div className="px-3 pt-10">
-                <CoworkEmptyState
+                <FellowEmptyState
                   kind="empty"
                   size="m"
                   title="아직 연결한 AI 키가 없어요"

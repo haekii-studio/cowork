@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { isToday } from "date-fns";
 import { Badge, Button } from "@haekii-studio/ui-react";
 import type { CalendarEventOccurrenceView } from "@/shared/api/types";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useResizablePanel, WorkspacePanelResizer } from "@/shared/ui/layout/panel-resizer";
 import { WorkspaceAsideBackdrop } from "@/shared/ui/layout/workspace-aside-backdrop";
@@ -40,7 +40,7 @@ export function CalendarInspector({
   const navigate = useNavigate();
   const { setPanelResizing } = useWorkspaceShell();
   const { setPanelNode, width, resizerProps } = useResizablePanel({
-    storageKey: "cowork:ws:aside-calendar-width:v2",
+    storageKey: "fellow:ws:aside-calendar-width:v2",
     defaultWidth: 560,
     minWidth: 320,
     maxWidth: 640,
@@ -67,10 +67,10 @@ export function CalendarInspector({
         data-overlay={overlay ? "true" : undefined}
         className={
           overlay
-            ? "cowork-ws-aside hidden md:flex flex-col shrink-0 bg-surface"
-            : "cowork-ws-aside hidden md:flex flex-col shrink-0 h-full bg-surface md:border-l border-surface"
+            ? "fellow-ws-aside hidden md:flex flex-col shrink-0 bg-surface"
+            : "fellow-ws-aside hidden md:flex flex-col shrink-0 h-full bg-surface md:border-l border-surface"
         }
-        style={{ "--cowork-aside-width": `${width}px` } as CSSProperties}
+        style={{ "--fellow-aside-width": `${width}px` } as CSSProperties}
         aria-label="선택 날짜 일정 패널"
       >
       <WorkspacePanelResizer {...resizerProps} label="캘린더 패널 너비 조절" />
@@ -116,7 +116,7 @@ export function CalendarInspector({
 
           {selectedDayEvents.length === 0 ? (
             <div className="flex-1 min-h-[260px] flex items-center justify-center">
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind="empty"
                 layout="compact"
                 title="등록된 일정이 없어요"

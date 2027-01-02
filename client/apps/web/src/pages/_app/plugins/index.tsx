@@ -24,7 +24,7 @@ import {
   type InstallPluginDialogResult,
 } from "@/features/plugins";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import type {
@@ -38,7 +38,7 @@ import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { canViewBuilderSources, hasPermission } from "@/shared/lib/permissions";
 import { CodeSnippet } from "@/shared/ui/code-snippet";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { DitherArtwork } from "@/shared/ui/dither-artwork";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
@@ -65,14 +65,14 @@ export const Route = createFileRoute("/_app/plugins/")({
   }),
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.plugins({
+      queryKey: fellowQueryKeys.plugins({
         q: undefined,
         category: "all",
         capability: "all",
         source: "all",
       }),
       queryFn: () =>
-        coworkApi.plugins.list({
+        fellowApi.plugins.list({
           category: "all",
           capability: "all",
           source: "all",
@@ -108,7 +108,7 @@ function PluginsListPage() {
 
   useEffect(() => {
     setTopbarMeta({
-      crumbs: [{ label: branding.name || "Cowork", to: "/" }, { label: "플러그인" }],
+      crumbs: [{ label: branding.name || "Fellow", to: "/" }, { label: "플러그인" }],
     });
     return () => setTopbarMeta(null);
   }, [branding.name, setTopbarMeta]);
@@ -145,31 +145,31 @@ function PluginsListPage() {
   );
 
   const pluginsQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins(queryParams),
-    queryFn: () => coworkApi.plugins.list(queryParams),
+    queryKey: fellowQueryKeys.plugins(queryParams),
+    queryFn: () => fellowApi.plugins.list(queryParams),
     placeholderData: (prev) => prev,
   });
 
   const appsQuery = useQuery({
-    queryKey: coworkQueryKeys.apps,
-    queryFn: () => coworkApi.apps.list(),
+    queryKey: fellowQueryKeys.apps,
+    queryFn: () => fellowApi.apps.list(),
     enabled: teamSidebarOpen,
   });
 
   const pendingCount = pluginsQuery.data?.pendingApprovalCount ?? 0;
   const pendingListQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ pendingBanner: true }),
-    queryFn: () => coworkApi.plugins.list({}),
+    queryKey: fellowQueryKeys.plugins({ pendingBanner: true }),
+    queryFn: () => fellowApi.plugins.list({}),
     enabled: isAdmin && pendingCount > 0,
     staleTime: 20_000,
   });
 
   const invalidatePluginCaches = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.appFavorites }),
-      queryClient.invalidateQueries({ queryKey: coworkQueryKeys.adminNavApps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.appFavorites }),
+      queryClient.invalidateQueries({ queryKey: fellowQueryKeys.adminNavApps }),
     ]);
 
   const handleInstalled = (res: InstallPluginDialogResult) => {
@@ -185,7 +185,7 @@ function PluginsListPage() {
 
   const uninstallMutation = useMutation({
     mutationFn: (plugin: PluginSummaryView) =>
-      coworkApi.plugins.uninstall(plugin.slug, plugin.itemType),
+      fellowApi.plugins.uninstall(plugin.slug, plugin.itemType),
     onSuccess: (_res, plugin) => {
       void invalidatePluginCaches();
       setOpenMenuKey(null);
@@ -201,7 +201,7 @@ function PluginsListPage() {
 
   const approveMutation = useMutation({
     mutationFn: (plugin: PluginSummaryView) =>
-      coworkApi.apps.approve(plugin.slug, { installForOrg: true }),
+      fellowApi.apps.approve(plugin.slug, { installForOrg: true }),
     onSuccess: (res) => {
       void invalidatePluginCaches();
       if (res.oauthCredentials) {
@@ -225,7 +225,7 @@ function PluginsListPage() {
   });
 
   const rejectUpdateMutation = useMutation({
-    mutationFn: (slug: string) => coworkApi.apps.rejectUpdate(slug),
+    mutationFn: (slug: string) => fellowApi.apps.rejectUpdate(slug),
     onSuccess: (app) => {
       void invalidatePluginCaches();
       toast.show({
@@ -244,9 +244,9 @@ function PluginsListPage() {
   const favoriteMutation = useMutation({
     mutationFn: async (plugin: PluginSummaryView) => {
       if (plugin.favorited) {
-        await coworkApi.apps.removeFavorite(plugin.slug);
+        await fellowApi.apps.removeFavorite(plugin.slug);
       } else {
-        await coworkApi.apps.addFavorite(plugin.slug);
+        await fellowApi.apps.addFavorite(plugin.slug);
       }
       return { title: plugin.title, next: !plugin.favorited };
     },
@@ -502,7 +502,7 @@ function PluginsListPage() {
 
             {menuOpen ? (
               <div
-                className="cowork-menu-popover absolute right-0 top-8 z-40 min-w-[164px]"
+                className="fellow-menu-popover absolute right-0 top-8 z-40 min-w-[164px]"
                 role="menu"
                 aria-label={`${plugin.title} 작업`}
               >
@@ -510,7 +510,7 @@ function PluginsListPage() {
                   to="/plugins/$slug"
                   params={{ slug: plugin.slug }}
                   search={{ itemType: plugin.itemType }}
-                  className="cowork-menu-item"
+                  className="fellow-menu-item"
                   role="menuitem"
                   onClick={() => setOpenMenuKey(null)}
                 >
@@ -521,7 +521,7 @@ function PluginsListPage() {
                   <Link
                     to="/apps/$slug"
                     params={{ slug: plugin.slug }}
-                    className="cowork-menu-item"
+                    className="fellow-menu-item"
                     role="menuitem"
                     onClick={() => setOpenMenuKey(null)}
                   >
@@ -534,7 +534,7 @@ function PluginsListPage() {
                     to="/plugins/$slug"
                     params={{ slug: plugin.slug }}
                     search={{ tab: "agents", itemType: plugin.itemType }}
-                    className="cowork-menu-item"
+                    className="fellow-menu-item"
                     role="menuitem"
                     onClick={() => setOpenMenuKey(null)}
                   >
@@ -545,7 +545,7 @@ function PluginsListPage() {
                 {plugin.hasUi ? (
                   <button
                     type="button"
-                    className="cowork-menu-item"
+                    className="fellow-menu-item"
                     role="menuitem"
                     onClick={() => favoriteMutation.mutate(plugin)}
                   >
@@ -563,7 +563,7 @@ function PluginsListPage() {
                     <div className="h-px bg-[var(--hkui-sys-color-surface-border)] my-1 mx-1.5" />
                     <button
                       type="button"
-                      className="cowork-menu-item"
+                      className="fellow-menu-item"
                       data-danger=""
                       role="menuitem"
                       onClick={() => uninstallMutation.mutate(plugin)}
@@ -827,7 +827,7 @@ function PluginsListPage() {
               </Callout>
               <CodeSnippet
                 title="발급된 OAuth 자격증명"
-                code={`COWORK_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nCOWORK_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
+                code={`FELLOW_OAUTH_CLIENT_ID=${issuedOAuth.clientId}\nFELLOW_OAUTH_CLIENT_SECRET=${issuedOAuth.clientSecret}`}
               />
             </div>
           ) : null}
@@ -928,7 +928,7 @@ function PluginsListPage() {
               <Spinner label="플러그인 목록 불러오는 중" />
             </div>
           ) : pluginsQuery.isError ? (
-            <CoworkEmptyState
+            <FellowEmptyState
               kind="error"
               title="플러그인 목록을 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
@@ -940,7 +940,7 @@ function PluginsListPage() {
             />
           ) : items.length === 0 ? (
             <div className="py-10">
-              <CoworkEmptyState
+              <FellowEmptyState
                 kind={hasActiveFilter ? "search" : "empty"}
                 title={hasActiveFilter ? "검색 결과가 없어요" : "등록된 플러그인이 없어요"}
                 description={

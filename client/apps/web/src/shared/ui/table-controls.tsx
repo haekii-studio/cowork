@@ -53,7 +53,7 @@ export function UnifiedFilterSheet({
   onResetAll,
 }: UnifiedFilterSheetProps) {
   const uid = useId().replaceAll(":", "");
-  const sheetId = `cowork-unified-filter-${uid}`;
+  const sheetId = `fellow-unified-filter-${uid}`;
   const heading = title ?? (sortGroup ? "필터 · 정렬" : "필터");
   const ctaLabel =
     resultCount !== undefined ? `${resultCount.toLocaleString("ko-KR")}${resultUnit} 보기` : "결과 보기";
@@ -63,10 +63,10 @@ export function UnifiedFilterSheet({
       id={sheetId}
       ref={sheetRef}
       label={heading}
-      className="cowork-action-sheet cowork-unified-filter-sheet"
+      className="fellow-action-sheet fellow-unified-filter-sheet"
     >
-      <div className="cowork-action-sheet-head">
-        <h3 className="cowork-action-sheet-title">{heading}</h3>
+      <div className="fellow-action-sheet-head">
+        <h3 className="fellow-action-sheet-title">{heading}</h3>
         {hasActiveFilters && onResetAll ? (
           <Button type="button" variant="plain" size="xs" onClick={onResetAll}>
             초기화
@@ -74,11 +74,11 @@ export function UnifiedFilterSheet({
         ) : null}
       </div>
 
-      <div className="cowork-unified-sheet-body">
+      <div className="fellow-unified-sheet-body">
         {groups.map((group) => (
-          <div key={group.id} className="cowork-unified-sheet-section">
-            <div className="cowork-unified-sheet-label">{group.label}</div>
-            <div className="cowork-unified-sheet-chips" role="radiogroup" aria-label={group.label}>
+          <div key={group.id} className="fellow-unified-sheet-section">
+            <div className="fellow-unified-sheet-label">{group.label}</div>
+            <div className="fellow-unified-sheet-chips" role="radiogroup" aria-label={group.label}>
               {group.options.map((opt) => {
                 const selected = opt.value === group.value;
                 return (
@@ -87,7 +87,7 @@ export function UnifiedFilterSheet({
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    className="cowork-unified-sheet-chip"
+                    className="fellow-unified-sheet-chip"
                     data-selected={selected ? "" : undefined}
                     onClick={() => group.onChange(opt.value)}
                   >
@@ -100,10 +100,10 @@ export function UnifiedFilterSheet({
         ))}
 
         {sortGroup ? (
-          <div className="cowork-unified-sheet-section">
-            <div className="cowork-unified-sheet-label">{sortGroup.label ?? "정렬"}</div>
+          <div className="fellow-unified-sheet-section">
+            <div className="fellow-unified-sheet-label">{sortGroup.label ?? "정렬"}</div>
             <div
-              className="cowork-unified-sheet-chips"
+              className="fellow-unified-sheet-chips"
               role="radiogroup"
               aria-label={sortGroup.label ?? "정렬"}
             >
@@ -115,7 +115,7 @@ export function UnifiedFilterSheet({
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    className="cowork-unified-sheet-chip"
+                    className="fellow-unified-sheet-chip"
                     data-selected={selected ? "" : undefined}
                     onClick={() => sortGroup.onChange(opt.value)}
                   >
@@ -128,13 +128,13 @@ export function UnifiedFilterSheet({
         ) : null}
       </div>
 
-      <div className="cowork-unified-sheet-foot">
+      <div className="fellow-unified-sheet-foot">
         <Button
           type="button"
           variant="accent"
           color="brand"
           size="m"
-          className="cowork-unified-sheet-cta"
+          className="fellow-unified-sheet-cta"
           onClick={() => sheetRef.current?.close()}
         >
           {ctaLabel}
@@ -235,13 +235,13 @@ export function TableControlBar({
 
   return (
     <div
-      className="cowork-table-ctrl-bar"
+      className="fellow-table-ctrl-bar"
       data-header-search={usesPageHeaderSearch ? "" : undefined}
       data-mobile-rail={hasMobileRailContent ? "" : undefined}
     >
-      <div className="cowork-table-ctrl-top">
+      <div className="fellow-table-ctrl-top">
         {onSearchChange !== undefined ? (
-          <div className="cowork-table-search">
+          <div className="fellow-table-search">
             <TextField
               variant="filled"
               size="m"
@@ -252,7 +252,7 @@ export function TableControlBar({
                 searchValue ? (
                   <button
                     type="button"
-                    className="cowork-table-search-clear"
+                    className="fellow-table-search-clear"
                     aria-label="검색어 지우기"
                     onClick={() => onSearchChange("")}
                   >
@@ -272,7 +272,7 @@ export function TableControlBar({
             variant={selectionMode ? "filled" : "plain"}
             color={selectionMode ? "brand" : "neutral"}
             size="s"
-            className="cowork-mobile-only cowork-table-select-toggle"
+            className="fellow-mobile-only fellow-table-select-toggle"
             onClick={onToggleSelectionMode}
           >
             {selectionMode ? "완료" : "선택"}
@@ -280,17 +280,17 @@ export function TableControlBar({
         ) : null}
 
         {!usesPageHeaderSearch && countLabel ? (
-          <span className="cowork-table-count cowork-mobile-only">{countLabel}</span>
+          <span className="fellow-table-count fellow-mobile-only">{countLabel}</span>
         ) : null}
       </div>
 
       {hasChipRail ? (
-        <div className="cowork-table-ctrl-rail">
-          <div className="cowork-table-ctrl-left">
+        <div className="fellow-table-ctrl-rail">
+          <div className="fellow-table-ctrl-left">
             {hasUnifiedSheet ? (
               <button
                 type="button"
-                className="cowork-unified-filter-chip cowork-mobile-only"
+                className="fellow-unified-filter-chip fellow-mobile-only"
                 data-active={activeGroupCount > 0 ? "" : undefined}
                 aria-haspopup="dialog"
                 onClick={() => unifiedSheetRef.current?.showModal()}
@@ -298,7 +298,7 @@ export function TableControlBar({
                 <Icon name="sliders" size={13} />
                 <span>필터</span>
                 {activeGroupCount > 0 ? (
-                  <span className="cowork-unified-filter-badge">{activeGroupCount}</span>
+                  <span className="fellow-unified-filter-badge">{activeGroupCount}</span>
                 ) : null}
               </button>
             ) : null}
@@ -308,7 +308,7 @@ export function TableControlBar({
                 type="button"
                 variant="plain"
                 size="m"
-                className="cowork-table-reset-btn"
+                className="fellow-table-reset-btn"
                 onClick={onResetFilters}
               >
                 초기화
@@ -317,15 +317,15 @@ export function TableControlBar({
           </div>
 
           {countLabel || sort || rightExtra || (usesPageHeaderSearch && onToggleSelectionMode) ? (
-            <div className="cowork-table-ctrl-right">
+            <div className="fellow-table-ctrl-right">
               {countLabel ? (
-                <span className="cowork-table-count cowork-desktop-only">{countLabel}</span>
+                <span className="fellow-table-count fellow-desktop-only">{countLabel}</span>
               ) : null}
               {sort}
               {usesPageHeaderSearch && onToggleSelectionMode ? (
                 <button
                   type="button"
-                  className="cowork-mobile-rail-select cowork-mobile-only"
+                  className="fellow-mobile-rail-select fellow-mobile-only"
                   data-active={selectionMode ? "" : undefined}
                   onClick={onToggleSelectionMode}
                 >
@@ -334,7 +334,7 @@ export function TableControlBar({
               ) : null}
               {rightExtra}
               {usesPageHeaderSearch && countLabel ? (
-                <span className="cowork-table-count cowork-mobile-only cowork-mobile-rail-count">
+                <span className="fellow-table-count fellow-mobile-only fellow-mobile-rail-count">
                   {countLabel}
                 </span>
               ) : null}
@@ -342,8 +342,8 @@ export function TableControlBar({
           ) : null}
         </div>
       ) : countLabel ? (
-        <div className="cowork-table-ctrl-right">
-          <span className="cowork-table-count">{countLabel}</span>
+        <div className="fellow-table-ctrl-right">
+          <span className="fellow-table-count">{countLabel}</span>
         </div>
       ) : null}
 
@@ -390,8 +390,8 @@ export function TableFilterChip<T extends string>({
   icon,
 }: TableFilterChipProps<T>) {
   const uid = useId().replaceAll(":", "");
-  const popoverId = `cowork-filter-${uid}`;
-  const sheetId = `cowork-filter-sheet-${uid}`;
+  const popoverId = `fellow-filter-${uid}`;
+  const sheetId = `fellow-filter-sheet-${uid}`;
   const sheetRef = useRef<HTMLDialogElement>(null);
   const isMobile = useIsMobile();
 
@@ -399,11 +399,11 @@ export function TableFilterChip<T extends string>({
   const currentOption = options.find((opt) => opt.value === value);
 
   return (
-    <div className="cowork-filter-chip" data-active={isActive ? "" : undefined}>
+    <div className="fellow-filter-chip" data-active={isActive ? "" : undefined}>
       <button
         type="button"
         popoverTarget={isMobile ? undefined : popoverId}
-        className="cowork-filter-chip-trigger"
+        className="fellow-filter-chip-trigger"
         aria-label={`${label} 필터`}
         aria-haspopup={isMobile ? "dialog" : "listbox"}
         onClick={isMobile ? () => sheetRef.current?.showModal() : undefined}
@@ -415,7 +415,7 @@ export function TableFilterChip<T extends string>({
       {isActive ? (
         <button
           type="button"
-          className="cowork-filter-chip-clear"
+          className="fellow-filter-chip-clear"
           aria-label={`${label} 필터 해제`}
           onClick={() => onChange(defaultValue)}
         >
@@ -424,9 +424,9 @@ export function TableFilterChip<T extends string>({
       ) : null}
 
       {isMobile ? (
-        <BottomSheet id={sheetId} ref={sheetRef} label={`${label} 필터 선택`} className="cowork-action-sheet">
-          <div className="cowork-action-sheet-head">
-            <h3 className="cowork-action-sheet-title">{label}</h3>
+        <BottomSheet id={sheetId} ref={sheetRef} label={`${label} 필터 선택`} className="fellow-action-sheet">
+          <div className="fellow-action-sheet-head">
+            <h3 className="fellow-action-sheet-title">{label}</h3>
             {isActive ? (
               <Button
                 type="button"
@@ -441,7 +441,7 @@ export function TableFilterChip<T extends string>({
               </Button>
             ) : null}
           </div>
-          <div className="cowork-action-sheet-list" role="listbox" aria-label={label}>
+          <div className="fellow-action-sheet-list" role="listbox" aria-label={label}>
             {options.map((opt) => {
               const selected = opt.value === value;
               return (
@@ -450,14 +450,14 @@ export function TableFilterChip<T extends string>({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className="cowork-action-sheet-item"
+                  className="fellow-action-sheet-item"
                   data-selected={selected ? "" : undefined}
                   onClick={() => {
                     onChange(opt.value);
                     sheetRef.current?.close();
                   }}
                 >
-                  <span className="cowork-action-sheet-item-label">{opt.label}</span>
+                  <span className="fellow-action-sheet-item-label">{opt.label}</span>
                   {selected ? <Icon name="check" size={16} /> : null}
                 </button>
               );
@@ -465,8 +465,8 @@ export function TableFilterChip<T extends string>({
           </div>
         </BottomSheet>
       ) : (
-        <Popover id={popoverId} label={`${label} 필터 선택`} className="cowork-popover-menu">
-          <div className="cowork-popover-menu-list" role="listbox" aria-label={label}>
+        <Popover id={popoverId} label={`${label} 필터 선택`} className="fellow-popover-menu">
+          <div className="fellow-popover-menu-list" role="listbox" aria-label={label}>
             {options.map((opt) => {
               const selected = opt.value === value;
               return (
@@ -475,14 +475,14 @@ export function TableFilterChip<T extends string>({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className="cowork-popover-menu-item"
+                  className="fellow-popover-menu-item"
                   data-selected={selected ? "" : undefined}
                   onClick={() => {
                     onChange(opt.value);
                     closePopoverById(popoverId);
                   }}
                 >
-                  <span className="cowork-popover-menu-item-label">{opt.label}</span>
+                  <span className="fellow-popover-menu-item-label">{opt.label}</span>
                   {selected ? <Icon name="check" size={14} /> : null}
                 </button>
               );
@@ -518,8 +518,8 @@ export function TableSortMenu<T extends string>({
   ariaLabel = "정렬 기준 선택",
 }: TableSortMenuProps<T>) {
   const uid = useId().replaceAll(":", "");
-  const popoverId = `cowork-sort-${uid}`;
-  const sheetId = `cowork-sort-sheet-${uid}`;
+  const popoverId = `fellow-sort-${uid}`;
+  const sheetId = `fellow-sort-sheet-${uid}`;
   const sheetRef = useRef<HTMLDialogElement>(null);
   const isMobile = useIsMobile();
 
@@ -530,7 +530,7 @@ export function TableSortMenu<T extends string>({
       <button
         type="button"
         popoverTarget={isMobile ? undefined : popoverId}
-        className="cowork-sort-trigger"
+        className="fellow-sort-trigger"
         aria-label={ariaLabel}
         aria-haspopup={isMobile ? "dialog" : "listbox"}
         onClick={isMobile ? () => sheetRef.current?.showModal() : undefined}
@@ -541,11 +541,11 @@ export function TableSortMenu<T extends string>({
       </button>
 
       {isMobile ? (
-        <BottomSheet id={sheetId} ref={sheetRef} label={ariaLabel} className="cowork-action-sheet">
-          <div className="cowork-action-sheet-head">
-            <h3 className="cowork-action-sheet-title">정렬</h3>
+        <BottomSheet id={sheetId} ref={sheetRef} label={ariaLabel} className="fellow-action-sheet">
+          <div className="fellow-action-sheet-head">
+            <h3 className="fellow-action-sheet-title">정렬</h3>
           </div>
-          <div className="cowork-action-sheet-list" role="listbox" aria-label={ariaLabel}>
+          <div className="fellow-action-sheet-list" role="listbox" aria-label={ariaLabel}>
             {options.map((opt) => {
               const selected = opt.value === value;
               return (
@@ -554,14 +554,14 @@ export function TableSortMenu<T extends string>({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className="cowork-action-sheet-item"
+                  className="fellow-action-sheet-item"
                   data-selected={selected ? "" : undefined}
                   onClick={() => {
                     onChange(opt.value);
                     sheetRef.current?.close();
                   }}
                 >
-                  <span className="cowork-action-sheet-item-label">{opt.label}</span>
+                  <span className="fellow-action-sheet-item-label">{opt.label}</span>
                   {selected ? <Icon name="check" size={16} /> : null}
                 </button>
               );
@@ -572,9 +572,9 @@ export function TableSortMenu<T extends string>({
         <Popover
           id={popoverId}
           label={ariaLabel}
-          className="cowork-popover-menu cowork-popover-menu--end"
+          className="fellow-popover-menu fellow-popover-menu--end"
         >
-          <div className="cowork-popover-menu-list" role="listbox" aria-label={ariaLabel}>
+          <div className="fellow-popover-menu-list" role="listbox" aria-label={ariaLabel}>
             {options.map((opt) => {
               const selected = opt.value === value;
               return (
@@ -583,14 +583,14 @@ export function TableSortMenu<T extends string>({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className="cowork-popover-menu-item"
+                  className="fellow-popover-menu-item"
                   data-selected={selected ? "" : undefined}
                   onClick={() => {
                     onChange(opt.value);
                     closePopoverById(popoverId);
                   }}
                 >
-                  <span className="cowork-popover-menu-item-label">{opt.label}</span>
+                  <span className="fellow-popover-menu-item-label">{opt.label}</span>
                   {selected ? <Icon name="check" size={14} /> : null}
                 </button>
               );
@@ -623,8 +623,8 @@ export interface TableRowMenuProps {
  */
 export function TableRowMenu({ label, items }: TableRowMenuProps) {
   const uid = useId().replaceAll(":", "");
-  const popoverId = `cowork-row-menu-${uid}`;
-  const sheetId = `cowork-row-sheet-${uid}`;
+  const popoverId = `fellow-row-menu-${uid}`;
+  const sheetId = `fellow-row-sheet-${uid}`;
   const sheetRef = useRef<HTMLDialogElement>(null);
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -642,7 +642,7 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
         aria-expanded={open}
         aria-haspopup={isMobile ? "dialog" : "menu"}
         data-open={open ? "" : undefined}
-        className="cowork-table-more-btn"
+        className="fellow-table-more-btn"
         onClick={
           isMobile
             ? (e) => {
@@ -661,23 +661,23 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
           id={sheetId}
           ref={sheetRef}
           label={label}
-          className="cowork-action-sheet"
+          className="fellow-action-sheet"
           onClose={() => setOpen(false)}
         >
-          <div className="cowork-action-sheet-head">
-            <h3 className="cowork-action-sheet-title">{sheetTitle}</h3>
+          <div className="fellow-action-sheet-head">
+            <h3 className="fellow-action-sheet-title">{sheetTitle}</h3>
           </div>
-          <div className="cowork-action-sheet-list" role="menu" aria-label={label}>
+          <div className="fellow-action-sheet-list" role="menu" aria-label={label}>
             {items.map((item, idx) =>
               item === "separator" ? (
-                <div key={`sep-${idx}`} className="cowork-action-sheet-sep" role="separator" />
+                <div key={`sep-${idx}`} className="fellow-action-sheet-sep" role="separator" />
               ) : (
                 <button
                   key={item.id}
                   type="button"
                   role="menuitem"
                   disabled={item.disabled}
-                  className="cowork-action-sheet-item"
+                  className="fellow-action-sheet-item"
                   data-danger={item.danger ? "" : undefined}
                   onClick={() => {
                     sheetRef.current?.close();
@@ -685,7 +685,7 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
                   }}
                 >
                   {item.icon ? <Icon name={item.icon} size={17} /> : null}
-                  <span className="cowork-action-sheet-item-label">{item.label}</span>
+                  <span className="fellow-action-sheet-item-label">{item.label}</span>
                 </button>
               ),
             )}
@@ -695,23 +695,23 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
         <Popover
           id={popoverId}
           label={label}
-          className="cowork-popover-menu cowork-popover-menu--end"
+          className="fellow-popover-menu fellow-popover-menu--end"
           onToggle={(e) => {
             const ev = e.nativeEvent as ToggleEvent;
             setOpen(ev.newState === "open");
           }}
         >
-          <div className="cowork-popover-menu-list" role="menu" aria-label={label}>
+          <div className="fellow-popover-menu-list" role="menu" aria-label={label}>
             {items.map((item, idx) =>
               item === "separator" ? (
-                <div key={`sep-${idx}`} className="cowork-popover-menu-sep" role="separator" />
+                <div key={`sep-${idx}`} className="fellow-popover-menu-sep" role="separator" />
               ) : (
                 <button
                   key={item.id}
                   type="button"
                   role="menuitem"
                   disabled={item.disabled}
-                  className="cowork-popover-menu-item"
+                  className="fellow-popover-menu-item"
                   data-danger={item.danger ? "" : undefined}
                   onClick={() => {
                     closePopoverById(popoverId);
@@ -719,7 +719,7 @@ export function TableRowMenu({ label, items }: TableRowMenuProps) {
                   }}
                 >
                   {item.icon ? <Icon name={item.icon} size={14} /> : null}
-                  <span className="cowork-popover-menu-item-label">{item.label}</span>
+                  <span className="fellow-popover-menu-item-label">{item.label}</span>
                 </button>
               ),
             )}
@@ -757,14 +757,14 @@ export function TableBulkDock({ count, actions, onClear }: TableBulkDockProps) {
   const dangerActions = actions.filter((a) => a.danger);
 
   return (
-    <div className="cowork-bulk-dock" role="toolbar" aria-label="선택 항목 일괄 작업">
-      <span className="cowork-bulk-dock-count">{count}개 선택됨</span>
-      {normalActions.length > 0 ? <span className="cowork-bulk-dock-sep" aria-hidden="true" /> : null}
+    <div className="fellow-bulk-dock" role="toolbar" aria-label="선택 항목 일괄 작업">
+      <span className="fellow-bulk-dock-count">{count}개 선택됨</span>
+      {normalActions.length > 0 ? <span className="fellow-bulk-dock-sep" aria-hidden="true" /> : null}
       {normalActions.map((action) => (
         <button
           key={action.id}
           type="button"
-          className="cowork-bulk-dock-btn"
+          className="fellow-bulk-dock-btn"
           disabled={action.disabled || action.loading}
           onClick={action.onClick}
         >
@@ -772,12 +772,12 @@ export function TableBulkDock({ count, actions, onClear }: TableBulkDockProps) {
           <span>{action.label}</span>
         </button>
       ))}
-      {dangerActions.length > 0 ? <span className="cowork-bulk-dock-sep" aria-hidden="true" /> : null}
+      {dangerActions.length > 0 ? <span className="fellow-bulk-dock-sep" aria-hidden="true" /> : null}
       {dangerActions.map((action) => (
         <button
           key={action.id}
           type="button"
-          className="cowork-bulk-dock-btn"
+          className="fellow-bulk-dock-btn"
           data-danger=""
           disabled={action.disabled || action.loading}
           onClick={action.onClick}
@@ -788,7 +788,7 @@ export function TableBulkDock({ count, actions, onClear }: TableBulkDockProps) {
       ))}
       <button
         type="button"
-        className="cowork-bulk-dock-close"
+        className="fellow-bulk-dock-close"
         aria-label="선택 해제"
         onClick={onClear}
       >

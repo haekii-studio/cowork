@@ -12,7 +12,7 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { PLUGIN_PERMISSION_OPTIONS, PluginIconTile } from "@/features/plugins";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   AgentContextBudgetView,
@@ -146,8 +146,8 @@ export function AgentConnectPluginModal({
   }, [open, isMobile]);
 
   const pluginsQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ tab: "browse", forConnectModal: true }),
-    queryFn: () => coworkApi.plugins.list({ tab: "browse" }),
+    queryKey: fellowQueryKeys.plugins({ tab: "browse", forConnectModal: true }),
+    queryFn: () => fellowApi.plugins.list({ tab: "browse" }),
     enabled: open,
   });
 
@@ -211,7 +211,7 @@ export function AgentConnectPluginModal({
       let succeeded = 0;
       for (const entry of selectedList) {
         try {
-          await coworkApi.assistant.equipBot(botId, {
+          await fellowApi.assistant.equipBot(botId, {
             itemType: entry.plugin.itemType,
             slug: entry.plugin.slug,
             permissionMode: entry.permissionMode,
@@ -226,12 +226,12 @@ export function AgentConnectPluginModal({
     },
     onSuccess: ({ succeeded, failures }) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBot(botId) }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBot(botId) }),
         queryClient.invalidateQueries({
-          queryKey: coworkQueryKeys.assistantBotContextBudget(botId),
+          queryKey: fellowQueryKeys.assistantBotContextBudget(botId),
         }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.assistantBots }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.assistantBots }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
       ]);
       if (failures.length === 0) {
         toast.show({ title: `${succeeded}개 플러그인을 연결했어요.`, color: "success" });
@@ -593,7 +593,7 @@ export function AgentConnectPluginModal({
   if (isMobile) {
     return (
       <BottomSheet
-        id="cowork-connect-plugin-sheet"
+        id="fellow-connect-plugin-sheet"
         ref={sheetRef}
         label="플러그인 연결"
         onClose={handleClose}
@@ -605,7 +605,7 @@ export function AgentConnectPluginModal({
 
   return (
     <ModalDialog
-      id="cowork-connect-plugin-modal"
+      id="fellow-connect-plugin-modal"
       ref={modalRef}
       size="m"
       label="플러그인 연결"

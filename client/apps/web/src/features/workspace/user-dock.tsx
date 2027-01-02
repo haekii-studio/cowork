@@ -86,7 +86,7 @@ export function UserDock({
   const renderPopover = () =>
     popoverOpen ? (
       <div
-        className="absolute z-40 w-[272px] rounded-[14px] cowork-l2-overlay p-3 flex flex-col gap-2.5 left-2 bottom-[66px]"
+        className="absolute z-40 w-[272px] rounded-[14px] fellow-l2-overlay p-3 flex flex-col gap-2.5 left-2 bottom-[66px]"
         role="dialog"
         aria-label="내 상태 설정"
       >
@@ -95,7 +95,7 @@ export function UserDock({
           {isSyncingPresence ? (
             <span className="inline-flex items-center gap-1 text-[10.5px] text-quiet">
               <span
-                className="w-1.5 h-1.5 rounded-full cowork-presence-syncing"
+                className="w-1.5 h-1.5 rounded-full fellow-presence-syncing"
                 style={{ backgroundColor: statusMeta.color }}
                 aria-hidden="true"
               />
@@ -152,11 +152,11 @@ export function UserDock({
             setPopoverOpen(false);
           }}
         >
-          <label htmlFor="cowork-dock-status-input" className="text-[11px] font-medium text-quiet px-0.5">
+          <label htmlFor="fellow-dock-status-input" className="text-[11px] font-medium text-quiet px-0.5">
             상태 메시지
           </label>
           <TextField
-            id="cowork-dock-status-input"
+            id="fellow-dock-status-input"
             type="text"
             value={draftMessage}
             placeholder="예: 집중 작업 중"
@@ -242,9 +242,9 @@ export function UserDock({
     ) : null;
 
   return (
-    <div ref={zoneRef} className="cowork-ws-dock-zone">
+    <div ref={zoneRef} className="fellow-ws-dock-zone">
       {renderPopover()}
-      <div className="cowork-ws-dock-box" aria-label="내 계정 및 빠른 도구">
+      <div className="fellow-ws-dock-box" aria-label="내 계정 및 빠른 도구">
         <button
           type="button"
           className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-[7px] px-1.5 py-1 hover:bg-surface-hover active:bg-surface-active transition-colors"
@@ -273,7 +273,7 @@ export function UserDock({
               </span>
               {isSyncingPresence ? (
                 <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0 cowork-presence-syncing"
+                  className="w-1.5 h-1.5 rounded-full shrink-0 fellow-presence-syncing"
                   style={{ backgroundColor: statusMeta.color }}
                   title="상태 동기화 중"
                   aria-label="상태 동기화 중"

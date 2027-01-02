@@ -32,7 +32,7 @@ export function isAudioOnlyMediaRequest(
 
 /**
  * 마이크 요청 출처를 검증하고 정규화합니다.
- * `https:`, `cowork:`, 또는 루프백(`localhost`/`127.0.0.1`/`[::1]`)만 허용합니다.
+ * `https:`, `fellow:`, `fellow-dev:`, 레거시 `cowork:`, 또는 루프백(`localhost`/`127.0.0.1`/`[::1]`)만 허용합니다.
  */
 export function resolveAllowedMediaOrigin(rawUrl: string | undefined | null): string | null {
   if (!rawUrl || !rawUrl.trim()) return null;
@@ -43,7 +43,11 @@ export function resolveAllowedMediaOrigin(rawUrl: string | undefined | null): st
     return null;
   }
 
-  if (parsed.protocol === "cowork:") {
+  if (
+    parsed.protocol === "fellow:" ||
+    parsed.protocol === "fellow-dev:" ||
+    parsed.protocol === "cowork:"
+  ) {
     return `${parsed.protocol}//${parsed.host}`;
   }
   if (parsed.protocol === "https:") {

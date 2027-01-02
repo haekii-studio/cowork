@@ -1,4 +1,4 @@
-import type { LocalProviderKind } from "@cowork/desktop-contract";
+import type { LocalProviderKind } from "@fellow/desktop-contract";
 import antigravityIconUrl from "./assets/antigravity-icon.png";
 
 /**

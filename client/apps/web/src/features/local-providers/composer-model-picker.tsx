@@ -13,7 +13,7 @@ import type {
   LocalProviderModelOption,
   LocalProviderSummary,
   LocalProviderThinkingLevel,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import { getDesktopBridge } from "@/shared/platform/runtime";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -142,7 +142,7 @@ export function ComposerModelPicker({
           kind: "server",
           key: "server",
           label: serverModelLabel,
-          subtitle: "Cowork 서버 기본",
+          subtitle: "Fellow 서버 기본",
         });
       }
       for (const provider of enabledProviders) {
@@ -168,7 +168,7 @@ export function ComposerModelPicker({
         kind: "server",
         key: "server",
         label: serverModelLabel,
-        subtitle: "Cowork 서버 기본",
+        subtitle: "Fellow 서버 기본",
       });
       return list;
     }
@@ -479,7 +479,7 @@ export function ComposerModelPicker({
     }
     return {
       ready: true,
-      label: "Cowork 서버 모델",
+      label: "Fellow 서버 모델",
     };
   }, [activeRailProvider, selectedLocalProvider, selection.mode]);
 
@@ -528,7 +528,7 @@ export function ComposerModelPicker({
         <div
           role="dialog"
           aria-label="모델 선택"
-          className="cowork-menu-popover absolute bottom-9 right-0 z-40 w-[min(560px,calc(100vw-24px))] rounded-[12px] p-0 overflow-hidden"
+          className="fellow-menu-popover absolute bottom-9 right-0 z-40 w-[min(560px,calc(100vw-24px))] rounded-[12px] p-0 overflow-hidden"
         >
           <div className="flex flex-col sm:flex-row sm:h-[324px]">
             {/* 좌측 프로바이더 아이콘 레일 */}
@@ -566,8 +566,8 @@ export function ComposerModelPicker({
                 <button
                   type="button"
                   data-rail-id="server"
-                  title="Cowork 서버 모델"
-                  aria-label="Cowork 서버 모델"
+                  title="Fellow 서버 모델"
+                  aria-label="Fellow 서버 모델"
                   aria-pressed={rail === "server"}
                   onClick={() => handleRailSwitch("server")}
                   className={`w-8 h-8 rounded-[7px] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${

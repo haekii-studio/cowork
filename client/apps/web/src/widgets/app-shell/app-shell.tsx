@@ -23,7 +23,7 @@ import {
 import { InboxPanel } from "@/features/workspace/inbox-panel";
 import { PRESENCE_META, useMyPresence } from "@/features/workspace/presence-adapter";
 import { UserDock } from "@/features/workspace/user-dock";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { ChatRoomKind, ChatRoomType, UserView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
@@ -49,9 +49,9 @@ import { NotificationRuntimeSync } from "./notification-runtime-sync";
 import { UnifiedTopBar } from "./unified-top-bar";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 
-const SIDEBAR_STORAGE_KEY = "cowork:ws:sidebar-width";
-const LEGACY_SIDEBAR_STORAGE_KEY = "coop:ws:sidebar-width";
-const SIDEBAR_OPEN_KEY = "cowork:ws:sidebar-open";
+const SIDEBAR_STORAGE_KEY = "fellow:ws:sidebar-width";
+const LEGACY_SIDEBAR_STORAGE_KEYS = ["cowork:ws:sidebar-width", "coop:ws:sidebar-width"] as const;
+const SIDEBAR_OPEN_KEY = "fellow:ws:sidebar-open";
 const SIDEBAR_DEFAULT_WIDTH = 268;
 const SIDEBAR_MIN_WIDTH = 216;
 const SIDEBAR_MAX_WIDTH = 400;
@@ -109,7 +109,7 @@ export function AppShell({ user, children }: AppShellProps) {
     resizerProps: sidebarResizerProps,
   } = useResizablePanel({
     storageKey: SIDEBAR_STORAGE_KEY,
-    legacyStorageKey: LEGACY_SIDEBAR_STORAGE_KEY,
+    legacyStorageKeys: LEGACY_SIDEBAR_STORAGE_KEYS,
     defaultWidth: SIDEBAR_DEFAULT_WIDTH,
     minWidth: SIDEBAR_MIN_WIDTH,
     maxWidth: SIDEBAR_MAX_WIDTH,
@@ -134,28 +134,28 @@ export function AppShell({ user, children }: AppShellProps) {
   const isViewingExternalApp = Boolean(activeAppSlug);
 
   const appsQuery = useQuery({
-    queryKey: coworkQueryKeys.apps,
-    queryFn: () => coworkApi.apps.list(),
+    queryKey: fellowQueryKeys.apps,
+    queryFn: () => fellowApi.apps.list(),
     staleTime: 30_000,
     enabled: space === "workspace",
   });
 
   const roomsQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRooms,
-    queryFn: () => coworkApi.messaging.listRooms(),
+    queryKey: fellowQueryKeys.messagingRooms,
+    queryFn: () => fellowApi.messaging.listRooms(),
     staleTime: 10_000,
   });
 
   const directoryQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingDirectory,
-    queryFn: () => coworkApi.messaging.directory(),
+    queryKey: fellowQueryKeys.messagingDirectory,
+    queryFn: () => fellowApi.messaging.directory(),
     staleTime: 30_000,
     enabled: space === "workspace" && newRoomState.open,
   });
 
   const notifSummaryQuery = useQuery({
-    queryKey: coworkQueryKeys.notifications(false, 20),
-    queryFn: () => coworkApi.notifications.list({ limit: 20 }),
+    queryKey: fellowQueryKeys.notifications(false, 20),
+    queryFn: () => fellowApi.notifications.list({ limit: 20 }),
     staleTime: 20_000,
   });
 
@@ -260,7 +260,7 @@ export function AppShell({ user, children }: AppShellProps) {
   const handleLogout = useCallback(async () => {
     await unsubscribeCurrentBrowserPushOnLogout();
     try {
-      await coworkApi.auth.logout();
+      await fellowApi.auth.logout();
     } catch {
       // 서버가 오프라인이거나 토큰이 만료된 경우에도 로컬 세션 정리는 계속 진행합니다.
     }
@@ -270,7 +270,7 @@ export function AppShell({ user, children }: AppShellProps) {
       await clearActiveHostCredential();
       queryClient.clear();
     } else {
-      queryClient.removeQueries({ queryKey: coworkQueryKeys.me });
+      queryClient.removeQueries({ queryKey: fellowQueryKeys.me });
     }
     toast.show({ title: "로그아웃했어요.", color: "neutral" });
     await navigate({ to: "/login" });
@@ -286,9 +286,9 @@ export function AppShell({ user, children }: AppShellProps) {
       description?: string;
       memberUserIds?: string[];
       memberBotIds?: string[];
-    }) => coworkApi.messaging.createOrOpenRoom(payload),
+    }) => fellowApi.messaging.createOrOpenRoom(payload),
     onSuccess: async (detail) => {
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       setNewRoomState((prev) => ({ ...prev, open: false }));
       await navigate({ to: "/messages/$roomId", params: { roomId: detail.id } });
     },
@@ -307,7 +307,7 @@ export function AppShell({ user, children }: AppShellProps) {
         <Button
           variant="plain"
           size="s"
-          className="cowork-header-icon-btn"
+          className="fellow-header-icon-btn"
           aria-label="빠른 검색"
           onClick={openSearch}
         >
@@ -404,11 +404,11 @@ export function AppShell({ user, children }: AppShellProps) {
       <WorkspaceShellProvider value={shellCtxValue}>
       <PageChromeProvider value={chromeValue}>
         <div
-          className="cowork-ws-shell"
+          className="fellow-ws-shell"
           data-sidebar-open={sidebarOpen ? "true" : "false"}
           data-dragging={isSidebarResizing || asideResizing ? "" : undefined}
         >
-          <a href="#cowork-main-content" className="cowork-skip-link">
+          <a href="#fellow-main-content" className="fellow-skip-link">
             본문으로 건너뛰기
           </a>
 
@@ -428,14 +428,14 @@ export function AppShell({ user, children }: AppShellProps) {
             onLogout={handleLogout}
           />
 
-          <div className="cowork-ws-stage">
+          <div className="fellow-ws-stage">
             {sidebarOpen ? (
               <aside
                 ref={setSidebarNode}
-                className="cowork-ws-left-cluster"
+                className="fellow-ws-left-cluster"
                 aria-label="워크스페이스 내비게이션"
                 style={
-                  { "--cowork-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties
+                  { "--fellow-ws-sidebar-width": `${sidebarWidth}px` } as CSSProperties
                 }
               >
                 {isBuilderRoute ? (
@@ -472,11 +472,11 @@ export function AppShell({ user, children }: AppShellProps) {
               </aside>
             ) : null}
 
-            <div className="cowork-ws-body">
+            <div className="fellow-ws-body">
               <main
-                id="cowork-main-content"
+                id="fellow-main-content"
                 tabIndex={-1}
-                className="cowork-ws-main"
+                className="fellow-ws-main"
                 data-hkui-transition-content=""
               >
                 {children}

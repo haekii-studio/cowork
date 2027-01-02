@@ -15,7 +15,7 @@ import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
 } from "@/features/admin";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { MemberDetailView, RoleView, TeamView, UserView } from "@/shared/api/types";
 import { DestructiveConfirmDialog } from "@/shared/ui/destructive-confirm-dialog";
@@ -45,25 +45,25 @@ function AdminMemberDetailPage() {
 
   const { data: me } = useQuery(meQueryOptions());
   const detailQuery = useQuery({
-    queryKey: coworkQueryKeys.memberDetail(userId),
-    queryFn: () => coworkApi.auth.getMemberDetail(userId),
+    queryKey: fellowQueryKeys.memberDetail(userId),
+    queryFn: () => fellowApi.auth.getMemberDetail(userId),
   });
   const rolesQuery = useQuery({
-    queryKey: coworkQueryKeys.roles,
-    queryFn: () => coworkApi.roles.list(),
+    queryKey: fellowQueryKeys.roles,
+    queryFn: () => fellowApi.roles.list(),
   });
   const teamsQuery = useQuery({
-    queryKey: coworkQueryKeys.teams,
-    queryFn: () => coworkApi.teams.list(),
+    queryKey: fellowQueryKeys.teams,
+    queryFn: () => fellowApi.teams.list(),
   });
   const usersQuery = useQuery({
-    queryKey: coworkQueryKeys.users,
-    queryFn: () => coworkApi.auth.listUsers(),
+    queryKey: fellowQueryKeys.users,
+    queryFn: () => fellowApi.auth.listUsers(),
   });
 
   if (detailQuery.isLoading) {
     return (
-      <div className="cowork-v2-page items-center justify-center py-20">
+      <div className="fellow-v2-page items-center justify-center py-20">
         <Spinner label="멤버 정보 불러오는 중" />
       </div>
     );
@@ -71,7 +71,7 @@ function AdminMemberDetailPage() {
 
   if (detailQuery.isError || !detailQuery.data) {
     return (
-      <div className="cowork-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
+      <div className="fellow-v2-page px-5 md:px-10 py-10 flex flex-col gap-4">
         <Link to="/admin/members" className="inline-flex items-center gap-1 text-[13px] text-quiet hover:text-normal self-start">
           <Icon name="arrow-left" size={14} />
           <span>멤버</span>
@@ -164,14 +164,14 @@ function MemberDetailEditor({
     note !== initialExtras.note;
 
   const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(routeUserId) });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.memberDetail(routeUserId) });
     if (routeUserId !== member.id) {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.memberDetail(member.id) });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.memberDetail(member.id) });
     }
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.users });
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.roles });
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.teams });
-    void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.me });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.users });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.roles });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.teams });
+    void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.me });
   };
 
   const saveMutation = useMutation({
@@ -183,7 +183,7 @@ function MemberDetailEditor({
         birthDate !== initialExtras.birthDate ||
         note !== initialExtras.note
       ) {
-        await coworkApi.auth.updateMember(member.id, {
+        await fellowApi.auth.updateMember(member.id, {
           displayName: displayName.trim() || member.displayName,
           title: title.trim(),
           phone: phone.trim(),
@@ -192,14 +192,14 @@ function MemberDetailEditor({
         });
       }
       if (roleId && roleId !== initialRoleId) {
-        await coworkApi.auth.replaceUserRoles(member.id, [roleId]);
+        await fellowApi.auth.replaceUserRoles(member.id, [roleId]);
       }
       if (teamId !== initialTeamId) {
         const existingTeamIds = (member.teams ?? []).map((t) => t.id);
         const nextTeamIds = teamId
           ? Array.from(new Set([teamId, ...existingTeamIds.filter((id) => id !== initialTeamId)]))
           : existingTeamIds.filter((id) => id !== initialTeamId);
-        await coworkApi.auth.replaceUserTeams(member.id, nextTeamIds, teamId || null);
+        await fellowApi.auth.replaceUserTeams(member.id, nextTeamIds, teamId || null);
       }
     },
     onSuccess: () => {
@@ -215,7 +215,7 @@ function MemberDetailEditor({
   });
 
   const removeMutation = useMutation({
-    mutationFn: () => coworkApi.auth.updateUserStatus(member.id, false),
+    mutationFn: () => fellowApi.auth.updateUserStatus(member.id, false),
     onSuccess: () => {
       invalidateAll();
       setRemoveOpen(false);
@@ -231,7 +231,7 @@ function MemberDetailEditor({
   });
 
   const reactivateMutation = useMutation({
-    mutationFn: () => coworkApi.auth.updateUserStatus(member.id, true),
+    mutationFn: () => fellowApi.auth.updateUserStatus(member.id, true),
     onSuccess: () => {
       invalidateAll();
       toast.show({ title: "멤버를 다시 활성화했어요.", color: "success" });
@@ -263,7 +263,7 @@ function MemberDetailEditor({
   const teamComboboxKey = `member-team-${teams.length > 0 ? "ready" : "loading"}-${resetSeq}`;
 
   return (
-    <div className="cowork-v2-page">
+    <div className="fellow-v2-page">
       {/* 데스크톱 헤더 */}
       <header className="hidden md:flex px-10 pt-8 pb-5 border-b border-surface shrink-0 flex-col">
         <Link
@@ -310,12 +310,12 @@ function MemberDetailEditor({
       </header>
 
       {/* 모바일 텔레그램식 헤더 (좌측 원형 ←만, 우측 ⋮ 미표시) */}
-      <header className="cowork-mobile-bar md:hidden" data-no-fade="">
-        <div className="cowork-mobile-bar-left">
+      <header className="fellow-mobile-bar md:hidden" data-no-fade="">
+        <div className="fellow-mobile-bar-left">
           <Link
             to="/admin/members"
             aria-label="멤버 목록으로 돌아가기"
-            className="cowork-liquid-glass-btn shrink-0"
+            className="fellow-liquid-glass-btn shrink-0"
           >
             <Icon name="arrow-left" size={18} />
           </Link>

@@ -46,7 +46,7 @@ export function CodeSnippet({ title, description, code }: CodeSnippetProps) {
           복사
         </Button>
       </div>
-      <pre className="cowork-code !m-0 !border-0 !rounded-none !bg-transparent overflow-x-auto">
+      <pre className="fellow-code !m-0 !border-0 !rounded-none !bg-transparent overflow-x-auto">
         {code}
       </pre>
     </div>

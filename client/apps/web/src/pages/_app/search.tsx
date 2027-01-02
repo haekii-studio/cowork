@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Badge, Button, Spinner, TextField } from "@haekii-studio/ui-react";
-import { meQueryOptions } from "@/shared/api/cowork-api";
+import { meQueryOptions } from "@/shared/api/fellow-api";
 import { isAdminRole } from "@/shared/lib/permissions";
 import {
   SEARCH_SCOPE_OPTIONS,
@@ -10,7 +10,7 @@ import {
   type SearchScope,
 } from "@/shared/lib/use-command-search";
 import { useSafeBack } from "@/shared/platform/pwa-navigation";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
 export const Route = createFileRoute("/_app/search")({
@@ -57,23 +57,23 @@ function MobileSearchPage() {
   const handleBack = useSafeBack("/");
 
   return (
-    <div className="cowork-search-page">
-      <h1 className="cowork-sr-only">통합 검색</h1>
+    <div className="fellow-search-page">
+      <h1 className="fellow-sr-only">통합 검색</h1>
 
-      <header className="cowork-search-page-head">
-        <div className="cowork-search-page-bar">
+      <header className="fellow-search-page-head">
+        <div className="fellow-search-page-bar">
           <Button
             type="button"
             variant="plain"
             size="m"
-            className="cowork-header-icon-btn cowork-search-back-btn"
+            className="fellow-header-icon-btn fellow-search-back-btn"
             aria-label="이전 화면으로 돌아가기"
             onClick={handleBack}
           >
             <Icon name="chevron-left" size={20} />
           </Button>
 
-          <div className="cowork-search-page-input">
+          <div className="fellow-search-page-input">
             <TextField
               ref={inputRef}
               variant="filled"
@@ -89,7 +89,7 @@ function MobileSearchPage() {
                 ) : query ? (
                   <button
                     type="button"
-                    className="cowork-table-search-clear"
+                    className="fellow-table-search-clear"
                     aria-label="검색어 지우기"
                     onClick={() => {
                       setQuery("");
@@ -106,7 +106,7 @@ function MobileSearchPage() {
           </div>
         </div>
 
-        <div className="cowork-search-scope-rail" role="tablist" aria-label="검색 범위">
+        <div className="fellow-search-scope-rail" role="tablist" aria-label="검색 범위">
           {SEARCH_SCOPE_OPTIONS.map((opt) => {
             const active = scope === opt.value;
             return (
@@ -115,7 +115,7 @@ function MobileSearchPage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className="cowork-search-scope-chip"
+                className="fellow-search-scope-chip"
                 data-active={active ? "" : undefined}
                 onClick={() => setScope(opt.value)}
               >
@@ -126,10 +126,10 @@ function MobileSearchPage() {
         </div>
       </header>
 
-      <div className="cowork-search-page-body">
+      <div className="fellow-search-page-body">
         {results.length === 0 ? (
-          <div className="cowork-search-page-empty">
-            <CoworkEmptyState
+          <div className="fellow-search-page-empty">
+            <FellowEmptyState
               kind="search"
               size="s"
               title="일치하는 결과가 없습니다"
@@ -152,25 +152,25 @@ function MobileSearchPage() {
             />
           </div>
         ) : (
-          <div className="cowork-search-page-groups">
+          <div className="fellow-search-page-groups">
             {grouped.map(([groupName, entries]) => (
-              <section key={groupName} className="cowork-search-page-group" aria-label={groupName}>
-                <div className="cowork-search-page-group-label">{groupName}</div>
-                <div className="cowork-search-page-list">
+              <section key={groupName} className="fellow-search-page-group" aria-label={groupName}>
+                <div className="fellow-search-page-group-label">{groupName}</div>
+                <div className="fellow-search-page-list">
                   {entries.map(({ item }) => (
                     <button
                       key={item.id}
                       type="button"
-                      className="cowork-search-page-item"
+                      className="fellow-search-page-item"
                       onClick={() => void item.onSelect()}
                     >
-                      <span className="cowork-search-page-item-icon" aria-hidden="true">
+                      <span className="fellow-search-page-item-icon" aria-hidden="true">
                         <Icon name={item.icon} variant="duotone" size={18} />
                       </span>
-                      <span className="cowork-search-page-item-text">
-                        <span className="cowork-search-page-item-title">{item.title}</span>
+                      <span className="fellow-search-page-item-text">
+                        <span className="fellow-search-page-item-title">{item.title}</span>
                         {item.subtitle ? (
-                          <span className="cowork-search-page-item-sub">{item.subtitle}</span>
+                          <span className="fellow-search-page-item-sub">{item.subtitle}</span>
                         ) : null}
                       </span>
                       {item.badge ? (

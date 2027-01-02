@@ -12,11 +12,11 @@ import { ContextBudgetPolicy } from "../domain/context-budget.policy";
 
 /**
  * 외부 샌드박스 워커(Pi · Hermes Agent · Claude Code · Codex · 커스텀 ACP 엔드포인트)와
- * HTTP SSE(text/event-stream) 또는 단일 JSON 계약(cowork-acp-v1)으로 통신하는 어댑터입니다.
+ * HTTP SSE(text/event-stream) 또는 단일 JSON 계약(fellow-acp-v1)으로 통신하는 어댑터입니다.
  */
 @Injectable()
 export class ExternalAcpAgentRuntime implements AgentRuntimePort {
-  private static readonly PROTOCOL_VERSION = "cowork-acp-v1";
+  private static readonly PROTOCOL_VERSION = "fellow-acp-v1";
   private static readonly REQUEST_TIMEOUT_MS = 120_000;
 
   async *streamTurn(request: AgentTurnRequest): AsyncIterable<AgentStreamEvent> {

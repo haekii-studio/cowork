@@ -6,16 +6,16 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-cowork}
-      POSTGRES_USER: ${POSTGRES_USER:-cowork}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cowork_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-fellow}
+      POSTGRES_USER: ${POSTGRES_USER:-fellow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fellow_dev_password_change_me}
     volumes:
-      - cowork_dev_pgdata:/var/lib/postgresql/data
+      - fellow_dev_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cowork} -d ${POSTGRES_DB:-cowork}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fellow} -d ${POSTGRES_DB:-fellow}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  cowork_dev_pgdata:
+  fellow_dev_pgdata:

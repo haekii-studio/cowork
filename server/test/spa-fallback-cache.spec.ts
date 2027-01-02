@@ -11,7 +11,7 @@ import {
 const tempDirs: string[] = [];
 
 function createTempDist(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-spa-cache-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fellow-spa-cache-"));
   tempDirs.push(dir);
   fs.mkdirSync(path.join(dir, "assets"), { recursive: true });
   fs.mkdirSync(path.join(dir, "brand"), { recursive: true });

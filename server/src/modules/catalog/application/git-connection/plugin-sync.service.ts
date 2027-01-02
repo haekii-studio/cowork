@@ -30,7 +30,7 @@ import {
   detectAppSecurityEscalation,
   extractWebhookPushInfo,
   verifyGitWebhookSignature,
-} from "../../domain/git-connection/cowork-app-manifest.policy";
+} from "../../domain/git-connection/fellow-app-manifest.policy";
 import { GitConnection } from "../../domain/git-connection/git-connection";
 import {
   GitConnectionRepo,
@@ -944,7 +944,7 @@ export class PluginSyncService {
                 {
                   severity: "warning" as const,
                   code: "INDEX_MANIFEST_MISSING",
-                  message: ".cowork-plugin/marketplace.json 파일을 찾지 못했습니다.",
+                  message: ".fellow-plugin/marketplace.json (또는 하위 호환 .cowork-plugin/marketplace.json) 파일을 찾지 못했습니다.",
                 },
               ],
             };
@@ -1884,11 +1884,11 @@ export class PluginSyncService {
 
   private static masterSecret(): string {
     const env = getEnv();
-    return env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+    return env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
   }
 
   private static buildWebhookUrl(connectionId: string): string {
-    const base = getEnv().COWORK_PUBLIC_URL.replace(/\/+$/, "");
+    const base = getEnv().FELLOW_PUBLIC_URL.replace(/\/+$/, "");
     return `${base}/api/v1/webhooks/git/${connectionId}`;
   }
 

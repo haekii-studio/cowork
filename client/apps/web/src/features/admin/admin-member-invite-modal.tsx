@@ -5,7 +5,7 @@ import {
   buildTeamComboboxOptions,
   normalizeComboboxOptionalValue,
 } from "./admin-combobox-options";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { RoleView, TeamView, UserRole } from "@/shared/api/types";
 import { useIsMobile } from "@/shared/lib/use-is-mobile";
@@ -126,7 +126,7 @@ export function AdminMemberInviteModal({
     mutationFn: async (emails: string[]) => {
       const results = [];
       for (const email of emails) {
-        const created = await coworkApi.invitations.create({
+        const created = await fellowApi.invitations.create({
           email,
           role: resolvedLegacyRole,
           roleIds: resolvedRoleId ? [resolvedRoleId] : undefined,
@@ -137,7 +137,7 @@ export function AdminMemberInviteModal({
       return results;
     },
     onSuccess: (results) => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.invitations });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.invitations });
       const deliveredCount = results.filter((r) => r.delivered).length;
       if (results.length === 1 && !results[0]!.delivered) {
         setCopiedUrl(results[0]!.inviteUrl);
@@ -200,14 +200,14 @@ export function AdminMemberInviteModal({
     const firstEmail = emails[0]!;
     setIsCopyingLink(true);
     try {
-      const created = await coworkApi.invitations.create({
+      const created = await fellowApi.invitations.create({
         email: firstEmail,
         role: resolvedLegacyRole,
         roleIds: resolvedRoleId ? [resolvedRoleId] : undefined,
         teamId: selectedTeamId || null,
       });
       setCopiedUrl(created.inviteUrl);
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.invitations });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.invitations });
       try {
         await navigator.clipboard.writeText(created.inviteUrl);
         toast.show({ title: "초대 링크를 복사했어요.", color: "success" });
@@ -226,13 +226,13 @@ export function AdminMemberInviteModal({
   const content = (
     <form noValidate className={isMobile ? "flex flex-col flex-1 min-h-0" : "flex flex-col"} onSubmit={handleSubmit}>
       {isMobile ? (
-        <header className="cowork-mobile-bar border-b border-surface/70">
-          <div className="cowork-mobile-bar-left min-w-0">
+        <header className="fellow-mobile-bar border-b border-surface/70">
+          <div className="fellow-mobile-bar-left min-w-0">
             <button
               type="button"
               aria-label="닫기"
               onClick={handleClose}
-              className="cowork-liquid-glass-btn shrink-0"
+              className="fellow-liquid-glass-btn shrink-0"
             >
               <Icon name="arrow-left" size={18} />
             </button>
@@ -277,7 +277,7 @@ export function AdminMemberInviteModal({
         ) : null}
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="cowork-invite-email-input" className="text-[13px] font-medium text-normal">
+          <label htmlFor="fellow-invite-email-input" className="text-[13px] font-medium text-normal">
             이메일 <span className="text-danger" aria-hidden="true">*</span>
           </label>
           <div
@@ -309,7 +309,7 @@ export function AdminMemberInviteModal({
             ))}
             <input
               ref={emailInputRef}
-              id="cowork-invite-email-input"
+              id="fellow-invite-email-input"
               type="email"
               inputMode="email"
               required
@@ -425,7 +425,7 @@ export function AdminMemberInviteModal({
 
   return (
     <ResponsiveFormDialog
-      id="cowork-invite-member-modal"
+      id="fellow-invite-member-modal"
       open={open}
       label="멤버 초대"
       onClose={handleClose}

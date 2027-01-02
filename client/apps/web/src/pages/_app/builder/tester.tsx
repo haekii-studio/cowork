@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button, Callout, Field, Select, Textarea, useToast } from "@haekii-studio/ui-react";
 import { BuilderMobileHeader } from "@/features/builder";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { BuilderToolTestResultView, CatalogItemType } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
@@ -33,8 +33,8 @@ function BuilderTesterPage() {
   const toast = useToast();
   const { setTopbarMeta } = useWorkspaceShell();
 
-  const selectedSlug = search.slug ?? "_cowork";
-  const selectedItemType = selectedSlug === "_cowork" ? undefined : search.itemType;
+  const selectedSlug = search.slug ?? "_fellow";
+  const selectedItemType = selectedSlug === "_fellow" ? undefined : search.itemType;
 
   const [selectedToolName, setSelectedToolName] = useState("");
   const [argsText, setArgsText] = useState("{}");
@@ -50,8 +50,8 @@ function BuilderTesterPage() {
   }, [setTopbarMeta]);
 
   const pluginsQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ tab: "browse", source: "all", capability: "all" }),
-    queryFn: () => coworkApi.plugins.list({ tab: "browse", source: "all", capability: "all" }),
+    queryKey: fellowQueryKeys.plugins({ tab: "browse", source: "all", capability: "all" }),
+    queryFn: () => fellowApi.plugins.list({ tab: "browse", source: "all", capability: "all" }),
   });
 
   const orderedPlugins = useMemo(() => {
@@ -65,8 +65,8 @@ function BuilderTesterPage() {
   }, [pluginsQuery.data?.items]);
 
   const toolsQuery = useQuery({
-    queryKey: coworkQueryKeys.builderTools(selectedSlug, selectedItemType),
-    queryFn: () => coworkApi.builder.listTools(selectedSlug, selectedItemType),
+    queryKey: fellowQueryKeys.builderTools(selectedSlug, selectedItemType),
+    queryFn: () => fellowApi.builder.listTools(selectedSlug, selectedItemType),
   });
 
   const tools = useMemo(() => toolsQuery.data?.tools ?? [], [toolsQuery.data?.tools]);
@@ -107,7 +107,7 @@ function BuilderTesterPage() {
         }
         parsedArgs = parsed as Record<string, unknown>;
       }
-      return coworkApi.builder.testTool(selectedSlug, {
+      return fellowApi.builder.testTool(selectedSlug, {
         itemType: selectedItemType,
         toolName: resolvedTool.name,
         args: parsedArgs,
@@ -133,7 +133,7 @@ function BuilderTesterPage() {
   const handlePluginChange = (rawValue: string) => {
     setResult(null);
     setJsonError(null);
-    if (rawValue === "_cowork") {
+    if (rawValue === "_fellow") {
       void navigate({ to: "/builder/tester", search: {}, replace: true });
       return;
     }
@@ -171,8 +171,8 @@ function BuilderTesterPage() {
   };
 
   const currentSelectValue =
-    selectedSlug === "_cowork"
-      ? "_cowork"
+    selectedSlug === "_fellow"
+      ? "_fellow"
       : (() => {
           const matched = orderedPlugins.find(
             (p) =>
@@ -211,7 +211,7 @@ function BuilderTesterPage() {
                 value={currentSelectValue}
                 onChange={(e) => handlePluginChange(e.target.value)}
               >
-                <option value="_cowork">Cowork 기본 도구</option>
+                <option value="_fellow">Fellow 기본 도구</option>
                 {orderedPlugins.map((plugin) => (
                   <option
                     key={plugin.canonicalKey}

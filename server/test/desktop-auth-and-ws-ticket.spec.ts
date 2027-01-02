@@ -54,13 +54,14 @@ describe("데스크톱 Bearer 세션 · 단기 WS 티켓 · 알림 버스", () =
     vi.restoreAllMocks();
   });
 
-  it("HmacSessionSigner는 cowork_ses_ 신규 발급 및 레거시 coop_ses_ Bearer 토큰을 호환 검증한다", () => {
+  it("HmacSessionSigner는 fellow_ses_ 신규 발급 및 레거시 cowork_ses_ · coop_ses_ Bearer 토큰을 호환 검증한다", () => {
     const signer = new HmacSessionSigner();
     const now = new Date("2026-12-26T09:00:00.000Z");
 
     const issued = signer.signBearer("user-1", "sess-1", now);
-    expect(issued.token.startsWith("cowork_ses_")).toBe(true);
+    expect(issued.token.startsWith("fellow_ses_")).toBe(true);
     expect(HmacSessionSigner.isBearerSessionToken(issued.token)).toBe(true);
+    expect(HmacSessionSigner.isBearerSessionToken("fellow_pat_abc")).toBe(false);
     expect(HmacSessionSigner.isBearerSessionToken("cowork_pat_abc")).toBe(false);
     expect(HmacSessionSigner.isBearerSessionToken("den_pat_abc")).toBe(false);
 
@@ -69,13 +70,25 @@ describe("데스크톱 Bearer 세션 · 단기 WS 티켓 · 알림 버스", () =
     expect(verified?.sid).toBe("sess-1");
     expect(issued.expiresAt.getTime()).toBeGreaterThan(now.getTime());
 
-    // 레거시 coop_ses_ 접두사 토큰 하위 호환 검증
-    const legacyToken = `coop_ses_${issued.token.slice("cowork_ses_".length)}`;
-    expect(HmacSessionSigner.isBearerSessionToken(legacyToken)).toBe(true);
-    expect(signer.verify(legacyToken, now)?.uid).toBe("user-1");
+    // 레거시 cowork_ses_ · coop_ses_ 접두사 토큰 하위 호환 검증
+    const legacyCoworkToken = `cowork_ses_${issued.token.slice("fellow_ses_".length)}`;
+    expect(HmacSessionSigner.isBearerSessionToken(legacyCoworkToken)).toBe(true);
+    expect(signer.verify(legacyCoworkToken, now)?.uid).toBe("user-1");
+    const legacyCoopToken = `coop_ses_${issued.token.slice("fellow_ses_".length)}`;
+    expect(HmacSessionSigner.isBearerSessionToken(legacyCoopToken)).toBe(true);
+    expect(signer.verify(legacyCoopToken, now)?.uid).toBe("user-1");
 
-    // 레거시 den_session 쿠키 폴백 검증
-    expect(HmacSessionSigner.readSessionCookie({ cowork_session: "new", den_session: "old" })).toBe("new");
+    // 레거시 cowork_session · den_session 쿠키 폴백 검증
+    expect(
+      HmacSessionSigner.readSessionCookie({
+        fellow_session: "new",
+        cowork_session: "mid",
+        den_session: "old",
+      }),
+    ).toBe("new");
+    expect(
+      HmacSessionSigner.readSessionCookie({ cowork_session: "mid", den_session: "old" }),
+    ).toBe("mid");
     expect(HmacSessionSigner.readSessionCookie({ den_session: "old" })).toBe("old");
 
     const afterExpiry = new Date(issued.expiresAt.getTime() + 1000);
@@ -150,24 +163,24 @@ describe("데스크톱 Bearer 세션 · 단기 WS 티켓 · 알림 버스", () =
     const guard = new AuthGuard(identity, reflector);
 
     const { context, request } = createHttpContext({
-      authorization: "Bearer cowork_ses_fake.sig",
+      authorization: "Bearer fellow_ses_fake.sig",
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(authenticateBearerToken).toHaveBeenCalledWith("cowork_ses_fake.sig", "127.0.0.1");
+    expect(authenticateBearerToken).toHaveBeenCalledWith("fellow_ses_fake.sig", "127.0.0.1");
     expect(request.principal).toBe(principal);
   });
 
-  it("parseDeviceAgent는 Cowork Desktop User-Agent를 OS별로 식별한다", () => {
-    const win = parseDeviceAgent("Cowork Desktop/0.1.0 (win32)");
+  it("parseDeviceAgent는 Fellow Desktop 및 레거시 Cowork Desktop User-Agent를 OS별로 식별한다", () => {
+    const win = parseDeviceAgent("Fellow Desktop/0.1.0 (win32)");
     expect(win.deviceType).toBe("desktop");
     expect(win.os).toBe("Windows");
-    expect(win.browser).toBe("Cowork Desktop");
-    expect(win.defaultDeviceName).toBe("Windows · Cowork Desktop");
+    expect(win.browser).toBe("Fellow Desktop");
+    expect(win.defaultDeviceName).toBe("Windows · Fellow Desktop");
 
     const mac = parseDeviceAgent("Cowork Desktop/0.1.0 (darwin)");
     expect(mac.os).toBe("macOS");
-    expect(mac.defaultDeviceName).toBe("macOS · Cowork Desktop");
+    expect(mac.defaultDeviceName).toBe("macOS · Fellow Desktop");
   });
 
   it("notification-event.bus는 개별 리스너 예외를 격리하고 다른 구독자에게 전달한다", () => {

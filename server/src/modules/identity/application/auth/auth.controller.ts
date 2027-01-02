@@ -489,7 +489,11 @@ export class AuthController {
     bodyTokenMode?: "cookie" | "bearer",
   ): "cookie" | "bearer" {
     if (bodyTokenMode === "bearer") return "bearer";
-    const rawHeader = req.headers["x-cowork-auth-mode"] ?? req.headers["x-coop-auth-mode"];
+    const rawHeader =
+      req.headers["x-fellow-auth-mode"] ??
+      req.headers["x-cowork-auth-mode"] ??
+      req.headers["x-coop-auth-mode"] ??
+      req.headers["x-den-auth-mode"];
     const headerVal = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
     if (headerVal?.trim().toLowerCase() === "bearer") return "bearer";
     return "cookie";
@@ -500,7 +504,11 @@ export class AuthController {
     reply: FastifyReply,
     authMode: "cookie" | "bearer",
   ): ClientDeviceContext {
-    const rawDeviceHeader = req.headers["x-cowork-device-id"] ?? req.headers["x-coop-device-id"];
+    const rawDeviceHeader =
+      req.headers["x-fellow-device-id"] ??
+      req.headers["x-cowork-device-id"] ??
+      req.headers["x-coop-device-id"] ??
+      req.headers["x-den-device-id"];
     const headerDeviceId = (Array.isArray(rawDeviceHeader) ? rawDeviceHeader[0] : rawDeviceHeader)?.trim();
     const existingCookie = HmacSessionSigner.readDeviceCookie(req.cookies);
 

@@ -11,7 +11,7 @@ import {
 } from "../src/main/providers/drivers/antigravity-driver.js";
 
 test("resolveAntigravityProfileDirs keeps appDataDirName relative under geminiDir", () => {
-  const userDataDir = path.join(os.tmpdir(), "cowork-agy-userdata");
+  const userDataDir = path.join(os.tmpdir(), "fellow-agy-userdata");
   const dirs = resolveAntigravityProfileDirs(userDataDir, {
     instanceId: "antigravity",
     homePath: "",
@@ -24,7 +24,7 @@ test("resolveAntigravityProfileDirs keeps appDataDirName relative under geminiDi
 });
 
 test("migrateLegacyAppDataIfNeeded copies legacy token without overwriting existing target", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-agy-migrate-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "fellow-agy-migrate-"));
   try {
     const dirs = resolveAntigravityProfileDirs(root, {
       instanceId: "antigravity",

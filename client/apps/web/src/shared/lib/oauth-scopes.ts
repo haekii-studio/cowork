@@ -23,13 +23,13 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   },
   {
     scope: "notifications:write",
-    label: "Cowork 통합 알림 발송",
+    label: "Fellow 통합 알림 발송",
     description: "구성원이나 그룹에게 알림과 딥링크를 보냅니다.",
     icon: "bell",
   },
   {
     scope: "calendar:write",
-    label: "Cowork 통합 캘린더 일정 동기화",
+    label: "Fellow 통합 캘린더 일정 동기화",
     description: "외부 플러그인의 일정을 통합 캘린더 읽기 전용 레이어에 반영합니다.",
     icon: "calendar",
   },
@@ -78,7 +78,7 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
   {
     scope: "mcp:read",
     label: "Remote MCP 연결",
-    description: "외부 로컬 에이전트가 Cowork Remote MCP 서버(/mcp)에 연결합니다.",
+    description: "외부 로컬 에이전트가 Fellow Remote MCP 서버(/mcp)에 연결합니다.",
     icon: "bolt",
   },
 ];

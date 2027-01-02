@@ -83,7 +83,7 @@ assistant (후순위)                                                     → id
 
 ### 3.1 표준 HTTP 엔드포인트
 
-- `POST /api/v1/oauth/authorize/decide` (Cowork 로그인 세션 필수): 동의 여부 확인 후 `authorization_code` 발급(이미 동의 시 자동 발급)
+- `POST /api/v1/oauth/authorize/decide` (Fellow 로그인 세션 필수): 동의 여부 확인 후 `authorization_code` 발급(이미 동의 시 자동 발급)
 - `POST /api/v1/oauth/token` (공개 · `code` + `code_verifier` + `client_id` [+ `client_secret`] 또는 `refresh_token`): `access_token`, `refresh_token`, `expires_in`, `scope`, `iss` 반환
 - `POST /api/v1/oauth/revoke`: 토큰·동의 즉시 회수
 - `GET /api/v1/oauth/userinfo` (Bearer `identity:read`): `{ sub, iss, email, displayName, role, groups }` 반환
@@ -91,18 +91,18 @@ assistant (후순위)                                                     → id
 - `POST /api/v1/foundation/files` / `GET /api/v1/foundation/files/:id` (Bearer `files:write` / `files:read`): 앱별 격리 파일 업로드·스트리밍
 - `GET /api/v1/foundation/ontology/entities` (Bearer `ontology:read`): 조직 온톨로지 읽기 전용 조회
 
-### 3.2 `postMessage` Bridge 계약 (Cowork Host ↔ iframe 인앱)
+### 3.2 `postMessage` Bridge 계약 (Fellow Host ↔ iframe 인앱)
 
 모든 메시지는 등록된 `allowed_origins`와 `event.origin`을 1:1 대조합니다.
 
 | 방향 | 메시지 타입 | 페이로드 |
 | --- | --- | --- |
-| App → Host | `cowork:ready` | `{ sdkVersion }` |
-| Host → App | `cowork:context` | `{ theme: "light" \| "dark", appSlug, deepLinkPath, locale, safeArea }` |
-| App → Host | `cowork:authorize` | `{ requestId, clientId, scopes, codeChallenge, codeChallengeMethod: "S256" }` |
-| Host → App | `cowork:authorize:result` | `{ requestId, code }` 또는 `{ requestId, error: "access_denied" }` |
-| App → Host | `cowork:toast` | `{ title, color }` |
-| App → Host | `cowork:navigate` | `{ path }` (Cowork URL 쿼리 동기화) |
+| App → Host | `fellow:ready` | `{ sdkVersion }` |
+| Host → App | `fellow:context` | `{ theme: "light" \| "dark", appSlug, deepLinkPath, locale, safeArea }` |
+| App → Host | `fellow:authorize` | `{ requestId, clientId, scopes, codeChallenge, codeChallengeMethod: "S256" }` |
+| Host → App | `fellow:authorize:result` | `{ requestId, code }` 또는 `{ requestId, error: "access_denied" }` |
+| App → Host | `fellow:toast` | `{ title, color }` |
+| App → Host | `fellow:navigate` | `{ path }` (Fellow URL 쿼리 동기화) |
 
 ## 4. 프론트엔드 UI 및 빌더 배포물
 
@@ -113,9 +113,9 @@ assistant (후순위)                                                     → id
 2. **통합 알림함**:
    - 헤더·모바일 알림 벨 + 안 읽은 카운트 배지 + 알림 클릭 시 `deepLinkPath`로 `/apps/:slug` 즉시 이동.
 3. **`운영 · 관리` 앱 설정 메뉴**:
-   - `adminUrl`이 있는 설치 앱을 `/admin/apps/:slug`로 자동 연결해 Cowork 관리 셸 안에서 설정 화면 표시.
+   - `adminUrl`이 있는 설치 앱을 `/admin/apps/:slug`로 자동 연결해 Fellow 관리 셸 안에서 설정 화면 표시.
 4. **빌더용 경량 SDK & 에이전트 스킬**:
-   - 무의존 단일 파일 브리지(`cowork-app-bridge.ts` / `@cowork/app-sdk` 초안) + 빌더의 코딩 에이전트가 읽고 즉시 호환 인앱을 생성하는 규격 문서·스킬(`cowork-app-builder`).
+   - 무의존 단일 파일 브리지(`fellow-app-bridge.ts` / `@fellow/app-sdk` 초안) + 빌더의 코딩 에이전트가 읽고 즉시 호환 인앱을 생성하는 규격 문서·스킬(`fellow-app-builder`).
 
 ## 5. 단계별 구현 순서
 

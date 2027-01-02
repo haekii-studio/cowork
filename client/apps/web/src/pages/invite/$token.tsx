@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Callout, Field, Spinner, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { getRoleLabel } from "@/shared/lib/permissions";
 import {
@@ -12,7 +12,7 @@ import {
   PASSWORD_PLACEHOLDER,
   validateNewPassword,
 } from "@/shared/lib/password-policy";
-import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { FellowEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 
 export const Route = createFileRoute("/invite/$token")({
   component: InviteAcceptPage,
@@ -40,7 +40,7 @@ function InviteAcceptPage() {
 
   const inspectQuery = useQuery({
     queryKey: ["invitation", "public", token],
-    queryFn: () => coworkApi.invitations.inspect(token),
+    queryFn: () => fellowApi.invitations.inspect(token),
     enabled: !isPreview,
     retry: false,
   });
@@ -77,11 +77,11 @@ function InviteAcceptPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const user = await coworkApi.invitations.accept(token, {
+      const user = await fellowApi.invitations.accept(token, {
         displayName: displayName.trim(),
         password,
       });
-      queryClient.setQueryData(coworkQueryKeys.me, user);
+      queryClient.setQueryData(fellowQueryKeys.me, user);
       toast.show({
         title: `${user.displayName}님, 워크스페이스에 합류했어요`,
         color: "success",
@@ -106,7 +106,7 @@ function InviteAcceptPage() {
       mobileOverlapClass="-mt-6"
       footer={
         <div className="flex items-center gap-2 shrink-0">
-          <CoworkEntryBrandMark branding={branding} />
+          <FellowEntryBrandMark branding={branding} />
           <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
         </div>
       }

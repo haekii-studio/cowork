@@ -40,7 +40,7 @@ import type {
   UpdateCalendarEventPayload,
   UpdateCalendarPayload,
 } from "@/shared/api/calendar-api";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type {
   CalendarEventOccurrenceView,
@@ -129,7 +129,7 @@ function CalendarPage() {
 
   useEffect(() => {
     setTopbarMeta({
-      crumbs: [{ label: branding.name || "Cowork", to: "/" }, { label: "캘린더" }],
+      crumbs: [{ label: branding.name || "Fellow", to: "/" }, { label: "캘린더" }],
       rightPanelOpen: inspectorOpen,
       rightPanelLabel: inspectorOpen ? "날짜 패널 닫기" : "날짜 패널 열기",
       onToggleRightPanel: toggleInspector,
@@ -153,20 +153,20 @@ function CalendarPage() {
 
   // 데이터 조회
   const calendarsQuery = useQuery({
-    queryKey: coworkQueryKeys.calendars,
-    queryFn: () => coworkApi.calendar.listCalendars(),
+    queryKey: fellowQueryKeys.calendars,
+    queryFn: () => fellowApi.calendar.listCalendars(),
     staleTime: 30_000,
   });
 
   const directoryQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingDirectory,
-    queryFn: () => coworkApi.messaging.directory(),
+    queryKey: fellowQueryKeys.messagingDirectory,
+    queryFn: () => fellowApi.messaging.directory(),
     staleTime: 60_000,
   });
 
   const teamsQuery = useQuery({
-    queryKey: coworkQueryKeys.teams,
-    queryFn: () => coworkApi.teams.list(),
+    queryKey: fellowQueryKeys.teams,
+    queryFn: () => fellowApi.teams.list(),
     staleTime: 60_000,
     enabled: calendarDialogState.open,
   });
@@ -212,8 +212,8 @@ function CalendarPage() {
     overlayUserIds.length > 0;
 
   const eventsQuery = useQuery({
-    queryKey: coworkQueryKeys.calendarEvents(eventQueryParams as unknown as Record<string, unknown>),
-    queryFn: () => coworkApi.calendar.listEvents(eventQueryParams),
+    queryKey: fellowQueryKeys.calendarEvents(eventQueryParams as unknown as Record<string, unknown>),
+    queryFn: () => fellowApi.calendar.listEvents(eventQueryParams),
     enabled: shouldFetchEvents,
     placeholderData: (prev) => prev,
   });
@@ -248,13 +248,13 @@ function CalendarPage() {
   // 레이어 표시 여부 낙관적 저장
   const layerPrefsMutation = useMutation({
     mutationFn: (prefs: Array<{ layerKey: string; visible: boolean }>) =>
-      coworkApi.calendar.saveLayerPrefs(prefs),
+      fellowApi.calendar.saveLayerPrefs(prefs),
     onMutate: async (prefs) => {
-      await queryClient.cancelQueries({ queryKey: coworkQueryKeys.calendars });
-      const prev = queryClient.getQueryData<{ items: CalendarView[] }>(coworkQueryKeys.calendars);
+      await queryClient.cancelQueries({ queryKey: fellowQueryKeys.calendars });
+      const prev = queryClient.getQueryData<{ items: CalendarView[] }>(fellowQueryKeys.calendars);
       if (prev) {
         const map = new Map(prefs.map((p) => [p.layerKey, p.visible]));
-        queryClient.setQueryData<{ items: CalendarView[] }>(coworkQueryKeys.calendars, {
+        queryClient.setQueryData<{ items: CalendarView[] }>(fellowQueryKeys.calendars, {
           items: prev.items.map((item) =>
             map.has(item.layerKey) ? { ...item, visible: map.get(item.layerKey)! } : item,
           ),
@@ -264,7 +264,7 @@ function CalendarPage() {
     },
     onError: (err, _vars, ctx) => {
       if (ctx?.prev) {
-        queryClient.setQueryData(coworkQueryKeys.calendars, ctx.prev);
+        queryClient.setQueryData(fellowQueryKeys.calendars, ctx.prev);
       }
       toast.show({
         title: err instanceof ProblemDetailsError ? err.message : "레이어 설정을 저장하지 못했어요.",
@@ -272,13 +272,13 @@ function CalendarPage() {
       });
     },
     onSuccess: (res) => {
-      queryClient.setQueryData(coworkQueryKeys.calendars, res);
+      queryClient.setQueryData(fellowQueryKeys.calendars, res);
       void invalidateCalendarEvents();
     },
   });
 
   const createEventMutation = useMutation({
-    mutationFn: (payload: CreateCalendarEventPayload) => coworkApi.calendar.createEvent(payload),
+    mutationFn: (payload: CreateCalendarEventPayload) => fellowApi.calendar.createEvent(payload),
     onSuccess: () => {
       void invalidateCalendarEvents();
       setEventDialogState((prev) => ({ ...prev, open: false, editing: null }));
@@ -294,7 +294,7 @@ function CalendarPage() {
 
   const updateEventMutation = useMutation({
     mutationFn: ({ eventId, body }: { eventId: string; body: UpdateCalendarEventPayload }) =>
-      coworkApi.calendar.updateEvent(eventId, body),
+      fellowApi.calendar.updateEvent(eventId, body),
     onSuccess: () => {
       void invalidateCalendarEvents();
       setEventDialogState((prev) => ({ ...prev, open: false, editing: null }));
@@ -310,7 +310,7 @@ function CalendarPage() {
 
   const deleteEventMutation = useMutation({
     mutationFn: ({ eventId, excludeDate }: { eventId: string; excludeDate?: string }) =>
-      coworkApi.calendar.deleteEvent(eventId, excludeDate),
+      fellowApi.calendar.deleteEvent(eventId, excludeDate),
     onSuccess: () => {
       void invalidateCalendarEvents();
       setDetailEvent(null);
@@ -325,9 +325,9 @@ function CalendarPage() {
   });
 
   const createCalendarMutation = useMutation({
-    mutationFn: (payload: CreateCalendarPayload) => coworkApi.calendar.createCalendar(payload),
+    mutationFn: (payload: CreateCalendarPayload) => fellowApi.calendar.createCalendar(payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.calendars });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.calendars });
       setCalendarDialogState({ open: false, editing: null });
       toast.show({ title: "새 캘린더를 만들었어요.", color: "success" });
     },
@@ -341,9 +341,9 @@ function CalendarPage() {
 
   const updateCalendarMutation = useMutation({
     mutationFn: ({ calendarId, body }: { calendarId: string; body: UpdateCalendarPayload }) =>
-      coworkApi.calendar.updateCalendar(calendarId, body),
+      fellowApi.calendar.updateCalendar(calendarId, body),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.calendars });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.calendars });
       setCalendarDialogState({ open: false, editing: null });
       toast.show({ title: "캘린더 설정을 저장했어요.", color: "success" });
     },
@@ -356,9 +356,9 @@ function CalendarPage() {
   });
 
   const deleteCalendarMutation = useMutation({
-    mutationFn: (calendarId: string) => coworkApi.calendar.deleteCalendar(calendarId),
+    mutationFn: (calendarId: string) => fellowApi.calendar.deleteCalendar(calendarId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.calendars });
+      void queryClient.invalidateQueries({ queryKey: fellowQueryKeys.calendars });
       void invalidateCalendarEvents();
       setCalendarDialogState({ open: false, editing: null });
       toast.show({ title: "캘린더를 삭제했어요.", color: "neutral" });
@@ -373,7 +373,7 @@ function CalendarPage() {
 
   const importIcsMutation = useMutation({
     mutationFn: (payload: { calendarId: string; icsText: string }) =>
-      coworkApi.calendar.importIcs(payload),
+      fellowApi.calendar.importIcs(payload),
     onSuccess: (res) => {
       setIcsImportResult(res);
       void invalidateCalendarEvents();
@@ -525,9 +525,9 @@ function CalendarPage() {
   const defaultExportTo = toDateKey(addDays(anchorDate, 60));
 
   return (
-    <div className="cowork-ws-split-view flex-1 min-h-0 flex w-full">
+    <div className="fellow-ws-split-view flex-1 min-h-0 flex w-full">
       {/* 메인 캘린더 카드 (Inset L1) */}
-      <div className="cowork-ws-split-primary flex-1 min-w-0 min-h-0 flex flex-col bg-surface">
+      <div className="fellow-ws-split-primary flex-1 min-w-0 min-h-0 flex flex-col bg-surface">
         {/* 모바일 뷰 (CAL-1M) */}
         <CalendarMobileView
           anchorDate={anchorDate}

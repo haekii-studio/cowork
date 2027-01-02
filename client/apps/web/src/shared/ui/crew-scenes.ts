@@ -17,7 +17,7 @@ import glyphSearch from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/search.w
 import glyphUnselected from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/unselected.webp";
 import glyphWelcome from "@haekii-studio/ui/assets/crews/glyph/3d/scenes/welcome.webp";
 
-export type CoworkEmptyStateKind = SceneKind | "all-done" | "no-access" | "offline";
+export type FellowEmptyStateKind = SceneKind | "all-done" | "no-access" | "offline";
 
 export const CREW_SCENE_3D_SRCS: Readonly<Record<CrewId, Readonly<Record<SceneKind, string>>>> = {
   bite: {
@@ -40,7 +40,7 @@ export const CREW_SCENE_3D_SRCS: Readonly<Record<CrewId, Readonly<Record<SceneKi
   },
 };
 
-export function mapToSceneKind(kind: CoworkEmptyStateKind): SceneKind {
+export function mapToSceneKind(kind: FellowEmptyStateKind): SceneKind {
   switch (kind) {
     case "all-done":
       return "done";
@@ -52,6 +52,6 @@ export function mapToSceneKind(kind: CoworkEmptyStateKind): SceneKind {
   }
 }
 
-export function resolveCrewScene3d(crew: CrewId, kind: CoworkEmptyStateKind): string {
+export function resolveCrewScene3d(crew: CrewId, kind: FellowEmptyStateKind): string {
   return CREW_SCENE_3D_SRCS[crew][mapToSceneKind(kind)];
 }

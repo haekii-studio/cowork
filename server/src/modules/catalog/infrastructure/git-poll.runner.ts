@@ -5,6 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
+import { isSchedulerDisabled } from "../../../shared/config/env";
 import { PluginSyncService } from "../application/git-connection/plugin-sync.service";
 
 /**
@@ -25,12 +26,7 @@ export class GitPollRunner implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (
-      process.env.NODE_ENV === "test" ||
-      process.env.COWORK_DISABLE_SCHEDULER === "1" ||
-      process.env.COOP_DISABLE_SCHEDULER === "1" ||
-      process.env.DEN_DISABLE_SCHEDULER === "1"
-    ) {
+    if (process.env.NODE_ENV === "test" || isSchedulerDisabled()) {
       return;
     }
     this.timer = setInterval(() => {

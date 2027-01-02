@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { coworkQueryKeys } from "@/shared/api/query-keys";
+import { fellowQueryKeys } from "@/shared/api/query-keys";
 import type {
   AppDetailView,
   AppSummaryView,
@@ -18,12 +18,12 @@ export function snapshotAppsCaches(
   detailSlug?: string,
 ): AppsCacheSnapshot {
   return {
-    apps: queryClient.getQueryData<AppSummaryView[]>(coworkQueryKeys.apps),
-    favorites: queryClient.getQueryData<FavoriteAppItemView[]>(coworkQueryKeys.appFavorites),
+    apps: queryClient.getQueryData<AppSummaryView[]>(fellowQueryKeys.apps),
+    favorites: queryClient.getQueryData<FavoriteAppItemView[]>(fellowQueryKeys.appFavorites),
     ...(detailSlug !== undefined
       ? {
           detailSlug,
-          detail: queryClient.getQueryData<AppDetailView>(coworkQueryKeys.appDetail(detailSlug)),
+          detail: queryClient.getQueryData<AppDetailView>(fellowQueryKeys.appDetail(detailSlug)),
         }
       : {}),
   };
@@ -33,10 +33,10 @@ export function restoreAppsCaches(
   queryClient: QueryClient,
   snapshot: AppsCacheSnapshot,
 ): void {
-  queryClient.setQueryData(coworkQueryKeys.apps, snapshot.apps);
-  queryClient.setQueryData(coworkQueryKeys.appFavorites, snapshot.favorites);
+  queryClient.setQueryData(fellowQueryKeys.apps, snapshot.apps);
+  queryClient.setQueryData(fellowQueryKeys.appFavorites, snapshot.favorites);
   if (snapshot.detailSlug !== undefined) {
-    queryClient.setQueryData(coworkQueryKeys.appDetail(snapshot.detailSlug), snapshot.detail);
+    queryClient.setQueryData(fellowQueryKeys.appDetail(snapshot.detailSlug), snapshot.detail);
   }
 }
 
@@ -47,7 +47,7 @@ export function patchAppsFavoriteCache(
 ): void {
   let matchedApp: AppSummaryView | AppDetailView | undefined;
 
-  queryClient.setQueryData<AppSummaryView[]>(coworkQueryKeys.apps, (prev) => {
+  queryClient.setQueryData<AppSummaryView[]>(fellowQueryKeys.apps, (prev) => {
     if (!prev) return prev;
     return prev.map((app) => {
       if (app.slug !== slug) return app;
@@ -60,7 +60,7 @@ export function patchAppsFavoriteCache(
     });
   });
 
-  queryClient.setQueryData<AppDetailView>(coworkQueryKeys.appDetail(slug), (prev) => {
+  queryClient.setQueryData<AppDetailView>(fellowQueryKeys.appDetail(slug), (prev) => {
     if (!prev) return prev;
     matchedApp = prev;
     return {
@@ -70,7 +70,7 @@ export function patchAppsFavoriteCache(
     };
   });
 
-  queryClient.setQueryData<FavoriteAppItemView[]>(coworkQueryKeys.appFavorites, (prev) => {
+  queryClient.setQueryData<FavoriteAppItemView[]>(fellowQueryKeys.appFavorites, (prev) => {
     if (!prev) return prev;
     if (!nextFavorited) {
       return prev.filter((item) => item.slug !== slug);
@@ -98,11 +98,11 @@ export function patchAppsPinnedCache(
   slug: string,
   nextPinned: boolean,
 ): void {
-  queryClient.setQueryData<AppDetailView>(coworkQueryKeys.appDetail(slug), (prev) => {
+  queryClient.setQueryData<AppDetailView>(fellowQueryKeys.appDetail(slug), (prev) => {
     if (!prev) return prev;
     return { ...prev, pinned: nextPinned };
   });
-  queryClient.setQueryData<AppSummaryView[]>(coworkQueryKeys.apps, (prev) => {
+  queryClient.setQueryData<AppSummaryView[]>(fellowQueryKeys.apps, (prev) => {
     if (!prev) return prev;
     return prev.map((app) => (app.slug === slug ? { ...app, pinned: nextPinned } : app));
   });

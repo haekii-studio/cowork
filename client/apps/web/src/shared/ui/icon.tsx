@@ -15,7 +15,7 @@ export interface IconProps {
 }
 
 /**
- * Cowork 앱 공통 Solar 아이콘 컴포넌트.
+ * Fellow 앱 공통 Solar 아이콘 컴포넌트.
  * 빌드 시 추출된 인라인 SVG를 사용해 외부 요청 없이 라이트·다크·테마 색(`currentColor`)을 그대로 따릅니다.
  */
 export function Icon({

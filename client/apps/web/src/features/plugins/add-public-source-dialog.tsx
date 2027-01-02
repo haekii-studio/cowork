@@ -8,7 +8,7 @@ import {
   TextField,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { PublicPluginSourceView, PublicSourceKind } from "@/shared/api/types";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
@@ -54,7 +54,7 @@ export function AddPublicSourceDialog({
       if (!/^https?:\/\//i.test(trimmedUrl)) {
         throw new Error("http:// 또는 https://로 시작하는 공개 Git URL을 입력해 주세요.");
       }
-      return coworkApi.builder.sources.addPublicSource({
+      return fellowApi.builder.sources.addPublicSource({
         repoUrl: trimmedUrl,
         sourceKind,
         name: name.trim() || undefined,
@@ -63,10 +63,10 @@ export function AddPublicSourceDialog({
     },
     onSuccess: (res) => {
       void Promise.all([
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.builderSources }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.pluginsRoot }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.apps }),
-        queryClient.invalidateQueries({ queryKey: coworkQueryKeys.feedSources }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.builderSources }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.pluginsRoot }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.apps }),
+        queryClient.invalidateQueries({ queryKey: fellowQueryKeys.feedSources }),
       ]);
       toast.show({
         title:
@@ -122,8 +122,8 @@ export function AddPublicSourceDialog({
             value={sourceKind}
             onChange={(e) => setSourceKind(e.target.value as PublicSourceKind)}
           >
-            <option value="repo">단일 플러그인 저장소 (.cowork-plugin/plugin.json)</option>
-            <option value="index">공개 인덱스 저장소 (.cowork-plugin/marketplace.json)</option>
+            <option value="repo">단일 플러그인 저장소 (.fellow-plugin/plugin.json)</option>
+            <option value="index">공개 인덱스 저장소 (.fellow-plugin/marketplace.json)</option>
           </Select>
         </Field>
 

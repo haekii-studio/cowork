@@ -43,7 +43,7 @@ export class PersonalAccessToken {
 
   static generateRawToken(): { rawToken: string; tokenPrefix: string; tokenHash: string } {
     const randomPart = crypto.randomBytes(24).toString("base64url");
-    const rawToken = `cowork_pat_${randomPart}`;
+    const rawToken = `fellow_pat_${randomPart}`;
     return {
       rawToken,
       tokenPrefix: rawToken.slice(0, 16),

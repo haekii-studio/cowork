@@ -1,17 +1,17 @@
 {
-  "name": "@cowork/client",
+  "name": "@fellow/client",
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Cowork 멀티 플랫폼 클라이언트 워크스페이스 (웹/PWA · Electron 데스크톱 · 추후 Capacitor 모바일)",
+  "description": "Fellow 멀티 플랫폼 클라이언트 워크스페이스 (웹/PWA · Electron 데스크톱 · 추후 Capacitor 모바일)",
   "scripts": {
-    "dev:web": "pnpm --filter @cowork/web dev",
-    "dev:desktop": "pnpm --filter @cowork/desktop dev",
-    "build:web": "pnpm --filter @cowork/web... build",
-    "build:app": "pnpm --filter @cowork/desktop-contract build && pnpm --filter @cowork/web build:app",
-    "build:desktop": "pnpm --filter @cowork/desktop... build",
-    "check:web": "pnpm --filter @cowork/web... check",
-    "check:desktop": "pnpm --filter @cowork/desktop... check",
+    "dev:web": "pnpm --filter @fellow/web dev",
+    "dev:desktop": "pnpm --filter @fellow/desktop dev",
+    "build:web": "pnpm --filter @fellow/web... build",
+    "build:app": "pnpm --filter @fellow/desktop-contract build && pnpm --filter @fellow/web build:app",
+    "build:desktop": "pnpm --filter @fellow/desktop... build",
+    "check:web": "pnpm --filter @fellow/web... check",
+    "check:desktop": "pnpm --filter @fellow/desktop... check",
     "check": "pnpm -r check"
   },
   "engines": {

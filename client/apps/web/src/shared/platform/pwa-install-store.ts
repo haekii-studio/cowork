@@ -41,14 +41,24 @@ export interface PwaInstallState {
 }
 
 const DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
-const STORAGE_KEY_INSTALLED = "cowork:pwa:installed";
-const STORAGE_KEY_INSTALL_DISMISSED = "cowork:pwa:install-banner-dismissed-at";
-const STORAGE_KEY_PUSH_DISMISSED = "cowork:pwa:push-banner-dismissed-at";
+const STORAGE_KEY_INSTALLED = "fellow:pwa:installed";
+const STORAGE_KEY_INSTALL_DISMISSED = "fellow:pwa:install-banner-dismissed-at";
+const STORAGE_KEY_PUSH_DISMISSED = "fellow:pwa:push-banner-dismissed-at";
 const STANDALONE_MEDIA_QUERY = "(display-mode: standalone)";
 
 function safeGetStorage(key: string): string | null {
   try {
-    return window.localStorage.getItem(key);
+    const primary = window.localStorage.getItem(key);
+    if (primary !== null) return primary;
+    if (key.startsWith("fellow:")) {
+      const rest = key.slice("fellow:".length);
+      return (
+        window.localStorage.getItem(`cowork:${rest}`) ??
+        window.localStorage.getItem(`coop:${rest}`) ??
+        window.localStorage.getItem(`den:${rest}`)
+      );
+    }
+    return null;
   } catch {
     return null;
   }

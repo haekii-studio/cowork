@@ -20,8 +20,8 @@ export function isStandaloneMode(): boolean {
 
 /**
  * 웹/PWA 런타임에서 스탠드얼론 실행 속성과 모바일 가상 키보드 CSS 변수를 동기화합니다.
- * - `html[data-cowork-standalone="true"]`: UI 크롬 터치 선택 억제 및 PWA 전용 UX 분기 기준
- * - `--cowork-vvh`, `--cowork-keyboard-inset`, `data-cowork-keyboard="open"`: iOS/Android 키보드 대응
+ * - `html[data-fellow-standalone="true"]`: UI 크롬 터치 선택 억제 및 PWA 전용 UX 분기 기준
+ * - `--fellow-vvh`, `--fellow-keyboard-inset`, `data-fellow-keyboard="open"`: iOS/Android 키보드 대응
  */
 export function initPwaShellRuntime(): () => void {
   if (typeof window === "undefined" || isDesktopRuntime()) {
@@ -36,9 +36,9 @@ export function initPwaShellRuntime(): () => void {
 
   const syncStandaloneAttr = () => {
     if (isStandaloneMode()) {
-      root.setAttribute("data-cowork-standalone", "true");
+      root.setAttribute("data-fellow-standalone", "true");
     } else {
-      root.removeAttribute("data-cowork-standalone");
+      root.removeAttribute("data-fellow-standalone");
     }
   };
 
@@ -50,20 +50,20 @@ export function initPwaShellRuntime(): () => void {
     if (!vv) return;
     // 핀치 줌 중에는 레이아웃 높이가 줄어 키보드가 열린 것으로 오판하지 않도록 무시합니다.
     if (vv.scale > PINCH_ZOOM_SCALE_THRESHOLD) {
-      root.removeAttribute("data-cowork-keyboard");
-      root.style.removeProperty("--cowork-vvh");
-      root.style.setProperty("--cowork-keyboard-inset", "0px");
+      root.removeAttribute("data-fellow-keyboard");
+      root.style.removeProperty("--fellow-vvh");
+      root.style.setProperty("--fellow-keyboard-inset", "0px");
       return;
     }
     const keyboardDelta = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
     if (keyboardDelta > KEYBOARD_HEIGHT_THRESHOLD_PX) {
-      root.setAttribute("data-cowork-keyboard", "open");
-      root.style.setProperty("--cowork-vvh", `${Math.round(vv.height)}px`);
-      root.style.setProperty("--cowork-keyboard-inset", `${Math.round(keyboardDelta)}px`);
+      root.setAttribute("data-fellow-keyboard", "open");
+      root.style.setProperty("--fellow-vvh", `${Math.round(vv.height)}px`);
+      root.style.setProperty("--fellow-keyboard-inset", `${Math.round(keyboardDelta)}px`);
     } else {
-      root.removeAttribute("data-cowork-keyboard");
-      root.style.removeProperty("--cowork-vvh");
-      root.style.setProperty("--cowork-keyboard-inset", "0px");
+      root.removeAttribute("data-fellow-keyboard");
+      root.style.removeProperty("--fellow-vvh");
+      root.style.setProperty("--fellow-keyboard-inset", "0px");
     }
   };
 

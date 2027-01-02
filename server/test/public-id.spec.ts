@@ -197,8 +197,8 @@ describe("identity 애그리거트·리포지토리·서비스 public_id 및 UUI
     });
     const project = Project.create({
       id: "33333333-3333-4333-8333-333333333333",
-      slug: "cowork",
-      name: "Cowork",
+      slug: "fellow",
+      name: "Fellow",
       repoSlug: null,
       ontologyProductKey: null,
       visibility: "private",
@@ -280,8 +280,8 @@ describe("identity 애그리거트·리포지토리·서비스 public_id 및 UUI
     const projectRow = {
       id: "33333333-3333-4333-8333-333333333333",
       publicId: "Prj123Abc456",
-      slug: "cowork",
-      name: "Cowork",
+      slug: "fellow",
+      name: "Fellow",
       repoSlug: null,
       ontologyProductKey: null,
       visibility: "private" as const,
@@ -483,8 +483,8 @@ describe("identity 애그리거트·리포지토리·서비스 public_id 및 UUI
 
     const projectService = new ProjectService(projectRepo, identityQuery, tx, clock);
     const createdProject = await projectService.createProject(ownerActor, {
-      slug: "cowork-core",
-      name: "Cowork 코어",
+      slug: "fellow-core",
+      name: "Fellow 코어",
       visibility: "private",
     });
     expect(projectSaveAttempts).toBe(2);

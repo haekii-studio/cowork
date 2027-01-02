@@ -2,7 +2,7 @@ import type {
   DesktopUpdaterSnapshot,
   LocalProviderKind,
   UpdaterUpdateSettingsRequest,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 import type { ProcessTreeTracker } from "../process/windows-job.js";
 import type { ProviderRegistry } from "../providers/provider-registry.js";
 import { AppUpdaterService, type ElectronAutoUpdaterAdapter } from "./app-updater.js";

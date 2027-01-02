@@ -862,7 +862,7 @@ export class ContextDeliveryService {
           ? resolveDefaultTargetPath("skill", resolvedSlug)
           : null;
         const migrationWarning = isLegacyGuide
-          ? `기존 가이드 경로(${entry.targetPath ?? `docs/guides/${resolvedSlug}.md`})가 단일 원본 경로(.agents/skills/${resolvedSlug}/SKILL.md)로 통합되었습니다. cowork_pull_context로 무중단 이행하세요.`
+          ? `기존 가이드 경로(${entry.targetPath ?? `docs/guides/${resolvedSlug}.md`})가 단일 원본 경로(.agents/skills/${resolvedSlug}/SKILL.md)로 통합되었습니다. fellow_pull_context로 무중단 이행하세요.`
           : null;
 
         const observedHash = entry.observedHash ?? entry.baseHash;
@@ -914,7 +914,7 @@ export class ContextDeliveryService {
         );
         if (migrationWarning) {
           suggestedActions.push(
-            `cowork_pull_context로 단일 원본 경로(${migratedTargetPath}/SKILL.md) 이행 적용`,
+            `fellow_pull_context로 단일 원본 경로(${migratedTargetPath}/SKILL.md) 이행 적용`,
           );
         }
 
@@ -1191,15 +1191,15 @@ export class ContextDeliveryService {
     switch (status) {
       case "outdated":
         return [
-          `cowork_pull_context로 v${lockedVersion} → v${latestVersion} Fast-Forward 업데이트 적용`,
+          `fellow_pull_context로 v${lockedVersion} → v${latestVersion} Fast-Forward 업데이트 적용`,
         ];
       case "drifted":
         return [
-          "프로젝트 전용으로 유지하려면 cowork_freeze_context 호출",
-          "개선 내용을 전사 표준으로 올리려면 cowork_propose_upstream 호출",
+          "프로젝트 전용으로 유지하려면 fellow_freeze_context 호출",
+          "개선 내용을 전사 표준으로 올리려면 fellow_propose_upstream 호출",
           lockedVersion !== latestVersion
             ? `v${latestVersion} 최신본과 로컬 수정을 3-way 병합`
-            : "로컬 수정을 유지하거나 cowork_pull_context로 원본 복원",
+            : "로컬 수정을 유지하거나 fellow_pull_context로 원본 복원",
         ];
       case "frozen":
         return lockedVersion !== latestVersion

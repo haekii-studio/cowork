@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Button, Spinner } from "@haekii-studio/ui-react";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { useFellowTheme } from "@/shared/model/theme-store";
 import {
   buildAppIframeAllow,
   buildAppIframeSrc,
@@ -15,9 +15,9 @@ import {
   type PendingOAuthConsent,
 } from "@/features/apps";
 import { resolveAppTileColor } from "@/features/workspace/app-tile-utils";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 
 export const Route = createFileRoute("/_app/apps/$slug")({
@@ -29,12 +29,12 @@ export const Route = createFileRoute("/_app/apps/$slug")({
   loader: ({ context, params }) =>
     Promise.all([
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.apps,
-        queryFn: () => coworkApi.apps.list(),
+        queryKey: fellowQueryKeys.apps,
+        queryFn: () => fellowApi.apps.list(),
       }),
       prefetchQuiet(context.queryClient, {
-        queryKey: coworkQueryKeys.appDetail(params.slug),
-        queryFn: () => coworkApi.apps.get(params.slug),
+        queryKey: fellowQueryKeys.appDetail(params.slug),
+        queryFn: () => fellowApi.apps.get(params.slug),
       }),
     ]),
   component: ExternalAppFullbleedPage,
@@ -48,7 +48,7 @@ function ExternalAppFullbleedPage() {
   const { slug } = Route.useParams();
   const { path: deepLinkPath, consent: routeConsent } = Route.useSearch();
   const { data: user } = useSuspenseQuery(meQueryOptions());
-  const { scheme } = useCoworkTheme();
+  const { scheme } = useFellowTheme();
 
   const resolvedMode: "light" | "dark" =
     scheme === "system"
@@ -65,14 +65,14 @@ function ExternalAppFullbleedPage() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const appsQuery = useQuery({
-    queryKey: coworkQueryKeys.apps,
-    queryFn: () => coworkApi.apps.list(),
+    queryKey: fellowQueryKeys.apps,
+    queryFn: () => fellowApi.apps.list(),
     staleTime: 30_000,
   });
 
   const appDetailQuery = useQuery({
-    queryKey: coworkQueryKeys.appDetail(slug),
-    queryFn: () => coworkApi.apps.get(slug),
+    queryKey: fellowQueryKeys.appDetail(slug),
+    queryFn: () => fellowApi.apps.get(slug),
   });
 
   const app = appDetailQuery.data;
@@ -159,7 +159,7 @@ function ExternalAppFullbleedPage() {
           ) : null}
           {app?.authMode === "oauth" ? (
             <span className="px-1.5 py-[1px] rounded-[4px] bg-success-quiet text-success-on-quiet text-[10.5px] font-medium shrink-0">
-              Cowork SSO
+              Fellow SSO
             </span>
           ) : null}
         </div>
@@ -235,10 +235,10 @@ function ExternalAppFullbleedPage() {
         </div>
 
         {switcherOpen ? (
-          <div className="absolute left-3 top-11 w-[220px] cowork-menu-popover z-30">
+          <div className="absolute left-3 top-11 w-[220px] fellow-menu-popover z-30">
             <Link
               to="/plugins"
-              className="cowork-menu-item"
+              className="fellow-menu-item"
               onClick={() => setSwitcherOpen(false)}
             >
               <Icon name="widget-4" size={15} className="text-quiet" />
@@ -250,7 +250,7 @@ function ExternalAppFullbleedPage() {
                 key={item.slug}
                 to="/apps/$slug"
                 params={{ slug: item.slug }}
-                className="cowork-menu-item"
+                className="fellow-menu-item"
                 onClick={() => setSwitcherOpen(false)}
               >
                 <span
@@ -273,7 +273,7 @@ function ExternalAppFullbleedPage() {
           </div>
         ) : appDetailQuery.isError || !app || !iframeSrc ? (
           <div className="flex-1 flex items-center justify-center p-8">
-            <CoworkEmptyState
+            <FellowEmptyState
               stage
               kind="not-found"
               title="외부 제품을 불러오지 못했어요"

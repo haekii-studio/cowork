@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { useCoworkTheme } from "@/shared/model/theme-store";
+import { useFellowTheme } from "@/shared/model/theme-store";
 import {
   getPendingUpdateSummary,
   installAppUpdate,
@@ -46,7 +46,7 @@ export function DesktopTitlebar() {
 function DesktopTitlebarInner() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const branding = useWorkspaceBranding();
-  const { scheme } = useCoworkTheme();
+  const { scheme } = useFellowTheme();
   const updaterSnapshot = useDesktopUpdaterState();
   const pending = getPendingUpdateSummary(updaterSnapshot);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -63,7 +63,7 @@ function DesktopTitlebarInner() {
       .getInfo()
       .then((info) => {
         if (!disposed) {
-          root.setAttribute("data-cowork-desktop", info.platform);
+          root.setAttribute("data-fellow-desktop", info.platform);
         }
       })
       .catch(() => undefined);
@@ -90,24 +90,24 @@ function DesktopTitlebarInner() {
   useEffect(() => {
     const root = document.documentElement;
     if (isFullScreen) {
-      root.setAttribute("data-cowork-fullscreen", "true");
+      root.setAttribute("data-fellow-fullscreen", "true");
     } else {
-      root.removeAttribute("data-cowork-fullscreen");
+      root.removeAttribute("data-fellow-fullscreen");
     }
     return () => {
-      root.removeAttribute("data-cowork-fullscreen");
+      root.removeAttribute("data-fellow-fullscreen");
     };
   }, [isFullScreen]);
 
   useEffect(() => {
     const root = document.documentElement;
     if (unifiedBarActive) {
-      root.setAttribute("data-cowork-unified-bar", "true");
+      root.setAttribute("data-fellow-unified-bar", "true");
     } else {
-      root.removeAttribute("data-cowork-unified-bar");
+      root.removeAttribute("data-fellow-unified-bar");
     }
     return () => {
-      root.removeAttribute("data-cowork-unified-bar");
+      root.removeAttribute("data-fellow-unified-bar");
     };
   }, [unifiedBarActive]);
 
@@ -131,11 +131,11 @@ function DesktopTitlebarInner() {
   if (isFullScreen || unifiedBarActive) return null;
 
   return (
-    <header className="cowork-desktop-titlebar" aria-label="데스크톱 창 제목 표시줄">
-      <div className="cowork-desktop-titlebar-left">
+    <header className="fellow-desktop-titlebar" aria-label="데스크톱 창 제목 표시줄">
+      <div className="fellow-desktop-titlebar-left">
         <button
           type="button"
-          className="cowork-desktop-titlebar-btn"
+          className="fellow-desktop-titlebar-btn"
           aria-label="뒤로 가기"
           title="뒤로 가기"
           onClick={() => window.history.back()}
@@ -144,7 +144,7 @@ function DesktopTitlebarInner() {
         </button>
         <button
           type="button"
-          className="cowork-desktop-titlebar-btn"
+          className="fellow-desktop-titlebar-btn"
           aria-label="앞으로 가기"
           title="앞으로 가기"
           onClick={() => window.history.forward()}
@@ -153,22 +153,22 @@ function DesktopTitlebarInner() {
         </button>
       </div>
 
-      <div className="cowork-desktop-titlebar-center">
-        <span className="truncate">{branding.name || "Cowork"}</span>
+      <div className="fellow-desktop-titlebar-center">
+        <span className="truncate">{branding.name || "Fellow"}</span>
       </div>
 
-      <div className="cowork-desktop-titlebar-right">
+      <div className="fellow-desktop-titlebar-right">
         {pending.appDownloaded ? (
           <button
             type="button"
-            className="cowork-desktop-titlebar-badge"
+            className="fellow-desktop-titlebar-badge"
             onClick={() => void installAppUpdate()}
           >
             <Icon name="download" size={12} />
             <span>재시작하여 설치</span>
           </button>
         ) : pending.total > 0 ? (
-          <Link to="/account/updates" className="cowork-desktop-titlebar-badge">
+          <Link to="/account/updates" className="fellow-desktop-titlebar-badge">
             <Icon name="download" size={12} />
             <span>업데이트 {pending.total}</span>
           </Link>

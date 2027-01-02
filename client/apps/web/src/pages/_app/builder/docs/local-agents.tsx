@@ -15,7 +15,7 @@ import {
   type BuilderDocSectionId,
   type BuilderDocSectionParam,
 } from "@/features/builder";
-import { meQueryOptions } from "@/shared/api/cowork-api";
+import { meQueryOptions } from "@/shared/api/fellow-api";
 import { canViewBuilderSources } from "@/shared/lib/permissions";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { Icon } from "@/shared/ui/icon";
@@ -40,7 +40,7 @@ function BuilderDocsPage() {
   const { setTopbarMeta } = useWorkspaceShell();
 
   const activeSectionId = normalizeDocSectionId(search.section);
-  const [serverAlias, setServerAlias] = useState("cowork");
+  const [serverAlias, setServerAlias] = useState("fellow");
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const activeSection = useMemo(
@@ -63,7 +63,7 @@ function BuilderDocsPage() {
     : (activeSection.toc[0]?.id ?? "");
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://cowork.example.com";
+    typeof window !== "undefined" ? window.location.origin : "https://fellow.example.com";
 
   useEffect(() => {
     setTopbarMeta({

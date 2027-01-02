@@ -18,8 +18,8 @@ const SAMPLE_BRAND: MailBrandContext = {
   workspaceName: "Acme Studio",
   tagline: "팀의 문서와 대화가 모이는 공간",
   themeColor: "#2563EB",
-  publicUrl: "https://cowork.example.org",
-  logoUrl: "https://cowork.example.org/api/v1/branding/assets/icon-192?v=3",
+  publicUrl: "https://fellow.example.org",
+  logoUrl: "https://fellow.example.org/api/v1/branding/assets/icon-192?v=3",
 };
 
 function decodeEncodedWords(headerValue: string): string {
@@ -36,7 +36,7 @@ describe("renderMailTemplate", () => {
         kind: "invitation",
         inviterName: "김민수",
         recipientEmail: "alice@example.org",
-        inviteUrl: "https://cowork.example.org/invite/tok_sample_123",
+        inviteUrl: "https://fellow.example.org/invite/tok_sample_123",
         roleName: "관리자",
         teamName: "제품팀",
         expiresAt: BASE_TIME,
@@ -52,9 +52,9 @@ describe("renderMailTemplate", () => {
     expect(rendered.html).toContain("관리자");
     expect(rendered.html).toContain("제품팀");
     expect(rendered.html).toContain("2026년 12월 29일 16:00 (KST)");
-    expect(rendered.html).toContain("https://cowork.example.org/invite/tok_sample_123");
+    expect(rendered.html).toContain("https://fellow.example.org/invite/tok_sample_123");
     expect(rendered.html).toContain("초대 수락하고 시작하기");
-    expect(rendered.text).toContain("https://cowork.example.org/invite/tok_sample_123");
+    expect(rendered.text).toContain("https://fellow.example.org/invite/tok_sample_123");
     expect(rendered.text).toContain("배정 역할: 관리자");
     expect(rendered.text).toContain("배정 팀: 제품팀");
   });
@@ -65,7 +65,7 @@ describe("renderMailTemplate", () => {
         kind: "invitation",
         inviterName: "김민수",
         recipientEmail: "bob@example.org",
-        inviteUrl: "https://cowork.example.org/invite/tok_456",
+        inviteUrl: "https://fellow.example.org/invite/tok_456",
         roleName: null,
         teamName: undefined,
         expiresAt: BASE_TIME,
@@ -127,7 +127,7 @@ describe("renderMailTemplate", () => {
     expect(rendered.html).toContain("2026년 12월 29일 16:00 (KST)");
     expect(rendered.html).toContain("워크스페이스 열기");
     expect(rendered.text).toContain("ops@example.org");
-    expect(rendered.text).toContain("https://cowork.example.org");
+    expect(rendered.text).toContain("https://fellow.example.org");
   });
 });
 
@@ -151,7 +151,7 @@ describe("mime-builder", () => {
 
   it("multipart/alternative MIME 메시지를 생성하고 CRLF 인젝션을 차단한다", () => {
     const mime = buildMimeMessage({
-      fromAddress: "cowork@example.org",
+      fromAddress: "fellow@example.org",
       fromName: "에크미 스튜디오",
       to: "alice@example.org",
       subject: "[에크미 스튜디오] 테스트 메일",
@@ -167,11 +167,11 @@ describe("mime-builder", () => {
     expect(mime.indexOf("text/plain")).toBeLessThan(mime.indexOf("text/html"));
 
     const fromLine = mime.split("\r\n").find((l) => l.startsWith("From: ")) ?? "";
-    expect(decodeEncodedWords(fromLine)).toBe("From: 에크미 스튜디오 <cowork@example.org>");
+    expect(decodeEncodedWords(fromLine)).toBe("From: 에크미 스튜디오 <fellow@example.org>");
 
     expect(() =>
       buildMimeMessage({
-        fromAddress: "cowork@example.org\r\nBcc: evil@example.org",
+        fromAddress: "fellow@example.org\r\nBcc: evil@example.org",
         to: "alice@example.org",
         subject: "test",
         text: "body",
@@ -248,7 +248,7 @@ describe("SmtpMailSender (목 SMTP 서버 통합)", () => {
     const env = getEnv();
     const encryptedPass = encryptSecret(
       "mock-smtp-password",
-      env.COWORK_SECRET_KEY ?? env.SESSION_SECRET,
+      env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET,
     );
 
     let selectCount = 0;
@@ -273,7 +273,7 @@ describe("SmtpMailSender (목 SMTP 서버 통합)", () => {
                         secure: false,
                         username: "mailer",
                         passwordEncrypted: encryptedPass,
-                        fromAddress: "cowork@example.org",
+                        fromAddress: "fellow@example.org",
                       },
                     ];
                   }
@@ -311,7 +311,7 @@ describe("SmtpMailSender (목 SMTP 서버 통합)", () => {
       expect(commands[1]).toBe("AUTH LOGIN");
       expect(Buffer.from(commands[2]!, "base64").toString("utf8")).toBe("mailer");
       expect(Buffer.from(commands[3]!, "base64").toString("utf8")).toBe("mock-smtp-password");
-      expect(commands[4]).toBe("MAIL FROM:<cowork@example.org>");
+      expect(commands[4]).toBe("MAIL FROM:<fellow@example.org>");
       expect(commands[5]).toBe("RCPT TO:<alice@example.org>");
       expect(commands[6]).toBe("DATA");
       expect(commands[7]).toBe("QUIT");

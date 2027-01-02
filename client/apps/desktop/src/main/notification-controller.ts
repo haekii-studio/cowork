@@ -2,7 +2,7 @@ import { Notification, app } from "electron";
 import {
   DESKTOP_IPC_CHANNELS,
   type DesktopShowNotificationRequest,
-} from "@cowork/desktop-contract";
+} from "@fellow/desktop-contract";
 
 export interface NotificationWindowLike {
   isDestroyed(): boolean;
@@ -150,15 +150,17 @@ export class DesktopNotificationController {
   clearRoomNotifications(roomId: string): void {
     const trimmed = roomId.trim();
     if (!trimmed) return;
-    const tag = `cowork:room:${trimmed}`;
-    const existing = this.activeNotificationsByTag.get(tag);
-    if (!existing) return;
-    try {
-      existing.close?.();
-    } catch {
-      // 이미 닫힌 알림 정리 실패는 무시합니다.
+    const tags = [`fellow:room:${trimmed}`, `cowork:room:${trimmed}`];
+    for (const tag of tags) {
+      const existing = this.activeNotificationsByTag.get(tag);
+      if (!existing) continue;
+      try {
+        existing.close?.();
+      } catch {
+        // 이미 닫힌 알림 정리 실패는 무시합니다.
+      }
+      this.activeNotificationsByTag.delete(tag);
     }
-    this.activeNotificationsByTag.delete(tag);
   }
 
   triggerAttentionIfUnfocused(): void {

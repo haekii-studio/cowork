@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { Button, Callout, Select, Spinner, Tabs, TextField, useToast } from "@haekii-studio/ui-react";
-import type { LocalProviderAuthMethod, LocalProviderSummary } from "@cowork/desktop-contract";
+import type { LocalProviderAuthMethod, LocalProviderSummary } from "@fellow/desktop-contract";
 import { getActiveHostProfile } from "@/features/hosts";
 import {
   updateLocalProviderCli,
@@ -8,7 +8,7 @@ import {
 } from "@/features/updater";
 import { getDesktopBridge, isDesktopRuntime, openExternalUrl } from "@/shared/platform/runtime";
 import { ConfirmAlertDialog } from "@/shared/ui/confirm-alert-dialog";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { AddProviderWizardModal } from "./add-provider-wizard-modal";
@@ -121,11 +121,11 @@ export function LocalProvidersSettingsView() {
         title="로컬 프로바이더"
         mobileTitle="로컬 프로바이더"
         backTo="/account"
-        description="Cowork 데스크톱 앱에서만 내 PC의 로컬 CLI 에이전트를 연결할 수 있어요."
+        description="Fellow 데스크톱 앱에서만 내 PC의 로컬 CLI 에이전트를 연결할 수 있어요."
       >
         <Callout color="info">
           <p>
-            브라우저에서는 로컬 프로세스를 직접 실행할 수 없어요. Cowork 데스크톱 앱을 설치해
+            브라우저에서는 로컬 프로세스를 직접 실행할 수 없어요. Fellow 데스크톱 앱을 설치해
             Claude · Codex · Antigravity를 연결해 주세요.
           </p>
         </Callout>
@@ -477,7 +477,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <CoworkToggle
+            <FellowToggle
               checked={provider.enabled}
               ariaLabel={`${provider.label} 활성화`}
               onChange={(next) =>
@@ -882,7 +882,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
           <div className="flex flex-col gap-0.5">
             <span className="text-[13px] font-medium text-normal">인스턴스 삭제</span>
             <span className="text-[12px] text-quiet">
-              Cowork 앱에 저장된 이 인스턴스 설정만 삭제되며 CLI 자체 파일은 유지돼요.
+              Fellow 앱에 저장된 이 인스턴스 설정만 삭제되며 CLI 자체 파일은 유지돼요.
             </span>
           </div>
           <Button
@@ -900,7 +900,7 @@ const ProviderDetailPanel = memo(function ProviderDetailPanel({
         id="remove-local-provider-dialog"
         open={confirmRemove}
         title={`${provider.label} 인스턴스를 삭제할까요?`}
-        description="이 기기의 Cowork 암호화 저장소에서 인스턴스 설정과 환경 변수가 제거돼요."
+        description="이 기기의 Fellow 암호화 저장소에서 인스턴스 설정과 환경 변수가 제거돼요."
         confirmLabel="삭제"
         onCancel={() => setConfirmRemove(false)}
         onConfirm={() => void handleRemove()}

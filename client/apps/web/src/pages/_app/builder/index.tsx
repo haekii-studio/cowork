@@ -10,18 +10,18 @@ import {
   getBuilderPluginStatus,
 } from "@/features/builder";
 import { PluginIconTile } from "@/features/plugins";
-import { coworkApi, coworkQueryKeys, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys, meQueryOptions } from "@/shared/api/fellow-api";
 import { prefetchQuiet } from "@/shared/api/prefetch";
 import { canViewBuilderSources } from "@/shared/lib/permissions";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { useWorkspaceShell } from "@/shared/ui/layout/workspace-shell-context";
 
 export const Route = createFileRoute("/_app/builder/")({
   loader: ({ context }) =>
     prefetchQuiet(context.queryClient, {
-      queryKey: coworkQueryKeys.plugins({ source: "all", capability: "all" }),
-      queryFn: () => coworkApi.plugins.list({ source: "all", capability: "all" }),
+      queryKey: fellowQueryKeys.plugins({ source: "all", capability: "all" }),
+      queryFn: () => fellowApi.plugins.list({ source: "all", capability: "all" }),
     }),
   component: BuilderHomePage,
 });
@@ -39,8 +39,8 @@ function BuilderHomePage() {
   }, [setTopbarMeta]);
 
   const pluginsQuery = useQuery({
-    queryKey: coworkQueryKeys.plugins({ source: "all", capability: "all" }),
-    queryFn: () => coworkApi.plugins.list({ source: "all", capability: "all" }),
+    queryKey: fellowQueryKeys.plugins({ source: "all", capability: "all" }),
+    queryFn: () => fellowApi.plugins.list({ source: "all", capability: "all" }),
   });
 
   const recentPlugins = useMemo(() => {
@@ -82,7 +82,7 @@ function BuilderHomePage() {
               </div>
             ) : recentPlugins.length === 0 ? (
               <div className="py-6 border-t border-b border-surface">
-                <CoworkEmptyState
+                <FellowEmptyState
                   size="s"
                   kind="empty"
                   title="아직 동기화된 플러그인이 없어요"

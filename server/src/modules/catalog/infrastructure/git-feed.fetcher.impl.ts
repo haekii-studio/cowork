@@ -32,7 +32,7 @@ export class GitFeedFetcherImpl implements GitFeedFetcher {
       throw new Error("유효하지 않은 Git 브랜치/태그 이름입니다.");
     }
 
-    const workdirRoot = path.resolve(getEnv().COWORK_SYNC_WORKDIR);
+    const workdirRoot = path.resolve(getEnv().FELLOW_SYNC_WORKDIR);
     fs.mkdirSync(workdirRoot, { recursive: true });
     const safeSlug = params.sourceSlug.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 64);
     const targetDir = path.join(workdirRoot, `${safeSlug}-${Date.now()}`);

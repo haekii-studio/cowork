@@ -154,9 +154,9 @@ export class PushService {
       targets.map((subscription) => ({
         subscription,
         payload: {
-          title: "Cowork 테스트 알림",
+          title: "Fellow 테스트 알림",
           body: "웹 푸시 알림이 정상적으로 연결되었습니다.",
-          tag: `cowork:push-test:${now.getTime()}`,
+          tag: `fellow:push-test:${now.getTime()}`,
           deepLinkPath: "/account/notifications",
           kind: "test",
           icon: null,

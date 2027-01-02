@@ -1,19 +1,19 @@
 {
-  "name": "cowork",
-  "description": "Cowork 셀프호스트 워크스페이스 공식 에이전트 플러그인 마켓플레이스 (Claude Code · Codex · Antigravity 공용)",
+  "name": "fellow",
+  "description": "Fellow 셀프호스트 워크스페이스 공식 에이전트 플러그인 마켓플레이스 (Claude Code · Codex · Antigravity 공용)",
   "owner": {
     "name": "haekii-studio"
   },
   "plugins": [
     {
-      "name": "cowork",
-      "source": "./plugins/cowork",
+      "name": "fellow",
+      "source": "./plugins/fellow",
       "description": "모든 프로젝트 기본 플러그인: Remote MCP(/mcp) 연결 · 프로젝트 격리 온보딩 · 지식베이스 조회/초안 제안 · .agents/context.lock.json 동기화 · 카탈로그 탐색"
     },
     {
-      "name": "cowork-builder",
-      "source": "./plugins/cowork-builder",
-      "description": "Cowork 확장 제작자용 플러그인: Tier 1/2 미니앱(OAuth 2.0 PKCE · 5대 Foundation API) · .cowork-plugin/* 규격 Git 소스 동기화(/builder/sources) · 도구/보안 테스트"
+      "name": "fellow-builder",
+      "source": "./plugins/fellow-builder",
+      "description": "Fellow 확장 제작자용 플러그인: Tier 1/2 미니앱(OAuth 2.0 PKCE · 5대 Foundation API) · .fellow-plugin/* 규격 Git 소스 동기화(/builder/sources) · 도구/보안 테스트"
     }
   ]
 }

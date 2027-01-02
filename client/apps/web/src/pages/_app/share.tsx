@@ -11,14 +11,14 @@ import {
   useToast,
 } from "@haekii-studio/ui-react";
 import { resolveRoomPref } from "@/features/messaging";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import {
   buildInitialShareText,
   clearPendingSharePayload,
   loadPendingSharePayload,
 } from "@/shared/platform/pwa-share-target";
 import { useSafeBack } from "@/shared/platform/pwa-navigation";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { fileToBase64, formatFileSize, readImageDimensions } from "@/shared/ui/rich-editor/file-utils";
 
@@ -74,8 +74,8 @@ function ShareTargetPage() {
   }, [shareId]);
 
   const roomsQuery = useQuery({
-    queryKey: coworkQueryKeys.messagingRooms,
-    queryFn: () => coworkApi.messaging.listRooms(),
+    queryKey: fellowQueryKeys.messagingRooms,
+    queryFn: () => fellowApi.messaging.listRooms(),
     staleTime: 10_000,
   });
 
@@ -107,7 +107,7 @@ function ShareTargetPage() {
         const dims = file.type.startsWith("image/")
           ? await readImageDimensions(file)
           : null;
-        const uploaded = await coworkApi.messaging.uploadAttachment(selectedRoomId, {
+        const uploaded = await fellowApi.messaging.uploadAttachment(selectedRoomId, {
           fileName: file.name || "shared-file",
           mimeType: file.type || "application/octet-stream",
           contentBase64,
@@ -117,13 +117,13 @@ function ShareTargetPage() {
         attachmentIds.push(uploaded.id);
       }
 
-      await coworkApi.messaging.sendMessage(selectedRoomId, {
+      await fellowApi.messaging.sendMessage(selectedRoomId, {
         bodyText: messageText.trim(),
         attachmentIds,
       });
 
       await clearPendingSharePayload(shareId);
-      await queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
+      await queryClient.invalidateQueries({ queryKey: fellowQueryKeys.messagingRooms });
       toast.show({ title: "선택한 대화방으로 공유했어요", color: "success" });
       await navigate({ to: "/messages/$roomId", params: { roomId: selectedRoomId } });
     } catch (err) {
@@ -138,7 +138,7 @@ function ShareTargetPage() {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-var(--cowork-titlebar-h,0px))] bg-surface flex justify-center px-4 py-6 pb-[calc(32px+env(safe-area-inset-bottom,0px))]">
+    <div className="min-h-[calc(100dvh-var(--fellow-titlebar-h,0px))] bg-surface flex justify-center px-4 py-6 pb-[calc(32px+env(safe-area-inset-bottom,0px))]">
       <section
         aria-label="대화방으로 공유"
         className="w-full max-w-[560px] flex flex-col gap-5"
@@ -233,7 +233,7 @@ function ShareTargetPage() {
                   <Spinner size="s" label="대화방 목록 불러오는 중" />
                 </div>
               ) : filteredRooms.length === 0 ? (
-                <CoworkEmptyState
+                <FellowEmptyState
                   kind="search"
                   title="표시할 대화방이 없어요"
                   description="검색어를 바꾸거나 새 대화를 먼저 시작해 주세요."

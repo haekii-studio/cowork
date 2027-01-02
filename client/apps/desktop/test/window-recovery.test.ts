@@ -38,7 +38,7 @@ test("WindowRecoveryGuard: 시간 창 경과 또는 reset() 이후 카운터가 
 });
 
 test("appendDesktopDiagnosticLog: logs/desktop-renderer.log에 유효한 JSONL을 기록한다", () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cowork-recovery-log-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fellow-recovery-log-"));
   try {
     appendDesktopDiagnosticLog(tmpDir, "render-process-gone", {
       reason: "crashed",
@@ -59,11 +59,11 @@ test("appendDesktopDiagnosticLog: logs/desktop-renderer.log에 유효한 JSONL�
 });
 
 test("buildRecoveryPageDataUrl: data HTML에 origin URL과 이스케이프된 한국어 안내를 담는다", () => {
-  const url = buildRecoveryPageDataUrl("cowork://app/", "crashed<script>", "light");
+  const url = buildRecoveryPageDataUrl("fellow://app/", "crashed<script>", "light");
   assert.equal(url.startsWith("data:text/html;charset=utf-8,"), true);
   const decoded = decodeURIComponent(url.slice("data:text/html;charset=utf-8,".length));
   assert.equal(decoded.includes("화면이 반복해서 중단되었어요"), true);
-  assert.equal(decoded.includes('href="cowork://app/"'), true);
+  assert.equal(decoded.includes('href="fellow://app/"'), true);
   assert.equal(decoded.includes("crashed&lt;script&gt;"), true);
   assert.equal(decoded.includes("crashed<script>"), false);
 });

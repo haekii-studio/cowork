@@ -29,11 +29,11 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           if [[ "${VERSION}" == *-* ]]; then
             echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
-            echo "docker_tags=ghcr.io/haekii-studio/cowork:${VERSION},ghcr.io/haekii-studio/cowork:rc" >> "$GITHUB_OUTPUT"
+            echo "docker_tags=ghcr.io/haekii-studio/fellow:${VERSION},ghcr.io/haekii-studio/fellow:rc" >> "$GITHUB_OUTPUT"
           else
             MAJOR_MINOR="$(echo "${VERSION}" | cut -d. -f1-2)"
             echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
-            echo "docker_tags=ghcr.io/haekii-studio/cowork:${VERSION},ghcr.io/haekii-studio/cowork:${MAJOR_MINOR},ghcr.io/haekii-studio/cowork:latest" >> "$GITHUB_OUTPUT"
+            echo "docker_tags=ghcr.io/haekii-studio/fellow:${VERSION},ghcr.io/haekii-studio/fellow:${MAJOR_MINOR},ghcr.io/haekii-studio/fellow:latest" >> "$GITHUB_OUTPUT"
           fi
 
   docker:
@@ -54,7 +54,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push Cowork container image
+      - name: Build and push Fellow container image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -103,7 +103,7 @@ jobs:
         working-directory: client
         shell: bash
         run: |
-          pnpm build:app && pnpm build:desktop && pnpm --filter @cowork/desktop test
+          pnpm build:app && pnpm build:desktop && pnpm --filter @fellow/desktop test
 
       - name: Sync desktop package version to Git tag
         shell: bash
@@ -135,7 +135,7 @@ jobs:
             fi
           fi
 
-      - name: Package Cowork Desktop
+      - name: Package Fellow Desktop
         working-directory: client
         shell: bash
         env:
@@ -152,7 +152,7 @@ jobs:
               unset "$var"
             fi
           done
-          pnpm --filter @cowork/desktop exec electron-builder ${{ matrix.builder_args }}
+          pnpm --filter @fellow/desktop exec electron-builder ${{ matrix.builder_args }}
 
       - name: Stage publishable release assets
         shell: bash
@@ -220,7 +220,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.meta.outputs.tag }}
-          name: Cowork ${{ needs.meta.outputs.tag }}
+          name: Fellow ${{ needs.meta.outputs.tag }}
           prerelease: ${{ needs.meta.outputs.is_prerelease }}
           generate_release_notes: true
           files: |

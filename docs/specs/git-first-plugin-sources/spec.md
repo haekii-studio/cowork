@@ -21,10 +21,10 @@ Git 저장소를 플러그인의 **단일 원본(SSoT)**으로 되돌리고 웹 
 
 - **기본 흐름**:
   1. 관리자가 `/builder/sources`에서 호스팅(GitHub · GitLab · Gitea 클라우드/셀프호스트)과 연결 이름, 서버 Base URL, 토큰(여러 개 1:N 등록 가능), 사설망 허용 여부를 입력하고 `연결 테스트`로 실시간 검증한다.
-  2. 연결이 저장되면 암호화 토큰과 웹훅 시크릿이 발급되고, 원격 저장소를 스캔해 **`.cowork-plugin/plugin.json` 또는 `.cowork-plugin/marketplace.json`**이 감지된 저장소만 후보(`candidate`) 목록으로 표시한다.
-  3. 관리자가 원하는 후보 저장소를 클릭해 활성화(`active`)하면 최초 동기화가 실행되고 감지된 플러그인(1개 또는 `.cowork-plugin/marketplace.json` 선언 N개)이 워크스페이스에 등록된다.
+  2. 연결이 저장되면 암호화 토큰과 웹훅 시크릿이 발급되고, 원격 저장소를 스캔해 **`.fellow-plugin/plugin.json` 또는 `.fellow-plugin/marketplace.json`**이 감지된 저장소만 후보(`candidate`) 목록으로 표시한다.
+  3. 관리자가 원하는 후보 저장소를 클릭해 활성화(`active`)하면 최초 동기화가 실행되고 감지된 플러그인(1개 또는 `.fellow-plugin/marketplace.json` 선언 N개)이 워크스페이스에 등록된다.
 - **대체 흐름**:
-  - **A1 (`.cowork-plugin/*` 매니페스트 없는 저장소)**: 후보 목록에서 제외된다(`.claude-plugin/*`만 있거나 bare 스킬 폴더만 있는 저장소도 제외). 수동·공개 동기화 시에는 `NO_COWORK_PLUGIN_MANIFEST` 진단과 함께 0개 플러그인을 반환한다.
+  - **A1 (`.fellow-plugin/*` 매니페스트 없는 저장소)**: 후보 목록에서 제외된다(`.claude-plugin/*`만 있거나 bare 스킬 폴더만 있는 저장소도 제외). 수동·공개 동기화 시에는 `NO_FELLOW_PLUGIN_MANIFEST` 진단과 함께 0개 플러그인을 반환한다.
   - **A2 (리다이렉트·HTML·401/403/404·SSRF 차단)**: 토큰 유출 없이 원인별 한글 진단 메시지를 반환한다.
   - **A3 (기존 연결 Base URL 변경)**: 새 토큰을 함께 제출하지 않으면 저장을 차단한다.
   - **A4 (권한 없는 사용자)**: 연결 추가·토큰 변경·저장소 활성화 버튼이 숨겨지거나 서버에서 `403`으로 거부된다.
@@ -36,7 +36,7 @@ Git 저장소를 플러그인의 **단일 원본(SSoT)**으로 되돌리고 웹 
 
 - **기본 흐름**:
   1. 관리자가 `/builder/sources` 또는 `/plugins`의 `공개 URL · 인덱스 추가` 진입점에서 공개 Git 저장소 URL 1줄을 입력한다.
-  2. 서버가 SSRF 가드 통과 후 토큰 없이 얕은 클론으로 `.cowork-plugin/plugin.json`(단일 플러그인) 또는 `.cowork-plugin/marketplace.json`(공개 인덱스)을 파싱해 등록한다.
+  2. 서버가 SSRF 가드 통과 후 토큰 없이 얕은 클론으로 `.fellow-plugin/plugin.json`(단일 플러그인) 또는 `.fellow-plugin/marketplace.json`(공개 인덱스)을 파싱해 등록한다.
 - **대체 흐름**:
   - **A1 (사설망/메타데이터 IP·자격증명 포함 URL)**: SSRF 가드로 즉시 차단한다.
   - **A2 (인덱스 항목 중 `launchUrl`·`mcpUrl`·OAuth 포함)**: `pending_install`로 등록해 관리자 승인 후 활성화한다.
@@ -48,7 +48,7 @@ Git 저장소를 플러그인의 **단일 원본(SSoT)**으로 되돌리고 웹 
 
 - **기본 흐름**:
   1. 스케줄러가 활성 저장소/공개 소스의 최신 커밋 SHA/`ETag`를 주기 폴링한다(무설정 기본 300초). 선택적으로 웹훅 또는 수동 `지금 동기화`도 동일 파이프라인을 실행한다.
-  2. 변경 커밋이 감지되면 `.cowork-plugin/plugin.json`(또는 `.cowork-plugin/marketplace.json`)을 기준으로 선언된 `skills` / `.mcp.json` / 앱 UI(`app: { ... }` 또는 최상위) / 상대 로고(`logo` 또는 `.cowork-plugin/logo.*`, SVG는 `sharp`로 256×256 PNG 안전 변환 · SHA-256 중복 방지)를 파싱한다.
+  2. 변경 커밋이 감지되면 `.fellow-plugin/plugin.json`(또는 `.fellow-plugin/marketplace.json`)을 기준으로 선언된 `skills` / `.mcp.json` / 앱 UI(`app: { ... }` 또는 최상위) / 상대 로고(`logo` 또는 `.fellow-plugin/logo.*`, SVG는 `sharp`로 256×256 PNG 안전 변환 · SHA-256 중복 방지)를 파싱한다.
   3. 기존 수동 등록 플러그인(`source_repo_id IS NULL`)과 `lower(slug)`가 일치하면 기존 `catalog_items.id`를 인계해 OAuth 클라이언트·설치·에이전트 바인딩·즐겨찾기·사이드바 설정을 보존한다.
   4. 스킬·문서 변경은 자동 반영하고, `source_commit_sha`와 `source_last_synced_at`을 갱신한다.
 - **대체 흐름**:
@@ -56,7 +56,7 @@ Git 저장소를 플러그인의 **단일 원본(SSoT)**으로 되돌리고 웹 
   - **A2 (`launchUrl` · `mcpUrl` URL 변경, `adminUrl` Origin 변경, `allowedOrigins` · `authMode` · `requestedScopes` · `browserPermissions` 승격)**: 실행 중인 매니페스트를 덮어쓰지 않고 `pending_reapproval`과 `pending_manifest_json`에 저장해 관리자 재승인을 요구한다.
   - **A3 (원본 저장소·파일 삭제 또는 토큰 만료)**: 기존 설치와 OAuth 연결을 유지한 채 `source_disconnected = true` 경고만 표시한다.
   - **A4 (동일 슬러그 충돌 행 2건 이상)**: 임의 덮어쓰기 대신 진단 경고를 남겨 관리자 확인을 요청한다.
-  - **A5 (`.cowork-plugin/marketplace.json` 1레포 = N플러그인)**: 각 플러그인의 `source` 하위 `.cowork-plugin/plugin.json`을 `source_repo_id + source_path` 기준으로 독립 등록·갱신한다.
+  - **A5 (`.fellow-plugin/marketplace.json` 1레포 = N플러그인)**: 각 플러그인의 `source` 하위 `.fellow-plugin/plugin.json`을 `source_repo_id + source_path` 기준으로 독립 등록·갱신한다.
   - **A6 (로고 누락 · 실패)**: 로고가 없거나 읽기/변환 실패 시 `warning` 진단을 기록하고 동기화는 중단하지 않으며, UI는 라이트·다크 중립 토큰 아이콘 타일을 표시한다.
 - **수용 조건**:
   - `launchUrl`이나 `mcpUrl`의 **경로(path)만** 변경돼도 `pending_reapproval`이 발생한다.
@@ -92,4 +92,4 @@ Git 저장소를 플러그인의 **단일 원본(SSoT)**으로 되돌리고 웹 
 - **기본 흐름**:
   1. 처음 온 빌더가 `/builder/docs/*` 또는 `빌더 도우미` DM을 열면 4단계 안내(① 호스팅별 읽기 전용 토큰 발급 → ② `/builder/sources` 연결·활성화 → ③ 규격 파일 최소 예시 → ④ 민감정보 실수 방지 체크리스트)를 볼 수 있다.
 - **수용 조건**:
-  - 기존 스냅샷 `publish` / `POST .../revisions` 중심 문구와 "Cowork는 Git을 알지 않는다" 안내가 모두 제거된다.
+  - 기존 스냅샷 `publish` / `POST .../revisions` 중심 문구와 "Fellow는 Git을 알지 않는다" 안내가 모두 제거된다.

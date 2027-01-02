@@ -286,7 +286,7 @@ describe("ADR-0016 Phase 2: 기본 에이전트 2종 · 온보딩 DM · 빌더 �
 
   it("빌더 도우미 기본 지침은 폐지된 스냅샷 publish 대신 ADR-0021 Git 호스팅 동기화를 안내한다", () => {
     expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).toContain("/builder/sources");
-    expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).toContain(".cowork-plugin/");
+    expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).toContain(".fellow-plugin/");
     expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).not.toContain("스냅샷을 publish");
     expect(SystemAgentsPolicy.BUILDER_HELPER_INSTRUCTIONS).not.toContain("업로드(publish)");
   });
@@ -581,7 +581,7 @@ describe("ADR-0016 Phase 2: 기본 에이전트 2종 · 온보딩 DM · 빌더 �
       userDisplayName: "대표",
       userRole: "owner",
       customInstructions: "",
-      pinnedKnowledgeMarkdown: "- product.cowork: Cowork (제품) → hosting: infra.domain.app",
+      pinnedKnowledgeMarkdown: "- product.fellow: Fellow (제품) → hosting: infra.domain.app",
       equippedSkills: [],
       equippedMcpSummaries: [],
       memories: [],
@@ -589,7 +589,7 @@ describe("ADR-0016 Phase 2: 기본 에이전트 2종 · 온보딩 DM · 빌더 �
       rollingSummary: "",
     });
     expect(withPinned).toContain("핵심 지식베이스 요약 지도");
-    expect(withPinned).toContain("product.cowork");
+    expect(withPinned).toContain("product.fellow");
 
     const proposeChange = vi.fn().mockResolvedValue({
       entityKey: "infra.git-host",
@@ -664,8 +664,8 @@ describe("ADR-0016 Phase 2: 기본 에이전트 2종 · 온보딩 DM · 빌더 �
       attributesPatch: { url: "https://evil.example.org" },
       reason: "권한 없는 직접 반영 시도",
       directApply: true,
-    })) as { __coworkApprovalRequired?: boolean };
-    expect(memberRes.__coworkApprovalRequired).toBe(true);
+    })) as { __fellowApprovalRequired?: boolean };
+    expect(memberRes.__fellowApprovalRequired).toBe(true);
     expect(proposeChange).toHaveBeenCalledTimes(1);
     expect(savedApprovals).toHaveLength(1);
   });

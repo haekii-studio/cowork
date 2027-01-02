@@ -214,7 +214,7 @@ export default tseslint.config(
       "src/pages/_app/search.tsx",
       "src/pages/invite/$token.tsx",
       "src/pages/login.tsx",
-      "src/shared/ui/cowork-toggle.tsx",
+      "src/shared/ui/fellow-toggle.tsx",
       "src/shared/ui/crew-avatar-picker.tsx",
       "src/shared/ui/destructive-confirm-dialog.tsx",
       "src/shared/ui/layout/page.tsx",

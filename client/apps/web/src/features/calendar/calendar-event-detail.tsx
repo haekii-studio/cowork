@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Badge, Button, Divider } from "@haekii-studio/ui-react";
 import type { CalendarEventOccurrenceView } from "@/shared/api/types";
 import { Icon } from "@/shared/ui/icon";
-import { CoworkRichDocument } from "@/shared/ui/rich-editor/cowork-rich-document";
+import { FellowRichDocument } from "@/shared/ui/rich-editor/fellow-rich-document";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { CALENDAR_SCOPE_LABELS, resolveCalendarPalette } from "./calendar-colors";
 import {
@@ -47,7 +47,7 @@ export function CalendarEventDetailDialog({
         open={false}
         label="일정 상세"
         size="m"
-        className="cowork-flush-dialog"
+        className="fellow-flush-dialog"
         onClose={handleClose}
       >
         <div />
@@ -88,7 +88,7 @@ export function CalendarEventDetailDialog({
       open={true}
       label="일정 상세"
       size="m"
-      className="cowork-flush-dialog"
+      className="fellow-flush-dialog"
       onClose={handleClose}
     >
       <div className="flex flex-col flex-1 min-h-0 w-full max-h-[85dvh] max-md:max-h-none max-md:h-full">
@@ -168,7 +168,7 @@ export function CalendarEventDetailDialog({
 
           {event.description ? (
             <div className="rounded-field bg-surface-lowered/55 px-3 py-2.5">
-              <CoworkRichDocument value={event.description} editable={false} minHeight={0} />
+              <FellowRichDocument value={event.description} editable={false} minHeight={0} />
             </div>
           ) : null}
 

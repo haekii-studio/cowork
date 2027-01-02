@@ -3,11 +3,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Callout, Checkbox, SegmentedControl, Spinner } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { coworkApi, meQueryOptions } from "@/shared/api/cowork-api";
+import { fellowApi, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { OAuthScope } from "@/shared/api/types";
 import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
-import { CoworkEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
+import { FellowEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon } from "@/shared/ui/icon";
 
 interface AuthorizeSearch {
@@ -93,7 +93,7 @@ function OAuthAuthorizePage() {
 
   const clientQuery = useQuery({
     queryKey: ["oauth", "client-preview", search.client_id ?? ""],
-    queryFn: () => coworkApi.oauth.getClientPreview(search.client_id!),
+    queryFn: () => fellowApi.oauth.getClientPreview(search.client_id!),
     enabled: !validationError && Boolean(search.client_id),
     retry: false,
   });
@@ -128,7 +128,7 @@ function OAuthAuthorizePage() {
 
   const projectsQuery = useQuery({
     queryKey: ["oauth", "projects-scope"],
-    queryFn: () => coworkApi.projects.list(),
+    queryFn: () => fellowApi.projects.list(),
     enabled: !validationError && Boolean(clientQuery.data) && needsProjectScope,
     retry: false,
   });
@@ -153,7 +153,7 @@ function OAuthAuthorizePage() {
     try {
       const allowedProjectIds =
         needsProjectScope && projectScopeMode === "selected" ? selectedProjectIds : null;
-      const res = await coworkApi.oauth.authorizeDecide({
+      const res = await fellowApi.oauth.authorizeDecide({
         clientId: search.client_id,
         scopes: requestedScopes,
         codeChallenge: search.code_challenge,
@@ -210,7 +210,7 @@ function OAuthAuthorizePage() {
       mobileOverlapClass="-mt-6"
       footer={
         <div className="flex items-center gap-2 shrink-0">
-          <CoworkEntryBrandMark branding={branding} />
+          <FellowEntryBrandMark branding={branding} />
           <span className="text-[13px] font-medium text-normal truncate">{branding.name}</span>
         </div>
       }

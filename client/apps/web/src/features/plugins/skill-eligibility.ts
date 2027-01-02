@@ -9,11 +9,11 @@ export const LOCAL_CODING_AGENT_CAPS: readonly string[] = [
   "shell",
   "git",
   "bin:gh",
-  "cowork-core",
-  "cowork-mcp",
+  "fellow-core",
+  "fellow-mcp",
 ];
 
-export const DEFAULT_WEB_AGENT_CAPS: readonly string[] = ["cowork-core"];
+export const DEFAULT_WEB_AGENT_CAPS: readonly string[] = ["fellow-core"];
 
 export interface SkillEligibilityResult {
   readonly eligible: boolean;

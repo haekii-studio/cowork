@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { getEnv } from "../../../../shared/config/env";
+import { getEnv, isSchedulerDisabled } from "../../../../shared/config/env";
 import { CLOCK_TOKEN, type Clock } from "../../../../shared/domain/clock";
 import { scanSecretsInText } from "../../../../shared/domain/secret-scanner";
 import { TX_MANAGER_TOKEN } from "../../../../shared/persistence/database.tokens";
@@ -57,7 +57,7 @@ export class OfficialCatalogService {
   ) {}
 
   getStatus(): OfficialCatalogStatusView {
-    const rawUrl = getEnv().COWORK_OFFICIAL_CATALOG_URL?.trim() || null;
+    const rawUrl = getEnv().FELLOW_OFFICIAL_CATALOG_URL?.trim() || null;
     return {
       configured: Boolean(rawUrl),
       url: rawUrl,
@@ -74,8 +74,8 @@ export class OfficialCatalogService {
   async refreshSilently(): Promise<void> {
     if (
       process.env.NODE_ENV === "test" ||
-      process.env.COWORK_DISABLE_SCHEDULER === "1" ||
-      !getEnv().COWORK_OFFICIAL_CATALOG_URL?.trim()
+      isSchedulerDisabled() ||
+      !getEnv().FELLOW_OFFICIAL_CATALOG_URL?.trim()
     ) {
       return;
     }
@@ -93,7 +93,7 @@ export class OfficialCatalogService {
    * 네트워크 I/O와 CAS 디스크 쓰기는 트랜잭션 바깥에서 수행하고, 워크스페이스 자체 항목(sourceOrigin='org')은 덮어쓰지 않습니다.
    */
   async syncFromOfficialUrl(): Promise<OfficialCatalogSyncResultView> {
-    const rawUrl = getEnv().COWORK_OFFICIAL_CATALOG_URL?.trim() ?? "";
+    const rawUrl = getEnv().FELLOW_OFFICIAL_CATALOG_URL?.trim() ?? "";
     const checkedAt = this.clock.now().toISOString();
     this.lastCheckedAt = checkedAt;
 

@@ -1,4 +1,4 @@
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import type { PushConfigView, PushSubscriptionView } from "@/shared/api/types";
 import { getHostStorageItem, setHostStorageItem } from "@/shared/lib/host-storage";
 import {
@@ -12,7 +12,7 @@ import {
 import { isDesktopRuntime } from "@/shared/platform/runtime";
 
 const PUSH_SYNC_COOLDOWN_MS = 6 * 60 * 60 * 1000;
-const PUSH_LAST_SYNC_KEY = "cowork:push:last-sync-at";
+const PUSH_LAST_SYNC_KEY = "fellow:push:last-sync-at";
 
 let cachedLocalPushActive = false;
 let cachedLocalEndpoint: string | null = null;
@@ -92,7 +92,7 @@ export async function refreshLocalPushEndpointCache(): Promise<string | null> {
 async function registerSubscriptionOnServer(
   subscription: PushSubscription,
 ): Promise<PushSubscriptionView> {
-  const saved = await coworkApi.notifications.upsertPushSubscription({
+  const saved = await fellowApi.notifications.upsertPushSubscription({
     provider: "web_push",
     endpoint: subscription.endpoint,
     p256dh: arrayBufferToBase64Url(subscription.getKey("p256dh")),
@@ -182,7 +182,7 @@ export async function subscribeCurrentBrowserPush(): Promise<SubscribePushResult
   }
 
   try {
-    const config = await coworkApi.notifications.getPushConfig();
+    const config = await fellowApi.notifications.getPushConfig();
     if (!config.enabled || !config.vapidPublicKey) {
       return {
         ok: false,
@@ -230,7 +230,7 @@ export async function unsubscribeCurrentBrowserPush(): Promise<void> {
 
   if (endpoint) {
     try {
-      await coworkApi.notifications.unsubscribePush(endpoint);
+      await fellowApi.notifications.unsubscribePush(endpoint);
     } catch {
       // 오프라인 또는 이미 삭제된 구독은 무시합니다.
     }
@@ -247,7 +247,7 @@ export async function unsubscribeCurrentBrowserPushOnLogout(): Promise<void> {
     const existing = await getCurrentBrowserSubscription();
     const endpoint = existing?.endpoint ?? cachedLocalEndpoint;
     if (!endpoint) return;
-    await coworkApi.notifications.unsubscribePush(endpoint);
+    await fellowApi.notifications.unsubscribePush(endpoint);
   } catch {
     // 실패해도 로그아웃은 정상 진행합니다.
   } finally {
@@ -285,7 +285,7 @@ export async function syncPushSubscriptionQuietly(pushEnabled: boolean): Promise
 
   quietSyncInFlight = true;
   try {
-    const config = await coworkApi.notifications.getPushConfig();
+    const config = await fellowApi.notifications.getPushConfig();
     if (!config.enabled || !config.vapidPublicKey) return;
 
     const registration = await navigator.serviceWorker.getRegistration();

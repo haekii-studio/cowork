@@ -77,7 +77,7 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       defaultModel: "gpt-4o-mini",
       apiKeyEncrypted: encryptSecret(
         "dummy-key-1234567890",
-        env.COWORK_SECRET_KEY ?? env.SESSION_SECRET,
+        env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET,
       ),
       apiKeyHint: "dumm...7890",
       isDefault: true,
@@ -853,8 +853,8 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       attributes: { name: "Blocked" },
       reason: "일반 멤버 즉시 반영 시도",
       directApply: true,
-    })) as { __coworkApprovalRequired?: boolean };
-    expect(memberCreateRes.__coworkApprovalRequired).toBe(true);
+    })) as { __fellowApprovalRequired?: boolean };
+    expect(memberCreateRes.__fellowApprovalRequired).toBe(true);
     expect(createEntitySpy.mock.calls.length).toBe(createCountBefore);
 
     const memberSupersede = memberTools.find((t) => t.name === "ontology_supersede")!;
@@ -865,8 +865,8 @@ describe("AssistantService 스트리밍 · 승인 카드 · 봇 스튜디오(조
       attributes: { name: "Blocked" },
       reason: "일반 멤버 교체 시도",
       directApply: true,
-    })) as { __coworkApprovalRequired?: boolean };
-    expect(memberSupersedeRes.__coworkApprovalRequired).toBe(true);
+    })) as { __fellowApprovalRequired?: boolean };
+    expect(memberSupersedeRes.__fellowApprovalRequired).toBe(true);
     expect(supersedeEntitySpy.mock.calls.length).toBe(supersedeCountBefore);
   });
 

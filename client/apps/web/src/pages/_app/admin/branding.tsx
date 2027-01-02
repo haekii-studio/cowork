@@ -8,14 +8,14 @@ import {
   validateLogoFile,
   type GeneratedBrandingIconPack,
 } from "@/features/branding";
-import { coworkApi, coworkQueryKeys } from "@/shared/api/cowork-api";
+import { fellowApi, fellowQueryKeys } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
-import { CoworkToggle } from "@/shared/ui/cowork-toggle";
+import { FellowToggle } from "@/shared/ui/fellow-toggle";
 import { DirtyActionBar } from "@/shared/ui/dirty-action-bar";
 import { Icon } from "@/shared/ui/icon";
 import { SettingsPageFrame } from "@/shared/ui/layout/settings-page-frame";
 import { SettingRow } from "@/shared/ui/setting-row";
-import { CoworkBrandMark } from "@/shared/ui/shell-icons";
+import { FellowBrandMark } from "@/shared/ui/shell-icons";
 
 export const Route = createFileRoute("/_app/admin/branding")({
   validateSearch: (search: Record<string, unknown>): { tab?: "branding" | "smtp" } =>
@@ -51,7 +51,7 @@ const THEME_COLOR_PRESETS = [
 
 function DefaultLogoSvg({ size, darkIcon = false }: { size?: number; darkIcon?: boolean }) {
   return (
-    <CoworkBrandMark
+    <FellowBrandMark
       size={size ?? "full"}
       className={`${size ? "" : "w-full h-full"} ${darkIcon ? "text-white" : "text-[#14161B]"}`.trim()}
     />
@@ -128,19 +128,19 @@ function AdminBrandingPage() {
 
       let latest = branding;
       if (identityChanged) {
-        latest = await coworkApi.branding.update({
+        latest = await fellowApi.branding.update({
           name: name.trim(),
           tagline: tagline.trim(),
           themeColor: themeColor.trim(),
         });
       }
       if (generatedPack) {
-        latest = await coworkApi.branding.uploadLogo(generatedPack.payload);
+        latest = await fellowApi.branding.uploadLogo(generatedPack.payload);
       }
       return latest;
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData(coworkQueryKeys.branding, updated);
+      queryClient.setQueryData(fellowQueryKeys.branding, updated);
       setNameDraft(null);
       setTaglineDraft(null);
       setThemeColorDraft(null);
@@ -159,9 +159,9 @@ function AdminBrandingPage() {
   });
 
   const resetLogoMutation = useMutation({
-    mutationFn: coworkApi.branding.resetLogo,
+    mutationFn: fellowApi.branding.resetLogo,
     onSuccess: (updated) => {
-      queryClient.setQueryData(coworkQueryKeys.branding, updated);
+      queryClient.setQueryData(fellowQueryKeys.branding, updated);
       setSelectedFile(null);
       setGeneratedPack(null);
       setFormError(null);
@@ -487,7 +487,7 @@ function AdminBrandingPage() {
             title="파비콘 투명 배경"
             description="브라우저 탭 아이콘을 배경 없이 투명하게 유지해요."
             control={
-              <CoworkToggle
+              <FellowToggle
                 checked={transparentFavicon}
                 ariaLabel="파비콘 투명 배경"
                 onChange={setTransparentFavicon}

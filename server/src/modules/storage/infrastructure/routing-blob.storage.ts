@@ -128,7 +128,7 @@ export class RoutingBlobStorage implements BlobStoragePort {
     ) {
       try {
         const env = getEnv();
-        const masterSecret = env.COWORK_SECRET_KEY ?? env.SESSION_SECRET;
+        const masterSecret = env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET;
         const secretAccessKey = decryptSecret(settings.secretAccessKeyEncrypted, masterSecret);
         // DB CHECK 제약('local_cas' | 's3' | 'r2')에 맞추어 custom(S3 호환)은 's3'로 기록합니다.
         const persistedDriver: StorageDriver = settings.driver === "r2" ? "r2" : "s3";

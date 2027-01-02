@@ -10,14 +10,14 @@ import {
   Textarea,
   useToast,
 } from "@haekii-studio/ui-react";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import type {
   KnowledgeProposalStatus,
   KnowledgeProposalView,
   KnowledgeSchemaView,
 } from "@/shared/api/types";
 import { formatFullDateTime, formatRelativeDate } from "@/shared/lib/format-date";
-import { CoworkEmptyState } from "@/shared/ui/cowork-empty-state";
+import { FellowEmptyState } from "@/shared/ui/fellow-empty-state";
 import { Icon } from "@/shared/ui/icon";
 import { ResponsiveFormDialog } from "@/shared/ui/responsive-form-dialog";
 import { KnowledgeActorInline, KnowledgeProvenanceMeta } from "./knowledge-provenance";
@@ -61,7 +61,7 @@ export function KnowledgeProposalsPanel({
   const proposalsQuery = useQuery({
     queryKey: knowledgeQueryKeys.proposals(statusFilter),
     queryFn: () =>
-      coworkApi.ontology.listProposals(
+      fellowApi.ontology.listProposals(
         statusFilter === "all" ? undefined : { status: statusFilter },
       ),
   });
@@ -75,7 +75,7 @@ export function KnowledgeProposalsPanel({
       mode: "apply" | "supersede";
       reviewNote?: string;
     }) =>
-      coworkApi.ontology.approveProposal(payload.id, {
+      fellowApi.ontology.approveProposal(payload.id, {
         mode: payload.mode,
         reviewNote: payload.reviewNote,
       }),
@@ -101,7 +101,7 @@ export function KnowledgeProposalsPanel({
 
   const rejectMutation = useMutation({
     mutationFn: ({ id, reviewNote }: { id: string; reviewNote?: string }) =>
-      coworkApi.ontology.rejectProposal(id, { reviewNote }),
+      fellowApi.ontology.rejectProposal(id, { reviewNote }),
     onSuccess: async () => {
       await invalidateKnowledge();
       setRejectTarget(null);
@@ -127,7 +127,7 @@ export function KnowledgeProposalsPanel({
   return (
     <div className="flex flex-col gap-4 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="cowork-pill-filter-rail">
+        <div className="fellow-pill-filter-rail">
           {STATUS_FILTERS.map((filter) => {
             const active = statusFilter === filter.id;
             return (
@@ -157,7 +157,7 @@ export function KnowledgeProposalsPanel({
           <Spinner size="s" label="변경 제안 불러오는 중" />
         </div>
       ) : proposals.length === 0 ? (
-        <CoworkEmptyState
+        <FellowEmptyState
           stage
           kind={statusFilter === "pending" ? "all-done" : "empty"}
           title={
@@ -205,7 +205,7 @@ export function KnowledgeProposalsPanel({
                           type="button"
                           variant="plain"
                           size="xs"
-                          className="!px-0 !h-auto cowork-mono text-[13px] font-semibold text-normal hover:underline truncate"
+                          className="!px-0 !h-auto fellow-mono text-[13px] font-semibold text-normal hover:underline truncate"
                           onClick={() => onOpenEntityKey(proposal.entityKey)}
                         >
                           {proposal.entityKey}
@@ -288,7 +288,7 @@ export function KnowledgeProposalsPanel({
                         >
                           <div className="px-3 py-2 min-w-0 bg-surface">
                             <div className="text-[11px] text-quiet mb-0.5">{row.label}</div>
-                            <pre className="m-0 cowork-mono text-[12px] text-quiet whitespace-pre-wrap break-words">
+                            <pre className="m-0 fellow-mono text-[12px] text-quiet whitespace-pre-wrap break-words">
                               {row.beforeText}
                             </pre>
                           </div>
@@ -301,7 +301,7 @@ export function KnowledgeProposalsPanel({
                                 </Badge>
                               ) : null}
                             </div>
-                            <pre className="m-0 cowork-mono text-[12px] text-normal whitespace-pre-wrap break-words">
+                            <pre className="m-0 fellow-mono text-[12px] text-normal whitespace-pre-wrap break-words">
                               {row.afterText}
                             </pre>
                           </div>
@@ -346,7 +346,7 @@ export function KnowledgeProposalsPanel({
                 무중단 교체(-1ms)로 승인
               </h3>
               <p className="m-0 mt-1 text-[12.5px] text-quiet">
-                기존 <span className="cowork-mono">{supersedeTarget?.entityKey}</span>의 유효 기간을
+                기존 <span className="fellow-mono">{supersedeTarget?.entityKey}</span>의 유효 기간을
                 마감하고 새 식별자 항목으로 이어서 등록합니다.
               </p>
             </div>
@@ -421,7 +421,7 @@ export function KnowledgeProposalsPanel({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="m-0 text-[16px] font-semibold text-normal">변경 제안 반려</h3>
-              <p className="m-0 mt-1 text-[12.5px] text-quiet cowork-mono truncate">
+              <p className="m-0 mt-1 text-[12.5px] text-quiet fellow-mono truncate">
                 {rejectTarget?.entityKey}
               </p>
             </div>

@@ -81,15 +81,15 @@ describe("ADR-0010 §5 1차 승격 도메인 정책 (0016)", () => {
     expect(prefs.notificationPrefs.keywords).toEqual(["장애", "배포"]);
   });
 
-  it("AssistantProfile 기본 에이전트 이름은 'Cowork 에이전트'이며 ACP 확장 필드를 정규화한다", () => {
+  it("AssistantProfile 기본 에이전트 이름은 'Fellow 에이전트'이며 ACP 확장 필드를 정규화한다", () => {
     const personal = AssistantProfile.createPersonal({
       id: "bot-personal",
       ownerUserId: "user-1",
       displayName: "김도윤",
       now,
     });
-    expect(personal.name).toBe("Cowork 에이전트");
-    expect(personal.handle).toBe("@cowork-agent");
+    expect(personal.name).toBe("Fellow 에이전트");
+    expect(personal.handle).toBe("@fellow-agent");
     expect(personal.engine).toBe("builtin");
 
     const bot = AssistantProfile.createBot({
@@ -123,7 +123,7 @@ describe("ADR-0010 §5 1차 승격 도메인 정책 (0016)", () => {
     settings.update(
       {
         driver: "r2",
-        bucket: "cowork-media",
+        bucket: "fellow-media",
         endpoint: "https://example.r2.cloudflarestorage.com",
         pathStyle: false,
       },
@@ -131,6 +131,6 @@ describe("ADR-0010 §5 1차 승격 도메인 정책 (0016)", () => {
       now,
     );
     expect(settings.driver).toBe("r2");
-    expect(settings.bucket).toBe("cowork-media");
+    expect(settings.bucket).toBe("fellow-media");
   });
 });

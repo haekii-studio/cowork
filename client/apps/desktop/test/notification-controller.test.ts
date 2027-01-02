@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DESKTOP_IPC_CHANNELS } from "@cowork/desktop-contract";
+import { DESKTOP_IPC_CHANNELS } from "@fellow/desktop-contract";
 import {
   DesktopNotificationController,
   type NativeNotificationLike,
@@ -307,7 +307,7 @@ describe("DesktopNotificationController", () => {
     const badgeChanges: number[] = [];
     const controller = new DesktopNotificationController({
       getMainWindow: () => null,
-      defaultIconPath: "/icons/cowork-512.png",
+      defaultIconPath: "/icons/fellow-512.png",
       onBadgeCountChanged: (total) => {
         badgeChanges.push(total);
       },
@@ -320,22 +320,22 @@ describe("DesktopNotificationController", () => {
     controller.showActiveNotification({
       title: "테스트 사용자",
       body: "첫 메시지",
-      tag: "cowork:room:room-1",
+      tag: "fellow:room:room-1",
     });
     controller.showActiveNotification({
       title: "테스트 사용자",
       body: "두 번째 메시지",
-      tag: "cowork:room:room-1",
+      tag: "fellow:room:room-1",
       silent: true,
     });
     controller.showActiveNotification({
       title: "다른 방",
       body: "유지되어야 함",
-      tag: "cowork:room:room-2",
+      tag: "fellow:room:room-2",
     });
 
     assert.equal(created.length, 3);
-    assert.equal(created[0]?.options.icon, "/icons/cowork-512.png");
+    assert.equal(created[0]?.options.icon, "/icons/fellow-512.png");
     assert.equal(created[0]?.closed, true);
     assert.equal(created[1]?.closed, false);
     assert.equal(created[1]?.options.silent, true);
@@ -358,17 +358,17 @@ describe("DesktopNotificationController", () => {
     controller.showActiveNotification({
       title: "방 A",
       body: "메시지 A",
-      tag: "cowork:room:room-a",
+      tag: "fellow:room:room-a",
     });
     controller.showActiveNotification({
       title: "방 B",
       body: "메시지 B",
-      tag: "cowork:room:room-b",
+      tag: "fellow:room:room-b",
     });
     controller.showActiveNotification({
       title: "승인 요청",
       body: "유지 대상",
-      tag: "cowork:notif:n-1",
+      tag: "fellow:notif:n-1",
     });
 
     controller.clearRoomNotifications("room-a");

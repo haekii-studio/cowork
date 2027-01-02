@@ -217,7 +217,7 @@ export const ACCOUNT_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "업데이트",
     description: LOCAL_PROVIDERS_UI_ENABLED
       ? "데스크톱 앱 및 로컬 프로바이더 CLI 자동 업데이트"
-      : "Cowork 데스크톱 앱 자동 업데이트 및 릴리스 채널",
+      : "Fellow 데스크톱 앱 자동 업데이트 및 릴리스 채널",
     icon: "download",
     desktopOnly: true,
   },
@@ -229,7 +229,7 @@ export interface NavGroup {
 }
 
 /**
- * Cowork 관리자 공간 2그룹 7메뉴 (ADR-0010 · ADR-0011 · Stitch V2 DESIGN.md 기준).
+ * Fellow 관리자 공간 2그룹 7메뉴 (ADR-0010 · ADR-0011 · Stitch V2 DESIGN.md 기준).
  * AI 키 · 모델 설정은 '에이전트' 페이지 내부 2탭(에이전트 | 설정)으로 통합합니다.
  */
 export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
@@ -382,7 +382,7 @@ export function getSpaceTitle(space: NavSpace): string {
     case "account":
       return "내 계정";
     case "workspace":
-      return "Cowork";
+      return "Fellow";
   }
 }
 

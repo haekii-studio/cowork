@@ -14,6 +14,7 @@ export type ResizableEdge = "start" | "end";
 export interface UseResizablePanelOptions {
   storageKey: string;
   legacyStorageKey?: string;
+  legacyStorageKeys?: readonly string[];
   defaultWidth: number;
   minWidth: number;
   maxWidth: number;
@@ -63,15 +64,29 @@ function clampWidth(raw: number, min: number, max: number, fallback: number): nu
 function readStoredWidth(
   storageKey: string,
   legacyStorageKey: string | undefined,
+  legacyStorageKeys: readonly string[] | undefined,
   defaultWidth: number,
   minWidth: number,
   maxWidth: number,
 ): number {
   if (typeof window === "undefined") return defaultWidth;
   try {
-    const raw =
-      window.localStorage.getItem(storageKey) ??
-      (legacyStorageKey ? window.localStorage.getItem(legacyStorageKey) : null);
+    const candidates: string[] = [storageKey];
+    if (legacyStorageKeys) {
+      candidates.push(...legacyStorageKeys);
+    }
+    if (legacyStorageKey) {
+      candidates.push(legacyStorageKey);
+    }
+    if (storageKey.startsWith("fellow:")) {
+      const rest = storageKey.slice("fellow:".length);
+      candidates.push(`cowork:${rest}`, `coop:${rest}`, `den:${rest}`);
+    }
+    let raw: string | null = null;
+    for (const key of candidates) {
+      raw = window.localStorage.getItem(key);
+      if (raw !== null) break;
+    }
     if (!raw) return defaultWidth;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed <= 0) return defaultWidth;
@@ -126,6 +141,7 @@ function computeAllowedMaxWidth(
 export function useResizablePanel({
   storageKey,
   legacyStorageKey,
+  legacyStorageKeys,
   defaultWidth,
   minWidth,
   maxWidth,
@@ -138,7 +154,7 @@ export function useResizablePanel({
 }: UseResizablePanelOptions): UseResizablePanelResult {
   const [panelEl, setPanelElState] = useState<HTMLElement | null>(null);
   const [preferredWidth, setPreferredWidth] = useState<number>(() =>
-    readStoredWidth(storageKey, legacyStorageKey, defaultWidth, minWidth, maxWidth),
+    readStoredWidth(storageKey, legacyStorageKey, legacyStorageKeys, defaultWidth, minWidth, maxWidth),
   );
   const [dynamicMax, setDynamicMax] = useState<number>(() =>
     computeAllowedMaxWidth(null, minWidth, maxWidth, overlay, maxViewportRatio, getMaxWidth),
@@ -473,7 +489,7 @@ export function WorkspacePanelResizer({
   return (
     <>
       <div
-        className="cowork-ws-resizer"
+        className="fellow-ws-resizer"
         data-edge={edge === "start" ? "start" : undefined}
         role="separator"
         aria-orientation="vertical"
@@ -501,7 +517,7 @@ export function WorkspacePanelResizer({
       {showTooltip
         ? createPortal(
             <div
-              className="cowork-ws-resizer-tooltip"
+              className="fellow-ws-resizer-tooltip"
               data-side={edge === "start" ? "left" : "right"}
               style={{ left: `${tooltipPos.x}px`, top: `${tooltipPos.y}px` }}
               role="tooltip"
@@ -515,7 +531,7 @@ export function WorkspacePanelResizer({
                   <strong>클릭</strong>
                   <span>하여 접기</span>
                   {collapseShortcut ? (
-                    <kbd className="cowork-ws-resizer-kbd">{collapseShortcut}</kbd>
+                    <kbd className="fellow-ws-resizer-kbd">{collapseShortcut}</kbd>
                   ) : null}
                 </div>
               ) : (

@@ -77,7 +77,7 @@ function makeTx(): TxManager {
 
 describe("Wave 1 백엔드 감사 보강 회귀 테스트", () => {
   const originalNodeEnv = process.env.NODE_ENV;
-  const originalDisableRateLimit = process.env.COWORK_DISABLE_RATE_LIMIT;
+  const originalDisableRateLimit = process.env.FELLOW_DISABLE_RATE_LIMIT;
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -87,9 +87,9 @@ describe("Wave 1 백엔드 감사 보강 회귀 테스트", () => {
       process.env.NODE_ENV = originalNodeEnv;
     }
     if (originalDisableRateLimit === undefined) {
-      delete process.env.COWORK_DISABLE_RATE_LIMIT;
+      delete process.env.FELLOW_DISABLE_RATE_LIMIT;
     } else {
-      process.env.COWORK_DISABLE_RATE_LIMIT = originalDisableRateLimit;
+      process.env.FELLOW_DISABLE_RATE_LIMIT = originalDisableRateLimit;
     }
   });
 
@@ -162,7 +162,7 @@ describe("Wave 1 백엔드 감사 보강 회귀 테스트", () => {
       const env = getEnv();
       const encrypted = secretBox.encryptSecret(
         "legacy-smtp-secret-9999",
-        env.COWORK_SECRET_KEY ?? env.SESSION_SECRET,
+        env.FELLOW_SECRET_KEY ?? env.SESSION_SECRET,
       );
       let stored = WorkspaceSmtpSettings.reconstitute({
         id: WorkspaceSmtpSettings.SINGLETON_ID,
@@ -376,7 +376,7 @@ describe("Wave 1 백엔드 감사 보강 회귀 테스트", () => {
       return { context, reflector, headers };
     }
 
-    it("NODE_ENV=test 또는 COWORK_DISABLE_RATE_LIMIT=true이면 제한을 비활성화한다", () => {
+    it("NODE_ENV=test 또는 FELLOW_DISABLE_RATE_LIMIT=true이면 제한을 비활성화한다", () => {
       const { context, reflector } = makeContext("10.0.0.1", {
         bucket: "auth:login",
         max: 1,
@@ -389,14 +389,14 @@ describe("Wave 1 백엔드 감사 보강 회귀 테스트", () => {
       expect(guard.canActivate(context)).toBe(true);
 
       process.env.NODE_ENV = "production";
-      process.env.COWORK_DISABLE_RATE_LIMIT = "true";
+      process.env.FELLOW_DISABLE_RATE_LIMIT = "true";
       expect(guard.canActivate(context)).toBe(true);
       expect(guard.canActivate(context)).toBe(true);
     });
 
     it("활성화 시 IP·버킷별 요청 한도를 초과하면 429와 Retry-After를 반환하고 윈도우 후 초기화한다", () => {
       process.env.NODE_ENV = "production";
-      delete process.env.COWORK_DISABLE_RATE_LIMIT;
+      delete process.env.FELLOW_DISABLE_RATE_LIMIT;
 
       let now = BASE_TIME;
       const clock = { now: () => now };

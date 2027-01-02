@@ -37,7 +37,7 @@ function makeEntry(overrides: Partial<{
     title: overrides.title ?? "발신자",
     body: overrides.body ?? "메시지",
     deepLinkPath: `/messages/${roomId}`,
-    tag: `cowork:room:${roomId}`,
+    tag: `fellow:room:${roomId}`,
     mobilePushDelaySeconds: overrides.mobilePushDelaySeconds ?? 15,
   };
 }

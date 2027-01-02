@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button, Select, TextField, useToast } from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
-import { coworkApi } from "@/shared/api/cowork-api";
+import { fellowApi } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { Icon } from "@/shared/ui/icon";
@@ -43,7 +43,7 @@ function WorkspaceOnboardingPage() {
     createdInviteUrl ??
     (typeof window !== "undefined"
       ? `${window.location.origin}/invite/preview`
-      : "https://cowork.local/invite/preview");
+      : "https://fellow.local/invite/preview");
 
   const handleAddRow = () => {
     setRows((prev) => [
@@ -78,7 +78,7 @@ function WorkspaceOnboardingPage() {
     try {
       let lastUrl: string | null = null;
       for (const item of validRows) {
-        const created = await coworkApi.invitations.create({
+        const created = await fellowApi.invitations.create({
           email: item.email,
           role: item.role,
         });
@@ -106,15 +106,15 @@ function WorkspaceOnboardingPage() {
   };
 
   return (
-    <div className="cowork-onboarding-shell">
-      <header className="cowork-onboarding-header">
-        <div className="cowork-onboarding-brand">
+    <div className="fellow-onboarding-shell">
+      <header className="fellow-onboarding-header">
+        <div className="fellow-onboarding-brand">
           <BrandMark branding={branding} size="s" />
-          <span className="cowork-onboarding-brand-name">{workspaceName}</span>
+          <span className="fellow-onboarding-brand-name">{workspaceName}</span>
         </div>
 
-        <div className="cowork-onboarding-header-actions">
-          <span className="cowork-onboarding-step">2 / 2</span>
+        <div className="fellow-onboarding-header-actions">
+          <span className="fellow-onboarding-step">2 / 2</span>
           <Button
             variant="plain"
             size="s"
@@ -125,18 +125,18 @@ function WorkspaceOnboardingPage() {
         </div>
       </header>
 
-      <main className="cowork-onboarding-main">
-        <div className="cowork-onboarding-column">
-          <div className="cowork-onboarding-intro">
+      <main className="fellow-onboarding-main">
+        <div className="fellow-onboarding-column">
+          <div className="fellow-onboarding-intro">
             <h1>함께 일할 팀원을 초대해 보세요</h1>
             <p>초대장은 나중에 멤버 설정에서도 보낼 수 있어요.</p>
           </div>
 
-          <form noValidate className="cowork-onboarding-form" onSubmit={(e) => void handleSubmit(e)}>
-            <section className="cowork-onboarding-section" aria-label="이메일 초대">
-              <div className="cowork-onboarding-invite-list">
+          <form noValidate className="fellow-onboarding-form" onSubmit={(e) => void handleSubmit(e)}>
+            <section className="fellow-onboarding-section" aria-label="이메일 초대">
+              <div className="fellow-onboarding-invite-list">
                 {rows.map((row, idx) => (
-                  <div key={row.id} className="cowork-onboarding-invite-row">
+                  <div key={row.id} className="fellow-onboarding-invite-row">
                     <TextField
                       type="email"
                       variant="outlined"
@@ -174,7 +174,7 @@ function WorkspaceOnboardingPage() {
                 ))}
               </div>
 
-              <div className="cowork-onboarding-add-wrap">
+              <div className="fellow-onboarding-add-wrap">
                 <Button
                   type="button"
                   variant="plain"
@@ -188,15 +188,15 @@ function WorkspaceOnboardingPage() {
               </div>
             </section>
 
-            <section className="cowork-onboarding-link-row" aria-label="초대 링크">
-              <span className="cowork-onboarding-link-label">초대 링크</span>
-              <div className="cowork-onboarding-link-field">
+            <section className="fellow-onboarding-link-row" aria-label="초대 링크">
+              <span className="fellow-onboarding-link-label">초대 링크</span>
+              <div className="fellow-onboarding-link-field">
                 <TextField
                   variant="outlined"
                   size="s"
                   readOnly
                   aria-label="초대 링크 주소"
-                  className="cowork-onboarding-link-input"
+                  className="fellow-onboarding-link-input"
                   value={inviteLink}
                 />
               </div>
@@ -212,14 +212,14 @@ function WorkspaceOnboardingPage() {
               </Button>
             </section>
 
-            <section className="cowork-onboarding-optional" aria-label="선택 연결">
-              <p className="cowork-onboarding-section-kicker">
+            <section className="fellow-onboarding-optional" aria-label="선택 연결">
+              <p className="fellow-onboarding-section-kicker">
                 지금 함께 연결할 수 있어요 (선택)
               </p>
 
-              <div className="cowork-onboarding-opt-list">
-                <div className="cowork-onboarding-opt-row">
-                  <div className="cowork-onboarding-opt-text">
+              <div className="fellow-onboarding-opt-list">
+                <div className="fellow-onboarding-opt-row">
+                  <div className="fellow-onboarding-opt-text">
                     <strong>사내 웹 앱 연결</strong>
                     <span>자주 쓰는 사내 사이트나 도구를 추가해요.</span>
                   </div>
@@ -234,8 +234,8 @@ function WorkspaceOnboardingPage() {
                   </Button>
                 </div>
 
-                <div className="cowork-onboarding-opt-row">
-                  <div className="cowork-onboarding-opt-text">
+                <div className="fellow-onboarding-opt-row">
+                  <div className="fellow-onboarding-opt-text">
                     <strong>AI 연결</strong>
                     <span>팀에서 함께 쓸 AI 키를 등록해요.</span>
                   </div>
@@ -252,7 +252,7 @@ function WorkspaceOnboardingPage() {
               </div>
             </section>
 
-            <div className="cowork-onboarding-footer">
+            <div className="fellow-onboarding-footer">
               <Button
                 type="submit"
                 color="brand"

@@ -55,7 +55,7 @@ export type AssistantToolApprovalHandler = (
   proposal: AssistantToolApprovalProposal,
   message: string,
 ) => Promise<{
-  __coworkApprovalRequired: true;
+  __fellowApprovalRequired: true;
   approvalId: string;
   message: string;
 }>;

@@ -63,7 +63,7 @@ export const HostProfileSchema = z.object({
   hostId: z.string().min(1).nullable(),
   label: z.string().min(1).max(120),
   serverUrl: z.string().url().refine(isHttpOrHttpsUrl, {
-    message: "Cowork 호스트 URL은 http 또는 https여야 합니다.",
+    message: "Fellow 호스트 URL은 http 또는 https여야 합니다.",
   }),
   accentColor: z.string().min(1).max(32).nullable(),
   lastConnectedAt: z.string().datetime().nullable(),
@@ -109,7 +109,7 @@ export type HostProbeRequest = z.infer<typeof HostProbeRequestSchema>;
 export const HostProbeErrorCodeSchema = z.enum([
   "INVALID_URL",
   "UNREACHABLE",
-  "NOT_COWORK_SERVER",
+  "NOT_FELLOW_SERVER",
   "INCOMPATIBLE_VERSION",
 ]);
 
@@ -154,7 +154,7 @@ export type HostVerifyRequest = z.infer<typeof HostVerifyRequestSchema>;
 export const HostVerifyFailureReasonSchema = z.enum([
   "NOT_FOUND",
   "UNREACHABLE",
-  "NOT_COWORK_SERVER",
+  "NOT_FELLOW_SERVER",
   "INCOMPATIBLE_VERSION",
   "HOST_MISMATCH",
 ]);
@@ -242,7 +242,7 @@ function isLoopbackHostname(hostname: string): boolean {
 }
 
 /**
- * 사용자가 붙여넣은 전체 URL 또는 호스트 문자열을 Cowork 서버 루트 오리진(`scheme://host[:port]`)으로 정규화합니다.
+ * 사용자가 붙여넣은 전체 URL 또는 호스트 문자열을 Fellow 서버 루트 오리진(`scheme://host[:port]`)으로 정규화합니다.
  */
 export function normalizeServerUrl(raw: string): string | null {
   const trimmed = raw.trim();

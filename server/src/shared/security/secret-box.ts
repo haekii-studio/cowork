@@ -15,7 +15,7 @@ function deriveKey(masterSecret: string): Buffer {
 
 /**
  * 민감 자격 증명(조직 LLM API 키 등)을 AES-256-GCM으로 암복호화합니다.
- * 마스터 시크릿은 `COWORK_SECRET_KEY ?? SESSION_SECRET`을 주입받습니다.
+ * 마스터 시크릿은 `FELLOW_SECRET_KEY ?? SESSION_SECRET`을 주입받습니다.
  */
 export function encryptSecret(plaintext: string, masterSecret: string): string {
   const key = deriveKey(masterSecret);

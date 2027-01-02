@@ -11,7 +11,7 @@
 ## 액터
 
 - **일반 멤버**: 웹/PWA, Electron 데스크톱, 모바일 기기를 오가며 메시지를 송수신하고 알림 설정을 조정합니다.
-- **Cowork 서버**: WebSocket 기반 연결별 활성·유휴 상태와 열람 방을 추적하고, 버스트 묶음·쿨다운·모바일 지연/취소를 스케줄링합니다.
+- **Fellow 서버**: WebSocket 기반 연결별 활성·유휴 상태와 열람 방을 추적하고, 버스트 묶음·쿨다운·모바일 지연/취소를 스케줄링합니다.
 - **로컬 클라이언트(SW · Electron)**: 사용자 활동 heartbeat를 보고하고, 방 진입·읽음 시 로컬 알림센터의 기존 방 알림을 닫습니다.
 
 ## 유스케이스 슬라이스
@@ -55,7 +55,7 @@
   1. 사용자 `U`가 방 `R`을 보고 있지 않을 때 첫 메시지 `m1`이 도착한다.
   2. 서버 `ChatPushCoalescer`가 `(U, R)` 버퍼에 `m1`을 적재하고 **2초** 타이머를 시작한다.
   3. 1초 뒤 `m2`가 도착하면 버퍼에 합치고 타이머를 재설정한다(최초 도착으로부터 최대 **4초** 상한).
-  4. 타이머 만료 직전 여전히 미확인·비열람 상태면 제목 `발신자 (2)`와 직전·최신 요약 본문(최대 120자)으로 **단 1회** 발송한다(`tag: cowork:room:<R>`).
+  4. 타이머 만료 직전 여전히 미확인·비열람 상태면 제목 `발신자 (2)`와 직전·최신 요약 본문(최대 120자)으로 **단 1회** 발송한다(`tag: fellow:room:<R>`).
   5. 직후 **10초 쿨다운** 중 `m3`, `m4`가 도착하면 즉시 발송하지 않고 버퍼에만 누적한다.
   6. 10초 쿨다운 종료 시점에 사용자가 아직 방 `R`을 읽지 않았으면 `m3`, `m4` 요약을 **마지막 1회** Trailing 발송한다.
 - **대체 흐름**:
@@ -71,10 +71,10 @@
 
 - **기본 흐름**:
   1. 사용자가 알림센터에 방 `R` 알림이 남아 있는 상태에서 해당 방을 열거나 읽음 처리한다.
-  2. 웹/PWA는 Service Worker에 `{ type: "cowork:close-room-notifications", roomId, roomPublicId }` 메시지를 전달하고, SW는 `registration.getNotifications()`에서 일치하는 `tag` 또는 `data.roomId` / `data.roomPublicId` 알림을 모두 `close()`한다.
+  2. 웹/PWA는 Service Worker에 `{ type: "fellow:close-room-notifications", roomId, roomPublicId }` 메시지를 전달하고, SW는 `registration.getNotifications()`에서 일치하는 `tag` 또는 `data.roomId` / `data.roomPublicId` 알림을 모두 `close()`한다.
   3. Electron 데스크톱 앱은 `desktopBridge.notifications.clearRoom({ roomId })` IPC를 호출해 `activeNotificationsByTag`의 해당 방 알림을 닫는다.
 - **대체 흐름**:
-  - **A1 (다른 방 알림)**: 다른 방의 알림이나 승인 요청 알림(`cowork:notif:*`)은 닫지 않고 유지한다.
+  - **A1 (다른 방 알림)**: 다른 방의 알림이나 승인 요청 알림(`fellow:notif:*`)은 닫지 않고 유지한다.
 - **수용 조건**:
   - 방을 열면 같은 방의 기존 알림 카드가 알림센터에서 자동으로 사라진다.
   - 다른 방 알림은 영향받지 않는다.

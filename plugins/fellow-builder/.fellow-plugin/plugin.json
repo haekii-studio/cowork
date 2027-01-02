@@ -1,0 +1,11 @@
+{
+  "slug": "fellow-builder",
+  "title": "Fellow Builder",
+  "version": "0.5.2",
+  "category": "dev",
+  "logo": "./assets/logo.svg",
+  "skills": "./skills",
+  "description": "Fellow 확장 제작자용 플러그인: Tier 1/2 미니앱(OAuth 2.0 PKCE · 5대 Foundation API) · .fellow-plugin/* 규격 패키징 · 도구/보안 테스트",
+  "homepage": "https://github.com/haekii-studio/fellow",
+  "tags": ["fellow", "builder", "plugin", "oauth"]
+}

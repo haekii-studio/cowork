@@ -50,7 +50,7 @@ export class LocalMediaStorage implements MediaStoragePort {
       );
     }
 
-    const uploadDir = path.resolve(getEnv().COWORK_UPLOAD_DIR);
+    const uploadDir = path.resolve(getEnv().FELLOW_UPLOAD_DIR);
     await fs.mkdir(uploadDir, { recursive: true });
 
     const filename = `${crypto.randomUUID()}.${ext}`;
@@ -77,7 +77,7 @@ export class LocalMediaStorage implements MediaStoragePort {
       return null;
     }
 
-    const uploadDir = path.resolve(getEnv().COWORK_UPLOAD_DIR);
+    const uploadDir = path.resolve(getEnv().FELLOW_UPLOAD_DIR);
     const resolved = path.resolve(uploadDir, trimmed);
     if (!resolved.startsWith(`${uploadDir}${path.sep}`)) {
       return null;
