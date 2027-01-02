@@ -23,9 +23,11 @@ import {
 import {
   AuthGuard,
   CurrentPrincipal,
+  IDENTITY_FACADE_TOKEN,
   RequirePermissions,
   RequireScope,
   type AuthPrincipal,
+  type IdentityFacade,
 } from "../../../identity";
 import type {
   CatalogItemDetail,
@@ -48,14 +50,28 @@ import { CatalogItemService } from "./catalog-item.service";
 @Controller("api/v1/catalog")
 @UseGuards(AuthGuard)
 export class CatalogItemController {
-  constructor(@Inject(CatalogItemService) private readonly itemService: CatalogItemService) {}
+  constructor(
+    @Inject(CatalogItemService) private readonly itemService: CatalogItemService,
+    @Inject(IDENTITY_FACADE_TOKEN) private readonly identityFacade: IdentityFacade,
+  ) {}
 
   @Get("items")
   @RequireScope("catalog:read")
-  @ApiOperation({ summary: "마켓스토어 카탈로그 항목(스킬·MCP·번들) 커서 기반 탐색" })
-  list(
+  @ApiOperation({ summary: "마켓스토어 카탈로그 항목(스킬·규칙·MCP·번들) 커서 기반 탐색" })
+  async list(
+    @CurrentPrincipal() principal: AuthPrincipal,
     @ValidatedQuery(SearchCatalogQuery) query: SearchCatalogQuery,
   ): Promise<CursorSlice<CatalogItemSummary>> {
+    const projectId = query.project
+      ? (
+          await this.identityFacade.resolveAuthorizedProject({
+            principal,
+            projectSlug: query.project,
+            guardMode: "project_query",
+          })
+        ).project.id
+      : undefined;
+
     return this.itemService.search({
       q: query.q || undefined,
       itemType: query.itemType,
@@ -65,6 +81,8 @@ export class CatalogItemController {
       compatibleWith: query.compatibleWith,
       status: query.status,
       tags: normalizeQueryList(query.tags),
+      projectId,
+      allowedProjectIds: principal.allowedProjectIds,
       cursor: query.cursor || undefined,
       size: query.size,
     });
@@ -118,14 +136,15 @@ export class CatalogItemController {
   }
 
   @Post("items")
-  @HttpCode(410)
+  @HttpCode(201)
+  @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
-  @ApiOperation({ summary: "폐지됨(410 Gone): Git 저장소 동기화로만 등록 가능합니다." })
+  @ApiOperation({ summary: "로컬 원천 카탈로그 항목 직접 등록 (Git 연결 항목은 동기화로만 수정 가능)" })
   create(
-    @CurrentPrincipal() _principal: AuthPrincipal,
-    @ValidatedBody(CreateCatalogItemRequest) _body: CreateCatalogItemRequest,
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedBody(CreateCatalogItemRequest) body: CreateCatalogItemRequest,
   ): Promise<UpsertCatalogItemView> {
-    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+    return this.itemService.createItem(body, principal.userId);
   }
 
   @Patch("items/:itemType/:slug")

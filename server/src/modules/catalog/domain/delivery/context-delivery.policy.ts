@@ -110,6 +110,52 @@ export function inferDefaultRuntime(itemType: CatalogItemType): CatalogRuntime {
 }
 
 /**
+ * 외부 API·CLI 별칭(`rule.<slug>`)을 DB 하위 호환 식별자(`guide.<slug>`)로 정규화한다.
+ */
+export function normalizeCatalogCanonicalKey(rawKey: string): string {
+  const trimmed = rawKey.trim();
+  if (trimmed.toLowerCase().startsWith("rule.")) {
+    return `guide.${trimmed.slice(5)}`;
+  }
+  return trimmed;
+}
+
+/**
+ * 롤백 시 기존 스냅샷 이력을 덮어쓰지 않고 단조 증가하는 새 버전을 계산한다.
+ */
+export function pickRollbackVersion(
+  currentVersion: string,
+  existingVersions: ReadonlySet<string>,
+): string {
+  const trimmed = currentVersion.trim() || "0.1.0";
+  const semverMatch = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/.exec(trimmed);
+  if (semverMatch) {
+    const major = semverMatch[1]!;
+    const minor = semverMatch[2]!;
+    let patch = Number.parseInt(semverMatch[3]!, 10) + 1;
+    for (let attempt = 0; attempt < 1000; attempt += 1) {
+      const candidate = `${major}.${minor}.${patch}`;
+      if (candidate.length <= 32 && !existingVersions.has(candidate)) {
+        return candidate;
+      }
+      patch += 1;
+    }
+  }
+
+  for (let i = 1; i <= 1000; i += 1) {
+    const suffix = `-rb.${i}`;
+    const base = trimmed.slice(0, Math.max(1, 32 - suffix.length));
+    const candidate = `${base}${suffix}`;
+    if (!existingVersions.has(candidate)) {
+      return candidate;
+    }
+  }
+  throw new DomainRuleViolation("롤백용 새 버전 번호를 생성할 수 없습니다.", [
+    { field: "newVersion", message: "newVersion 값을 직접 지정해 주세요." },
+  ]);
+}
+
+/**
  * 카탈로그 항목의 실행 환경이 대상 소비처(코딩 에이전트 워크스페이스 또는 웹 AI 비서)와 호환되는지 판정한다.
  */
 export function isRuntimeCompatibleWith(

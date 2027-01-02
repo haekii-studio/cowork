@@ -26,6 +26,8 @@ import {
   inferDefaultRuntime,
   isRuntimeCompatibleWith,
   MAX_MCP_INLINE_BINARY_BYTES,
+  normalizeCatalogCanonicalKey,
+  pickRollbackVersion,
   renderAgentsManagedBlock,
   resolveDefaultTargetPath,
   type ContextRevisionFile,
@@ -69,6 +71,7 @@ import type {
   CreateProposalRequest,
   PublishRevisionRequest,
   RejectProposalRequest,
+  RollbackCatalogRevisionRequest,
 } from "./context-delivery.requests";
 
 @Injectable()
@@ -114,6 +117,14 @@ export class ContextDeliveryService {
       validateMcpSpec(input.spec);
     }
 
+    // 블롭 저장(외부 I/O) 전에 Git 연결 원본 보호를 검증해 고아 파일 생성을 방지합니다.
+    const existingBefore = await this.tx.inReadTx(() =>
+      this.itemRepo.findByCanonicalKey(canonicalKey),
+    );
+    if (existingBefore?.isGitManaged()) {
+      throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+    }
+
     const storedFiles = input.files
       ? await this.persistFilesToBlobStorage(input.files, canonicalKey)
       : undefined;
@@ -121,6 +132,9 @@ export class ContextDeliveryService {
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
       let item = await this.itemRepo.findByCanonicalKey(canonicalKey);
+      if (item?.isGitManaged()) {
+        throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+      }
       if (!item) {
         // 로컬 에이전트(MCP)나 CI(CLI)가 처음 publish할 때 메타데이터가 있으면 항목 생성과 스냅샷 저장을 한 번에 처리한다.
         if (!input.title || !input.description) {
@@ -233,8 +247,119 @@ export class ContextDeliveryService {
       });
       await this.deliveryRepo.saveRevision(revision);
       await this.deliveryRepo.markTrackedBindingsOutdated(item.id, revision.version, now);
+      const revisionNo = await this.deliveryRepo.findRevisionNoByVersion(item.id, revision.version);
 
-      return ContextDeliveryService.toRevisionView(revision);
+      return ContextDeliveryService.toRevisionView(revision, revisionNo ?? 1);
+    });
+  }
+
+  async rollbackRevision(
+    itemType: CatalogItemType,
+    slug: string,
+    revisionTarget: string,
+    input: RollbackCatalogRevisionRequest,
+    actorId: string | null,
+  ): Promise<CatalogRevisionView> {
+    const normalizedSlug = slug.trim().toLowerCase();
+    const canonicalKey = CatalogItem.buildCanonicalKey(itemType, normalizedSlug);
+    const trimmedTarget = revisionTarget.trim();
+
+    const snapshot = await this.tx.inReadTx(async () => {
+      const item = await this.itemRepo.findByCanonicalKey(canonicalKey);
+      if (!item) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      if (item.isGitManaged()) {
+        throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+      }
+
+      let targetRev = await this.deliveryRepo.findRevision(item.id, trimmedTarget);
+      let targetRevisionNo: number | null = null;
+      if (targetRev) {
+        targetRevisionNo = await this.deliveryRepo.findRevisionNoByVersion(item.id, targetRev.version);
+      } else if (/^[1-9]\d*$/.test(trimmedTarget)) {
+        const parsedNo = Number.parseInt(trimmedTarget, 10);
+        targetRev = await this.deliveryRepo.findRevisionByNo(item.id, parsedNo);
+        targetRevisionNo = targetRev ? parsedNo : null;
+      }
+      if (!targetRev) {
+        throw new BusinessException(CatalogErrorCode.REVISION_NOT_FOUND);
+      }
+
+      const existingVersions = new Set(await this.deliveryRepo.listRevisionVersions(item.id));
+      return { item, targetRev, targetRevisionNo, existingVersions };
+    });
+
+    const requestedVersion = input.newVersion?.trim();
+    if (requestedVersion && snapshot.existingVersions.has(requestedVersion)) {
+      throw new BusinessException(CatalogErrorCode.REVISION_VERSION_CONFLICT);
+    }
+    const nextVersion =
+      requestedVersion || pickRollbackVersion(snapshot.item.version, snapshot.existingVersions);
+
+    // CAS 블롭 읽기·복구는 쓰기 트랜잭션 바깥에서 수행합니다.
+    const nextSkillFiles = await this.materializeRevisionFiles(snapshot.targetRev.filesJson);
+    const nextManifests: ContextRevisionFile[] = nextSkillFiles.map((f) => ({
+      relPath: f.relPath,
+      contentHash: f.contentHash,
+      blobSha256: f.blobSha256 ?? undefined,
+      mimeType: f.mimeType,
+      sizeBytes: f.sizeBytes,
+      isBinary: f.isBinary,
+      executable: f.executable,
+    }));
+    const defaultChangelog = snapshot.targetRevisionNo
+      ? `리비전 #${snapshot.targetRevisionNo} (v${snapshot.targetRev.version}) 상태로 롤백`
+      : `버전 v${snapshot.targetRev.version} 상태로 롤백`;
+    const changelog = input.changelog?.trim() || defaultChangelog;
+
+    const now = this.clock.now();
+    return this.tx.inWriteTx(async () => {
+      const current = await this.itemRepo.findByCanonicalKey(canonicalKey);
+      if (!current) {
+        throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
+      }
+      if (current.isGitManaged()) {
+        throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+      }
+      const duplicate = await this.deliveryRepo.findRevision(current.id, nextVersion);
+      if (duplicate) {
+        throw new BusinessException(CatalogErrorCode.REVISION_VERSION_CONFLICT);
+      }
+
+      const nextBody = snapshot.targetRev.contentBody;
+      const nextTokenEstimate = nextBody?.trim()
+        ? Math.max(1, Math.ceil(nextBody.length / 4))
+        : null;
+
+      current.update(
+        {
+          version: nextVersion,
+          contentBody: nextBody,
+          contextTokenEstimate: nextTokenEstimate,
+        },
+        actorId,
+        now,
+      );
+      await this.itemRepo.save(current);
+      await this.itemRepo.replaceSkillFiles(current.id, nextSkillFiles, now);
+      await this.syncPackageSkillRecord(current, nextBody, nextSkillFiles, now);
+
+      const revision = CatalogItemRevision.create({
+        id: crypto.randomUUID(),
+        catalogItemId: current.id,
+        version: nextVersion,
+        contentBody: nextBody,
+        files: nextManifests,
+        changelog,
+        createdBy: actorId,
+        now,
+      });
+      await this.deliveryRepo.saveRevision(revision);
+      await this.deliveryRepo.markTrackedBindingsOutdated(current.id, revision.version, now);
+      const revisionNo = await this.deliveryRepo.findRevisionNoByVersion(current.id, revision.version);
+
+      return ContextDeliveryService.toRevisionView(revision, revisionNo ?? 1);
     });
   }
 
@@ -288,7 +413,9 @@ export class ContextDeliveryService {
 
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
-      const target = await this.itemRepo.findByCanonicalKey(input.canonicalKey.trim());
+      const target = await this.itemRepo.findByCanonicalKey(
+        normalizeCatalogCanonicalKey(input.canonicalKey),
+      );
       if (!target) {
         throw new BusinessException(CatalogErrorCode.ITEM_NOT_FOUND);
       }
@@ -444,7 +571,9 @@ export class ContextDeliveryService {
     existingKeys?: string[];
   }): Promise<{ recommendations: ContextRecommendationItem[] }> {
     const candidates = await this.tx.inReadTx(() => this.query.listDeliverableCandidates());
-    const existing = new Set((signals.existingKeys ?? []).map((k) => k.trim().toLowerCase()));
+    const existing = new Set(
+      (signals.existingKeys ?? []).map((k) => normalizeCatalogCanonicalKey(k).toLowerCase()),
+    );
     const terms = new Set(
       [...(signals.stacks ?? []), ...(signals.files ?? []), ...(signals.keywords ?? [])]
         .flatMap((raw) => raw.toLowerCase().split(/[\s,/_.-]+/))
@@ -517,7 +646,9 @@ export class ContextDeliveryService {
 
     const pulledItems = await this.tx.inWriteTx(async () => {
       const results: PulledContextItem[] = [];
-      const queue = params.canonicalKeys.map((k) => k.trim()).filter(Boolean);
+      const queue = params.canonicalKeys
+        .map((k) => normalizeCatalogCanonicalKey(k))
+        .filter(Boolean);
 
       const ensureRevisionForItem = async (
         item: CatalogItem,
@@ -637,7 +768,11 @@ export class ContextDeliveryService {
                   ? item.canonicalKey
                   : `${deliveredItemType}.${skill.slug}`;
 
-              if (key.startsWith("guide.") || item.itemType === "guide") {
+              if (
+                key.startsWith("guide.") ||
+                key.startsWith("rule.") ||
+                item.itemType === "guide"
+              ) {
                 migrationWarnings.push(
                   `${key} 항목이 단일 원본 경로(.agents/skills/${skill.slug}/SKILL.md)로 통합되었습니다.`,
                 );
@@ -726,7 +861,10 @@ export class ContextDeliveryService {
 
         // C. 구 락파일 호환: 병합·소프트 삭제된 레거시 guide/skill 키를 plugin_skills에서 무중단 해석
         if (this.packageRepo) {
-          const fallbackSlug = key.replace(/^(guide|skill|app|bundle)\./, "").trim().toLowerCase();
+          const fallbackSlug = key
+            .replace(/^(guide|rule|skill|app|bundle)\./, "")
+            .trim()
+            .toLowerCase();
           const skill = await this.packageRepo.findSkillBySlug(fallbackSlug);
           if (!skill) continue;
           const parentItem = await this.itemRepo.findById(skill.pluginItemId);
@@ -814,11 +952,11 @@ export class ContextDeliveryService {
       const results: DriftCheckItemResult[] = [];
 
       for (const entry of params.items) {
-        const trimmedKey = entry.canonicalKey.trim();
+        const trimmedKey = normalizeCatalogCanonicalKey(entry.canonicalKey);
         let item = await this.itemRepo.findByCanonicalKey(trimmedKey);
         let matchedSkill: PluginSkill | null = null;
         const fallbackSlug = trimmedKey
-          .replace(/^(guide|skill|app|bundle)\./, "")
+          .replace(/^(guide|rule|skill|app|bundle)\./, "")
           .trim()
           .toLowerCase();
 
@@ -955,11 +1093,11 @@ export class ContextDeliveryService {
   }): Promise<FreezeContextResult> {
     const now = this.clock.now();
     return this.tx.inWriteTx(async () => {
-      const trimmedKey = params.canonicalKey.trim();
+      const trimmedKey = normalizeCatalogCanonicalKey(params.canonicalKey);
       let item = await this.itemRepo.findByCanonicalKey(trimmedKey);
       if (!item && this.packageRepo) {
         const fallbackSlug = trimmedKey
-          .replace(/^(guide|skill|app|bundle)\./, "")
+          .replace(/^(guide|rule|skill|app|bundle)\./, "")
           .trim()
           .toLowerCase();
         const skill = await this.packageRepo.findSkillBySlug(fallbackSlug);
@@ -1169,10 +1307,52 @@ export class ContextDeliveryService {
     }
   }
 
-  private static toRevisionView(revision: CatalogItemRevision): CatalogRevisionView {
+  private async materializeRevisionFiles(
+    files: ReadonlyArray<ContextRevisionFile>,
+  ): Promise<SkillFileInput[]> {
+    const resolved: SkillFileInput[] = [];
+    for (const f of files) {
+      let blobSha256 = f.blobSha256 ?? null;
+      let sizeBytes = f.sizeBytes ?? 0;
+      let lineCount = 0;
+      if (!blobSha256 && typeof f.content === "string") {
+        const normalized = f.content.replace(/\r\n/g, "\n");
+        const buf = Buffer.from(normalized, "utf8");
+        const stored = await this.blobStorage.putBlob(buf);
+        blobSha256 = stored.sha256;
+        sizeBytes = stored.sizeBytes;
+        lineCount = normalized.length === 0 ? 0 : normalized.split("\n").length;
+      } else if (!f.isBinary && blobSha256) {
+        const buf = await this.blobStorage.getBlob(blobSha256);
+        if (buf) {
+          const text = buf.toString("utf8");
+          lineCount = text.length === 0 ? 0 : text.split("\n").length;
+          sizeBytes = buf.length;
+        }
+      }
+      resolved.push({
+        relPath: f.relPath,
+        content: "",
+        contentHash: f.contentHash,
+        blobSha256,
+        mimeType: f.mimeType ?? "text/markdown; charset=utf-8",
+        sizeBytes,
+        isBinary: Boolean(f.isBinary),
+        executable: Boolean(f.executable),
+        lineCount,
+      });
+    }
+    return resolved;
+  }
+
+  private static toRevisionView(
+    revision: CatalogItemRevision,
+    revisionNo: number,
+  ): CatalogRevisionView {
     return {
       id: revision.id,
       catalogItemId: revision.catalogItemId,
+      revisionNo,
       version: revision.version,
       contentHash: revision.contentHash,
       contentBody: revision.contentBody,

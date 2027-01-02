@@ -12,6 +12,7 @@ export const CONTEXT_DELIVERY_QUERY_TOKEN = Symbol("CONTEXT_DELIVERY_QUERY");
 export interface CatalogRevisionView {
   id: string;
   catalogItemId: string;
+  revisionNo: number;
   version: string;
   contentHash: string;
   contentBody: string | null;

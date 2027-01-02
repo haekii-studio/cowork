@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   catalogItemRevisions,
@@ -69,6 +69,62 @@ export class DrizzleContextDeliveryRepository implements ContextDeliveryReposito
       createdBy: row.createdBy,
       createdAt: row.createdAt,
     });
+  }
+
+  async findRevisionByNo(
+    catalogItemId: string,
+    revisionNo: number,
+  ): Promise<CatalogItemRevision | null> {
+    if (!Number.isInteger(revisionNo) || revisionNo < 1) {
+      return null;
+    }
+    const rows = await this.tx
+      .current()
+      .select()
+      .from(catalogItemRevisions)
+      .where(eq(catalogItemRevisions.catalogItemId, catalogItemId))
+      .orderBy(asc(catalogItemRevisions.createdAt), asc(catalogItemRevisions.id))
+      .offset(revisionNo - 1)
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) return null;
+    return CatalogItemRevision.reconstitute({
+      id: row.id,
+      catalogItemId: row.catalogItemId,
+      version: row.version,
+      contentHash: row.contentHash,
+      contentBody: row.contentBody,
+      filesJson: row.filesJson,
+      changelog: row.changelog,
+      createdBy: row.createdBy,
+      createdAt: row.createdAt,
+    });
+  }
+
+  async findRevisionNoByVersion(
+    catalogItemId: string,
+    version: string,
+  ): Promise<number | null> {
+    const rows = await this.tx
+      .current()
+      .select({ version: catalogItemRevisions.version })
+      .from(catalogItemRevisions)
+      .where(eq(catalogItemRevisions.catalogItemId, catalogItemId))
+      .orderBy(asc(catalogItemRevisions.createdAt), asc(catalogItemRevisions.id));
+
+    const idx = rows.findIndex((row) => row.version === version);
+    return idx >= 0 ? idx + 1 : null;
+  }
+
+  async listRevisionVersions(catalogItemId: string): Promise<string[]> {
+    const rows = await this.tx
+      .current()
+      .select({ version: catalogItemRevisions.version })
+      .from(catalogItemRevisions)
+      .where(eq(catalogItemRevisions.catalogItemId, catalogItemId));
+
+    return rows.map((row) => row.version);
   }
 
   async findBinding(

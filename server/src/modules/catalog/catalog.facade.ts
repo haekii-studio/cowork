@@ -132,6 +132,8 @@ export interface CatalogSearchParams {
   compatibleWith?: "workspace" | "assistant";
   status?: OntologyStatus;
   tags?: string[];
+  projectId?: string;
+  allowedProjectIds?: ReadonlyArray<string> | null;
   cursor?: string;
   size?: number;
 }

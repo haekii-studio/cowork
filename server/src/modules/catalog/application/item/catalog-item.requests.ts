@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { createZodDto } from "../../../../shared/web/zod-validation";
+import type { CatalogItemType } from "../../catalog.facade";
 
-export const catalogItemTypeSchema = z.enum(["guide", "skill", "mcp", "bundle", "app"]);
+// DB 하위 호환을 위해 guide 타입을 유지하면서 API 입력에서 rule 별칭을 수용한다.
+export const catalogItemTypeSchema = z
+  .enum(["guide", "rule", "skill", "mcp", "bundle", "app"])
+  .transform((value): CatalogItemType => (value === "rule" ? "guide" : value));
 export const catalogRuntimeSchema = z.enum(["workspace", "assistant", "universal"]);
 const visibilitySchema = z.enum(["public", "org_private"]);
 const audienceSchema = z.enum(["dev", "ops", "docs", "all"]);
@@ -71,6 +75,7 @@ export class SearchCatalogQuery extends createZodDto(
     compatibleWith: z.enum(["workspace", "assistant"]).optional(),
     status: statusSchema.optional(),
     tags: z.union([z.string(), z.array(z.string())]).optional(),
+    project: z.string().trim().min(1).max(64).optional(),
     cursor: z.string().trim().optional(),
     size: z.coerce.number().int().min(1).max(100).default(24),
   }),

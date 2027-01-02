@@ -7,6 +7,10 @@ import { resetEnvCacheForTest } from "../src/shared/config/env";
 import type { Clock } from "../src/shared/domain/clock";
 import type { DbExecutor } from "../src/shared/persistence/database.tokens";
 import type { TxManager } from "../src/shared/persistence/tx-manager";
+import { toOpenApiSchema } from "../src/shared/web/zod-validation";
+import type { IdentityFacade } from "../src/modules/identity";
+import { CatalogErrorCode } from "../src/modules/catalog/application/catalog.error-code";
+import { ContextDeliveryController } from "../src/modules/catalog/application/delivery/context-delivery.controller";
 import type {
   CatalogProposalDetailView,
   CatalogProposalSummaryView,
@@ -15,7 +19,11 @@ import type {
   DeliverableCatalogCandidate,
   ProjectContextBindingView,
 } from "../src/modules/catalog/application/delivery/context-delivery.query";
+import { RollbackCatalogRevisionRequest } from "../src/modules/catalog/application/delivery/context-delivery.requests";
 import { ContextDeliveryService } from "../src/modules/catalog/application/delivery/context-delivery.service";
+import { CatalogItemController } from "../src/modules/catalog/application/item/catalog-item.controller";
+import { catalogItemTypeSchema } from "../src/modules/catalog/application/item/catalog-item.requests";
+import { CatalogItemService } from "../src/modules/catalog/application/item/catalog-item.service";
 import type { CatalogProposalStatus } from "../src/modules/catalog/catalog.facade";
 import type { CatalogItemRevision } from "../src/modules/catalog/domain/delivery/catalog-item-revision";
 import type { CatalogProposal } from "../src/modules/catalog/domain/delivery/catalog-proposal";
@@ -25,6 +33,8 @@ import {
   evaluateDriftStatus,
   isRuntimeCompatibleWith,
   normalizeAndValidateRelPath,
+  normalizeCatalogCanonicalKey,
+  pickRollbackVersion,
   renderAgentsManagedBlock,
   resolveDefaultTargetPath,
   type ContextRevisionFile,
@@ -218,6 +228,34 @@ class InMemoryContextDeliveryStore implements ContextDeliveryRepository, Context
     );
   }
 
+  private orderedRevisions(catalogItemId: string): CatalogItemRevision[] {
+    return this.revisions
+      .filter((r) => r.catalogItemId === catalogItemId)
+      .sort(
+        (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
+      );
+  }
+
+  async findRevisionByNo(
+    catalogItemId: string,
+    revisionNo: number,
+  ): Promise<CatalogItemRevision | null> {
+    if (!Number.isInteger(revisionNo) || revisionNo < 1) return null;
+    return this.orderedRevisions(catalogItemId)[revisionNo - 1] ?? null;
+  }
+
+  async findRevisionNoByVersion(
+    catalogItemId: string,
+    version: string,
+  ): Promise<number | null> {
+    const idx = this.orderedRevisions(catalogItemId).findIndex((r) => r.version === version);
+    return idx >= 0 ? idx + 1 : null;
+  }
+
+  async listRevisionVersions(catalogItemId: string): Promise<string[]> {
+    return this.orderedRevisions(catalogItemId).map((r) => r.version);
+  }
+
   async findBinding(
     projectId: string,
     catalogItemId: string,
@@ -256,12 +294,12 @@ class InMemoryContextDeliveryStore implements ContextDeliveryRepository, Context
   }
 
   async listRevisions(catalogItemId: string): Promise<CatalogRevisionView[]> {
-    return this.revisions
-      .filter((r) => r.catalogItemId === catalogItemId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .map((r) => ({
+    const ordered = this.orderedRevisions(catalogItemId);
+    return ordered
+      .map((r, idx) => ({
         id: r.id,
         catalogItemId: r.catalogItemId,
+        revisionNo: idx + 1,
         version: r.version,
         contentHash: r.contentHash,
         contentBody: r.contentBody,
@@ -269,7 +307,8 @@ class InMemoryContextDeliveryStore implements ContextDeliveryRepository, Context
         changelog: r.changelog,
         createdBy: r.createdBy,
         createdAt: r.createdAt.toISOString(),
-      }));
+      }))
+      .reverse();
   }
 
   async findLatestRevision(catalogItemId: string): Promise<CatalogRevisionView | null> {
@@ -963,5 +1002,252 @@ describe("관리형 컨텍스트·스킬 배포 (context-delivery)", () => {
     expect(pulledLegacy.items).toHaveLength(1);
     expect(pulledLegacy.items[0]?.targetPath).toBe(".agents/skills/server-nestjs");
     expect(pulledLegacy.migrationWarnings?.[0]).toContain("bundle.dev-pack");
+  });
+
+  it("ADR-0026 Phase 1: 로컬 publish/rollback, Git 원본 보호, rule↔guide 별칭, REST 프로젝트 권한이 동작한다", async () => {
+    const clock = new FixedClock(new Date("2027-01-02T00:00:00.000Z"));
+    const tx = new FakeTxManager();
+    const itemRepo = new InMemoryCatalogItemRepository();
+    const store = new InMemoryContextDeliveryStore(itemRepo);
+    const blobStorage = new InMemoryArtifactBlobStorage();
+    const deliveryService = new ContextDeliveryService(
+      tx,
+      clock,
+      store,
+      store,
+      itemRepo,
+      blobStorage,
+    );
+
+    // 1. rule ↔ guide 별칭 및 OpenAPI 입력 스키마 호환
+    expect(catalogItemTypeSchema.parse("rule")).toBe("guide");
+    expect(catalogItemTypeSchema.parse("guide")).toBe("guide");
+    expect(normalizeCatalogCanonicalKey("rule.server-nestjs")).toBe("guide.server-nestjs");
+    expect(toOpenApiSchema(catalogItemTypeSchema).enum).toContain("rule");
+    expect(toOpenApiSchema(catalogItemTypeSchema).enum).toContain("guide");
+    expect(RollbackCatalogRevisionRequest.schema.parse(undefined)).toEqual({});
+    expect(pickRollbackVersion("1.2.0", new Set(["1.0.0", "1.2.0", "1.2.1"]))).toBe("1.2.2");
+
+    // 2. 로컬 원천 항목 직접 발행 → 리비전 번호 증가 → 프로젝트 바인딩
+    const rev1 = await deliveryService.publishRevision(
+      "guide",
+      "server-nestjs",
+      {
+        title: "NestJS 규칙",
+        description: "서버 구현 기준",
+        version: "1.0.0",
+        changelog: "초기 발행",
+        contentBody: "# 규칙 v1.0.0",
+        files: [{ relPath: "references/checklist.md", content: "- v1 항목" }],
+      },
+      "admin-1",
+    );
+    expect(rev1.revisionNo).toBe(1);
+
+    clock.advanceTo(new Date("2027-01-02T01:00:00.000Z"));
+    const rev2 = await deliveryService.publishRevision(
+      "guide",
+      "server-nestjs",
+      {
+        version: "1.1.0",
+        changelog: "v1.1 수정",
+        contentBody: "# 규칙 v1.1.0",
+        files: [{ relPath: "references/checklist.md", content: "- v2 항목" }],
+      },
+      "admin-1",
+    );
+    expect(rev2.revisionNo).toBe(2);
+
+    const principal = {
+      userId: "user-1",
+      email: "dev@example.com",
+      displayName: "Dev",
+      role: "member" as const,
+      authType: "pat" as const,
+      scopes: ["catalog:read", "catalog:write"] as const,
+      allowedProjectIds: ["proj-alpha"],
+    };
+
+    const resolvedProjects: string[] = [];
+    const identityFacade = {
+      resolveAuthorizedProject: async (params: { projectSlug: string }) => {
+        resolvedProjects.push(params.projectSlug);
+        return {
+          project: {
+            id: "proj-alpha",
+            slug: params.projectSlug,
+            name: "Alpha",
+            repoSlug: null,
+            ontologyProductKey: null,
+            visibility: "private" as const,
+            isActive: true,
+          },
+          guardMode: "project_query" as const,
+        };
+      },
+    } as unknown as IdentityFacade;
+
+    const deliveryCtrl = new ContextDeliveryController(deliveryService, identityFacade);
+    const rec = await deliveryCtrl.recommendContext(principal, "alpha", {
+      stacks: ["nestjs"],
+    });
+    expect(rec.recommendations.map((r) => r.canonicalKey)).toEqual(["guide.server-nestjs"]);
+
+    const pulled = await deliveryCtrl.pullContext(principal, "alpha", {
+      canonicalKeys: ["rule.server-nestjs"],
+    });
+    expect(pulled.items).toHaveLength(1);
+    expect(pulled.items[0]?.version).toBe("1.1.0");
+
+    const drift = await deliveryCtrl.checkDrift(principal, "alpha", {
+      items: [
+        {
+          canonicalKey: "rule.server-nestjs",
+          version: "1.1.0",
+          baseHash: pulled.items[0]!.baseHash,
+        },
+      ],
+    });
+    expect(drift.summary.up_to_date).toBe(1);
+
+    // 3. 리비전 번호(1) 롤백 → 이력 보존 + 자동 패치 버전 증가 + 타 바인딩 outdated 전파
+    clock.advanceTo(new Date("2027-01-02T02:00:00.000Z"));
+    const rolledBack = await deliveryCtrl.rollbackRevision(
+      principal,
+      catalogItemTypeSchema.parse("rule"),
+      "server-nestjs",
+      "1",
+      {},
+    );
+    expect(rolledBack.revisionNo).toBe(3);
+    expect(rolledBack.version).toBe("1.1.1");
+    expect(rolledBack.contentBody).toBe("# 규칙 v1.0.0");
+    expect(rolledBack.changelog).toContain("리비전 #1 (v1.0.0)");
+
+    const bindingsAfterRollback = await deliveryService.listProjectBindings("proj-alpha");
+    expect(bindingsAfterRollback[0]?.driftStatus).toBe("outdated");
+    expect(bindingsAfterRollback[0]?.latestVersion).toBe("1.1.1");
+
+    // 4. 버전 문자열 롤백 + 없는 리비전(404) + 중복 newVersion(409)
+    clock.advanceTo(new Date("2027-01-02T03:00:00.000Z"));
+    const rolledBackByVer = await deliveryCtrl.rollbackRevision(
+      principal,
+      "guide",
+      "server-nestjs",
+      "1.1.0",
+      { newVersion: "1.2.0", changelog: "v1.1.0 재적용" },
+    );
+    expect(rolledBackByVer.version).toBe("1.2.0");
+    expect(rolledBackByVer.revisionNo).toBe(4);
+
+    await expect(
+      deliveryService.rollbackRevision("guide", "server-nestjs", "99", {}, "admin-1"),
+    ).rejects.toMatchObject({ errorCode: CatalogErrorCode.REVISION_NOT_FOUND });
+    await expect(
+      deliveryService.rollbackRevision(
+        "guide",
+        "server-nestjs",
+        "1.0.0",
+        { newVersion: "1.1.0" },
+        "admin-1",
+      ),
+    ).rejects.toMatchObject({ errorCode: CatalogErrorCode.REVISION_VERSION_CONFLICT });
+
+    // 5. freeze REST 엔드포인트 검증
+    const frozen = await deliveryCtrl.freezeContext(principal, "alpha", {
+      canonicalKey: "rule.server-nestjs",
+      reason: "고정 유지",
+    });
+    expect(frozen.mode).toBe("frozen");
+    expect(resolvedProjects).toEqual(["alpha", "alpha", "alpha", "alpha"]);
+
+    // 6. Git 연결 항목은 publishRevision · rollbackRevision · createItem 모두 410 보호 유지
+    const gitItem = CatalogItem.create({
+      id: "git-skill-1",
+      itemType: "skill",
+      slug: "synced-skill",
+      title: "Git 스킬",
+      description: "Git 저장소 미러 스킬",
+      visibility: "org_private",
+      origin: "synced",
+      feedSourceId: null,
+      sourceRepoId: "repo-1",
+      audience: "dev",
+      autonomy: null,
+      tier: "domain",
+      status: "verified",
+      version: "1.0.0",
+      iconUrl: null,
+      homepageUrl: null,
+      screenshots: [],
+      activation: {},
+      tags: [],
+      spec: {},
+      contentBody: "# Git 원본",
+      actorId: "admin-1",
+      now: clock.now(),
+    });
+    await itemRepo.save(gitItem);
+
+    const blobCountBefore = blobStorage.blobs.size;
+    await expect(
+      deliveryService.publishRevision(
+        "skill",
+        "synced-skill",
+        {
+          version: "1.1.0",
+          changelog: "",
+          contentBody: "# 덮어쓰기 시도",
+          files: [{ relPath: "references/a.md", content: "orphan check" }],
+        },
+        "admin-1",
+      ),
+    ).rejects.toMatchObject({ errorCode: CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY });
+    expect(blobStorage.blobs.size).toBe(blobCountBefore);
+
+    await expect(
+      deliveryService.rollbackRevision("skill", "synced-skill", "1.0.0", {}, "admin-1"),
+    ).rejects.toMatchObject({ errorCode: CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY });
+
+    let capturedSearchParams: Record<string, unknown> | null = null;
+    const itemService = new CatalogItemService(
+      itemRepo,
+      {
+        search: async (params: Record<string, unknown>) => {
+          capturedSearchParams = params;
+          return { items: [], nextCursor: null };
+        },
+        listSkillDescriptions: async () => [],
+      } as never,
+      blobStorage,
+      {
+        getEntityAttributesByKey: async () => null,
+        getEntitiesByKeys: async () => new Map(),
+      } as never,
+      tx,
+      clock,
+    );
+    await expect(
+      itemService.createItem(
+        {
+          itemType: "skill",
+          slug: "synced-skill",
+          title: "중복 Git",
+          description: "차단되어야 함",
+          visibility: "org_private",
+          audience: "dev",
+          status: "verified",
+          version: "1.0.0",
+        },
+        "admin-1",
+      ),
+    ).rejects.toMatchObject({ errorCode: CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY });
+
+    const itemCtrl = new CatalogItemController(itemService, identityFacade);
+    await itemCtrl.list(principal, { project: "alpha", size: 24 });
+    expect(capturedSearchParams).toMatchObject({
+      projectId: "proj-alpha",
+      allowedProjectIds: ["proj-alpha"],
+    });
   });
 });

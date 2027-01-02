@@ -42,9 +42,15 @@ export class CatalogFacadeImpl implements CatalogFacade {
 
   searchCatalog(
     params: CatalogSearchParams,
-    _principal: AuthPrincipal,
+    principal: AuthPrincipal,
   ): Promise<CursorSlice<CatalogItemSummary>> {
-    return this.itemService.search(params);
+    return this.itemService.search({
+      ...params,
+      allowedProjectIds:
+        params.allowedProjectIds !== undefined
+          ? params.allowedProjectIds
+          : principal.allowedProjectIds,
+    });
   }
 
   async getSkillDetail(slug: string, _principal: AuthPrincipal): Promise<CatalogItemDetail | null> {

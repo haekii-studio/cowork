@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { TX_MANAGER_TOKEN } from "../../../shared/persistence/database.tokens";
 import {
   catalogBundleMembers,
@@ -30,17 +30,30 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
   constructor(@Inject(TX_MANAGER_TOKEN) private readonly tx: TxManager) {}
 
   async listRevisions(catalogItemId: string): Promise<CatalogRevisionView[]> {
+    // 기존 DB 스키마를 변경하지 않고 생성 시각 오름차순 기준 1-based 리비전 번호를 계산합니다.
     const rows = await this.tx
       .current()
-      .select()
+      .select({
+        id: catalogItemRevisions.id,
+        catalogItemId: catalogItemRevisions.catalogItemId,
+        revisionNo: sql<number>`row_number() over (order by ${catalogItemRevisions.createdAt} asc, ${catalogItemRevisions.id} asc)::int`,
+        version: catalogItemRevisions.version,
+        contentHash: catalogItemRevisions.contentHash,
+        contentBody: catalogItemRevisions.contentBody,
+        filesJson: catalogItemRevisions.filesJson,
+        changelog: catalogItemRevisions.changelog,
+        createdBy: catalogItemRevisions.createdBy,
+        createdAt: catalogItemRevisions.createdAt,
+      })
       .from(catalogItemRevisions)
       .where(eq(catalogItemRevisions.catalogItemId, catalogItemId))
-      .orderBy(desc(catalogItemRevisions.createdAt))
+      .orderBy(desc(catalogItemRevisions.createdAt), desc(catalogItemRevisions.id))
       .limit(50);
 
     return rows.map((row) => ({
       id: row.id,
       catalogItemId: row.catalogItemId,
+      revisionNo: Number(row.revisionNo),
       version: row.version,
       contentHash: row.contentHash,
       contentBody: row.contentBody,
@@ -54,10 +67,21 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
   async findLatestRevision(catalogItemId: string): Promise<CatalogRevisionView | null> {
     const rows = await this.tx
       .current()
-      .select()
+      .select({
+        id: catalogItemRevisions.id,
+        catalogItemId: catalogItemRevisions.catalogItemId,
+        revisionNo: sql<number>`row_number() over (order by ${catalogItemRevisions.createdAt} asc, ${catalogItemRevisions.id} asc)::int`,
+        version: catalogItemRevisions.version,
+        contentHash: catalogItemRevisions.contentHash,
+        contentBody: catalogItemRevisions.contentBody,
+        filesJson: catalogItemRevisions.filesJson,
+        changelog: catalogItemRevisions.changelog,
+        createdBy: catalogItemRevisions.createdBy,
+        createdAt: catalogItemRevisions.createdAt,
+      })
       .from(catalogItemRevisions)
       .where(eq(catalogItemRevisions.catalogItemId, catalogItemId))
-      .orderBy(desc(catalogItemRevisions.createdAt))
+      .orderBy(desc(catalogItemRevisions.createdAt), desc(catalogItemRevisions.id))
       .limit(1);
 
     const row = rows[0];
@@ -65,6 +89,7 @@ export class DrizzleContextDeliveryQuery implements ContextDeliveryQuery {
     return {
       id: row.id,
       catalogItemId: row.catalogItemId,
+      revisionNo: Number(row.revisionNo),
       version: row.version,
       contentHash: row.contentHash,
       contentBody: row.contentBody,

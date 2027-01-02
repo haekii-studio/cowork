@@ -139,6 +139,18 @@ export class CatalogItemService {
     const slug = input.slug.trim().toLowerCase();
     const canonicalKey = CatalogItem.buildCanonicalKey(input.itemType, slug);
 
+    // 블롭 저장(외부 I/O) 전에 중복·Git 원본 보호 여부를 먼저 확인해 고아 파일을 막습니다.
+    const existingBefore = await this.tx.inReadTx(() =>
+      this.itemRepo.findByCanonicalKey(canonicalKey),
+    );
+    if (existingBefore) {
+      throw new BusinessException(
+        existingBefore.isGitManaged()
+          ? CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY
+          : CatalogErrorCode.ITEM_ALREADY_EXISTS,
+      );
+    }
+
     const { warnings, refs, skillFiles } = await this.validateCatalogInput(
       {
         itemType: input.itemType,
@@ -155,7 +167,11 @@ export class CatalogItemService {
     await this.tx.inWriteTx(async () => {
       const existing = await this.itemRepo.findByCanonicalKey(canonicalKey);
       if (existing) {
-        throw new BusinessException(CatalogErrorCode.ITEM_ALREADY_EXISTS);
+        throw new BusinessException(
+          existing.isGitManaged()
+            ? CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY
+            : CatalogErrorCode.ITEM_ALREADY_EXISTS,
+        );
       }
 
       const now = this.clock.now();

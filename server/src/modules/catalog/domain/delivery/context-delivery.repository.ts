@@ -7,6 +7,9 @@ export const CONTEXT_DELIVERY_REPOSITORY_TOKEN = Symbol("CONTEXT_DELIVERY_REPOSI
 export interface ContextDeliveryRepository {
   saveRevision(revision: CatalogItemRevision): Promise<void>;
   findRevision(catalogItemId: string, version: string): Promise<CatalogItemRevision | null>;
+  findRevisionByNo(catalogItemId: string, revisionNo: number): Promise<CatalogItemRevision | null>;
+  findRevisionNoByVersion(catalogItemId: string, version: string): Promise<number | null>;
+  listRevisionVersions(catalogItemId: string): Promise<string[]>;
   findBinding(projectId: string, catalogItemId: string): Promise<ProjectContextBinding | null>;
   saveBinding(binding: ProjectContextBinding): Promise<void>;
   markTrackedBindingsOutdated(catalogItemId: string, latestVersion: string, now: Date): Promise<void>;

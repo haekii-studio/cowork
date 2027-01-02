@@ -8,17 +8,25 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { BusinessException } from "../../../../shared/error/business-exception";
 import { ValidatedBody, ValidatedParam, ValidatedQuery } from "../../../../shared/web/zod-validation";
 import {
   AuthGuard,
   CurrentPrincipal,
+  IDENTITY_FACADE_TOKEN,
   RequirePermissions,
   RequireScope,
   type AuthPrincipal,
+  type IdentityFacade,
 } from "../../../identity";
-import type { CatalogItemType, CreatedProposalResult } from "../../catalog.facade";
-import { CatalogErrorCode } from "../catalog.error-code";
+import type {
+  CatalogItemType,
+  ContextDriftStatus,
+  ContextRecommendationItem,
+  CreatedProposalResult,
+  DriftCheckItemResult,
+  FreezeContextResult,
+  PullContextResult,
+} from "../../catalog.facade";
 import { catalogItemTypeSchema } from "../item/catalog-item.requests";
 import type {
   CatalogProposalDetailView,
@@ -28,10 +36,16 @@ import type {
 } from "./context-delivery.query";
 import {
   ApproveProposalRequest,
+  CheckDriftRequest,
   CreateProposalRequest,
+  FreezeContextRequest,
   ListProposalsQuery,
   PublishRevisionRequest,
+  PullContextRequest,
+  RecommendContextRequest,
   RejectProposalRequest,
+  revisionTargetSchema,
+  RollbackCatalogRevisionRequest,
 } from "./context-delivery.requests";
 import { ContextDeliveryService } from "./context-delivery.service";
 
@@ -41,6 +55,7 @@ import { ContextDeliveryService } from "./context-delivery.service";
 export class ContextDeliveryController {
   constructor(
     @Inject(ContextDeliveryService) private readonly deliveryService: ContextDeliveryService,
+    @Inject(IDENTITY_FACADE_TOKEN) private readonly identityFacade: IdentityFacade,
   ) {}
 
   @Get("items/:itemType/:slug/revisions")
@@ -54,17 +69,121 @@ export class ContextDeliveryController {
   }
 
   @Post("items/:itemType/:slug/revisions")
-  @HttpCode(410)
+  @HttpCode(201)
   @RequirePermissions("knowledge.write")
   @RequireScope("catalog:write")
-  @ApiOperation({ summary: "폐지됨(410 Gone): 스냅샷 publish 대신 Git 저장소 동기화를 사용하세요." })
+  @ApiOperation({
+    summary: "로컬 원천 카탈로그 항목 새 버전 스냅샷 직접 발행 (Git 연결 항목은 410 보호)",
+  })
   publishRevision(
-    @CurrentPrincipal() _principal: AuthPrincipal,
-    @ValidatedParam("itemType", catalogItemTypeSchema) _itemType: CatalogItemType,
-    @Param("slug") _slug: string,
-    @ValidatedBody(PublishRevisionRequest) _body: PublishRevisionRequest,
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedParam("itemType", catalogItemTypeSchema) itemType: CatalogItemType,
+    @Param("slug") slug: string,
+    @ValidatedBody(PublishRevisionRequest) body: PublishRevisionRequest,
   ): Promise<CatalogRevisionView> {
-    throw new BusinessException(CatalogErrorCode.PLUGIN_SOURCE_GIT_ONLY);
+    return this.deliveryService.publishRevision(itemType, slug, body, principal.userId);
+  }
+
+  @Post("items/:itemType/:slug/revisions/:revisionNo/rollback")
+  @HttpCode(200)
+  @RequirePermissions("knowledge.write")
+  @RequireScope("catalog:write")
+  @ApiOperation({
+    summary: "로컬 원천 카탈로그 항목을 지정 리비전(번호 또는 버전) 스냅샷으로 롤백",
+  })
+  rollbackRevision(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @ValidatedParam("itemType", catalogItemTypeSchema) itemType: CatalogItemType,
+    @Param("slug") slug: string,
+    @ValidatedParam("revisionNo", revisionTargetSchema) revisionNo: string,
+    @ValidatedBody(RollbackCatalogRevisionRequest) body: RollbackCatalogRevisionRequest,
+  ): Promise<CatalogRevisionView> {
+    return this.deliveryService.rollbackRevision(itemType, slug, revisionNo, body, principal.userId);
+  }
+
+  @Post("projects/:slug/recommend")
+  @HttpCode(200)
+  @RequireScope("catalog:read")
+  @ApiOperation({ summary: "프로젝트 스택 신호 기반 표준 스킬·규칙 추천" })
+  async recommendContext(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(RecommendContextRequest) body: RecommendContextRequest,
+  ): Promise<{ recommendations: ContextRecommendationItem[] }> {
+    await this.identityFacade.resolveAuthorizedProject({
+      principal,
+      projectSlug: slug,
+      guardMode: "project_query",
+    });
+    return this.deliveryService.recommendContext(body);
+  }
+
+  @Post("projects/:slug/pull")
+  @HttpCode(200)
+  @RequireScope("catalog:read")
+  @ApiOperation({ summary: "선택한 표준 스킬·규칙 번들 스냅샷 조회 및 프로젝트 바인딩 동기화" })
+  async pullContext(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(PullContextRequest) body: PullContextRequest,
+  ): Promise<PullContextResult> {
+    const access = await this.identityFacade.resolveAuthorizedProject({
+      principal,
+      projectSlug: slug,
+      guardMode: "project_query",
+    });
+    return this.deliveryService.pullContext({
+      projectId: access.project.id,
+      projectSlug: access.project.slug,
+      canonicalKeys: body.canonicalKeys,
+      principal,
+    });
+  }
+
+  @Post("projects/:slug/drift")
+  @HttpCode(200)
+  @RequireScope("catalog:read")
+  @ApiOperation({ summary: "프로젝트 락파일·로컬 해시 기준 드리프트 검진" })
+  async checkDrift(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(CheckDriftRequest) body: CheckDriftRequest,
+  ): Promise<{
+    checkedAt: string;
+    summary: Record<ContextDriftStatus, number>;
+    items: DriftCheckItemResult[];
+  }> {
+    const access = await this.identityFacade.resolveAuthorizedProject({
+      principal,
+      projectSlug: slug,
+      guardMode: "project_query",
+    });
+    return this.deliveryService.checkDrift({
+      projectId: access.project.id,
+      items: body.items,
+    });
+  }
+
+  @Post("projects/:slug/freeze")
+  @HttpCode(200)
+  @RequireScope("catalog:write")
+  @ApiOperation({ summary: "프로젝트 단위 스킬·규칙 추적 프리징 또는 해제" })
+  async freezeContext(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param("slug") slug: string,
+    @ValidatedBody(FreezeContextRequest) body: FreezeContextRequest,
+  ): Promise<FreezeContextResult> {
+    const access = await this.identityFacade.resolveAuthorizedProject({
+      principal,
+      projectSlug: slug,
+      guardMode: "project_query",
+    });
+    return this.deliveryService.freezeContext({
+      projectId: access.project.id,
+      canonicalKey: body.canonicalKey,
+      reason: body.reason,
+      unfreeze: body.unfreeze,
+    });
   }
 
   @Get("projects/:projectId/bindings")

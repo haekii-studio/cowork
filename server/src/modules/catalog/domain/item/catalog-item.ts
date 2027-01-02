@@ -242,6 +242,14 @@ export class CatalogItem {
     });
   }
 
+  /**
+   * Git 저장소·외부 피드 미러로 관리되는 항목인지 판별합니다.
+   * Git 연결 항목은 저장소가 단일 편집 원본이므로 서버 직접 덮어쓰기·롤백을 차단합니다.
+   */
+  isGitManaged(): boolean {
+    return this.origin !== "local" || this.sourceRepoId !== null || this.feedSourceId !== null;
+  }
+
   softDelete(actorId: string | null, now: Date): void {
     this.assign({
       updatedBy: actorId,

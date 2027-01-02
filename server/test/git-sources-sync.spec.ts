@@ -8,7 +8,6 @@ import type { AuditFacade } from "../src/modules/audit";
 import type { AuthPrincipal } from "../src/modules/identity";
 import { AppController } from "../src/modules/catalog/application/app/app.controller";
 import { CatalogErrorCode } from "../src/modules/catalog/application/catalog.error-code";
-import { ContextDeliveryController } from "../src/modules/catalog/application/delivery/context-delivery.controller";
 import { BuilderSourcesController } from "../src/modules/catalog/application/git-connection/builder-sources.controller";
 import { PluginSyncService } from "../src/modules/catalog/application/git-connection/plugin-sync.service";
 import { CatalogItemController } from "../src/modules/catalog/application/item/catalog-item.controller";
@@ -685,8 +684,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
   it("폐지된 웹 수동 쓰기 컨트롤러 엔드포인트는 모두 410 Gone (PLUGIN_SOURCE_GIT_ONLY)을 반환한다", () => {
     const appCtrl = new AppController(null as never);
     const pluginCtrl = new PluginController(null as never, null as never);
-    const itemCtrl = new CatalogItemController(null as never);
-    const deliveryCtrl = new ContextDeliveryController(null as never);
+    const itemCtrl = new CatalogItemController(null as never, null as never);
 
     const calls = [
       () => appCtrl.register(ADMIN_PRINCIPAL, {} as never),
@@ -694,9 +692,7 @@ describe("ADR-0021 Git 소스 동기화 · 슬러그 인계 · 재승인 · 410 
       () => pluginCtrl.update(ADMIN_PRINCIPAL, "demo", {} as never),
       () => pluginCtrl.upsertSkillFile(ADMIN_PRINCIPAL, "demo", {} as never),
       () => pluginCtrl.deleteSkillFile(ADMIN_PRINCIPAL, "demo", {} as never),
-      () => itemCtrl.create(ADMIN_PRINCIPAL, {} as never),
       () => itemCtrl.update(ADMIN_PRINCIPAL, "skill", "demo", {} as never),
-      () => deliveryCtrl.publishRevision(ADMIN_PRINCIPAL, "skill", "demo", {} as never),
     ];
 
     for (const fn of calls) {

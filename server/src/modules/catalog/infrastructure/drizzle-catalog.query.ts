@@ -10,6 +10,7 @@ import {
   catalogItems,
   catalogSkillFiles,
   feedSources,
+  projectContextBindings,
 } from "../../../shared/persistence/schema";
 import type { TxManager } from "../../../shared/persistence/tx-manager";
 import type { ExternalImpactAsset } from "../../ontology";
@@ -48,6 +49,15 @@ export class DrizzleCatalogQuery implements CatalogQuery {
       conditions.push(eq(catalogItems.visibility, "public"));
     } else if (params.visibility) {
       conditions.push(eq(catalogItems.visibility, params.visibility));
+    }
+
+    const scopedProjectIds = params.projectId
+      ? [params.projectId]
+      : params.allowedProjectIds !== undefined && params.allowedProjectIds !== null
+        ? params.allowedProjectIds
+        : null;
+    if (scopedProjectIds !== null) {
+      conditions.push(DrizzleCatalogQuery.buildProjectAccessCondition(scopedProjectIds));
     }
 
     if (params.itemType) {
@@ -628,18 +638,35 @@ export class DrizzleCatalogQuery implements CatalogQuery {
     };
   }
 
+  private static buildProjectAccessCondition(scopedProjectIds: ReadonlyArray<string>) {
+    // 특정 프로젝트에 채택된 비공개 자산은 타 프로젝트 토큰·조회 범위로 노출되지 않도록 격리합니다.
+    if (scopedProjectIds.length === 0) {
+      return eq(catalogItems.visibility, "public");
+    }
+    return or(
+      eq(catalogItems.visibility, "public"),
+      sql`NOT EXISTS (SELECT 1 FROM ${projectContextBindings} WHERE ${projectContextBindings.catalogItemId} = ${catalogItems.id})`,
+      sql`EXISTS (SELECT 1 FROM ${projectContextBindings} WHERE ${projectContextBindings.catalogItemId} = ${catalogItems.id} AND ${inArray(projectContextBindings.projectId, [...scopedProjectIds])})`,
+    )!;
+  }
+
   private static buildSkillOwnerCondition(rawSlug: string, itemType?: CatalogItemType) {
     const trimmed = rawSlug.trim().toLowerCase();
+    const normalized = trimmed.startsWith("rule.") ? `guide.${trimmed.slice(5)}` : trimmed;
     if (itemType) {
-      const cleanSlug = trimmed.replace(/^(app|skill|guide)\./, "");
+      const cleanSlug = normalized.replace(/^(app|skill|guide)\./, "");
       return eq(catalogItems.canonicalKey, CatalogItem.buildCanonicalKey(itemType, cleanSlug));
     }
-    if (trimmed.startsWith("app.") || trimmed.startsWith("skill.") || trimmed.startsWith("guide.")) {
-      return eq(catalogItems.canonicalKey, trimmed);
+    if (
+      normalized.startsWith("app.") ||
+      normalized.startsWith("skill.") ||
+      normalized.startsWith("guide.")
+    ) {
+      return eq(catalogItems.canonicalKey, normalized);
     }
     return inArray(catalogItems.canonicalKey, [
-      CatalogItem.buildCanonicalKey("app", trimmed),
-      CatalogItem.buildCanonicalKey("skill", trimmed),
+      CatalogItem.buildCanonicalKey("app", normalized),
+      CatalogItem.buildCanonicalKey("skill", normalized),
     ]);
   }
 

@@ -41,6 +41,16 @@ export const CatalogErrorCode = {
     httpStatus: 404,
     defaultMessage: "역기여 개선 제안을 찾을 수 없습니다.",
   },
+  REVISION_NOT_FOUND: {
+    code: "CATALOG_REVISION_NOT_FOUND",
+    httpStatus: 404,
+    defaultMessage: "요청한 카탈로그 리비전을 찾을 수 없습니다.",
+  },
+  REVISION_VERSION_CONFLICT: {
+    code: "CATALOG_REVISION_VERSION_CONFLICT",
+    httpStatus: 409,
+    defaultMessage: "동일한 버전의 리비전이 이미 존재합니다.",
+  },
   UNSUPPORTED_MEDIA: {
     code: "CATALOG_UNSUPPORTED_MEDIA",
     httpStatus: 400,
