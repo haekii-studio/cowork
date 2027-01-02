@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@haekii-studio/ui-react";
 import { clearActiveHostCredential } from "@/features/hosts";
 import { coworkQueryKeys } from "@/shared/api/cowork-api";
+import { triggerPwaUpdateCheck } from "@/shared/platform/pwa-runtime-store";
 import type {
   ChatRoomDetailView,
   ChatRoomSummaryView,
@@ -136,6 +137,8 @@ export function MessagingRealtimeProvider({
   const handleWsReconnect = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.messagingRooms });
     void queryClient.invalidateQueries({ queryKey: coworkQueryKeys.notificationsListRoot });
+    // 서버 재배포 직후 소켓 재연결 시점에 짧은 지연(1.5초) 후 새 서비스 워커를 즉시 점검합니다.
+    triggerPwaUpdateCheck({ delayMs: 1_500 });
     for (const listener of reconnectListenersRef.current) {
       listener();
     }

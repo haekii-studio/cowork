@@ -15,6 +15,7 @@ let state: PwaRuntimeState = {
 };
 
 let pendingApplyHandler: (() => void) | null = null;
+let updateCheckHandler: ((options?: { delayMs?: number; force?: boolean }) => void) | null = null;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -26,6 +27,16 @@ function emit(): void {
 function setState(patch: Partial<PwaRuntimeState>): void {
   state = { ...state, ...patch };
   emit();
+}
+
+export function registerPwaUpdateChecker(
+  checker: ((options?: { delayMs?: number; force?: boolean }) => void) | null,
+): void {
+  updateCheckHandler = checker;
+}
+
+export function triggerPwaUpdateCheck(options?: { delayMs?: number; force?: boolean }): void {
+  updateCheckHandler?.(options);
 }
 
 export function markPwaUpdateReady(applyFn: () => void): void {
