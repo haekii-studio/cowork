@@ -6,12 +6,12 @@
 모든 문서, ADR, 주석은 한국어로 작성하며 계층 명칭은 **레이어 1 · 레이어 2 · 레이어 3**을 사용합니다.
 
 <!-- managed:context:start -->
-## 조직 표준 가이드 (`.agents/context.lock.json` 관리 · 작업 전 필수 읽기)
+## 조직 표준 규칙 (`.fellow/lock.json` 관리 · 작업 전 필수 읽기)
 
 | 규칙 | 경로 | 버전 | 요약 |
 | --- | --- | --- | --- |
-| NestJS 12 · Fastify 5 · Drizzle 백엔드 구현 가이드 | `docs/guides/server-nestjs.md` | `v0.2.1` | OOP 바운디드 컨텍스트, EntityData<T>, TxManager 경량 CQRS, 11개 AST 경계 규칙 및 한국어 주석 규약 |
-| GitHub Flow · 결정 단위 커밋 · RC 릴리스 가이드 | `docs/guides/git-and-release.md` | `v0.2.1` | 브랜치 전략, PR 머지, CI 검사, vX.Y.Z-rc.N → 정식 릴리스 태그 규약 |
+| GitHub Flow · 결정 단위 커밋 · RC 릴리스 가이드 | `.agents/skills/git-and-release/SKILL.md` | `v0.2.1` | 브랜치 전략, PR 머지, CI 검사, vX.Y.Z-rc.N → 정식 릴리스 태그 규약 |
+| NestJS 12 · Fastify 5 · Drizzle 백엔드 구현 가이드 | `.agents/skills/server-nestjs/SKILL.md` | `v0.2.1` | OOP 바운디드 컨텍스트, EntityData<T>, TxManager 경량 CQRS, 11개 AST 경계 규칙 및 한국어 주석 규약 |
 
 <!-- managed:context:end -->
 

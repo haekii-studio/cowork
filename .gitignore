@@ -30,6 +30,7 @@ coverage/
 .claude/skills/
 .cursor/skills/
 .codex/skills/
+.cursor/rules/fellow-*.mdc
 
 # OS · 에디터
 .DS_Store

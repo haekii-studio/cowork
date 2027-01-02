@@ -1,8 +1,3 @@
----
-name: agent-context
-description: "프로젝트 AGENTS.md에 에이전트 컨텍스트 규약 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. 얇은 AGENTS.md 라우터, docs/guides/ 정적 규칙, 프로젝트 로컬 스킬(.agents/skills/ · npx skills 심링크 패턴), 모노레포 경계를 구조화하는 기준입니다."
----
-
 # 에이전트 컨텍스트 규약 (`agent-context`)
 
 프로젝트마다 공통 기준 스킬 외에 그 저장소에만 해당하는 빌드·배포·도메인 규칙과 프로젝트 전용 워크플로를 어떻게 배치할지 정하는 기준입니다. 단계별 세팅 절차는 `vibe`의 `agent-context` · `monorepo-setup` 플레이북을 따릅니다.
@@ -12,7 +7,7 @@ description: "프로젝트 AGENTS.md에 에이전트 컨텍스트 규약 사용�
 | 주제 | 레퍼런스 |
 | --- | --- |
 | 얇은 `AGENTS.md` 라우터, `docs/guides/` vs `.agents/skills/` 분리, `npx skills` 심링크 패턴 | [AGENTS.md · docs · 프로젝트 스킬 규약](references/agents-md-and-docs/index.md) |
-| 프론트엔드(`web/`)와 백엔드(`server/`)를 단일 저장소로 묶을 때의 루트 폴더 경계 | [모노레포 디렉토리 구조](references/monorepo-structure/index.md) |
+| 클라이언트(`web/` · `client/`)와 백엔드(`server/`)를 단일 저장소로 묶을 때의 루트 폴더 경계 | [모노레포 디렉토리 구조](references/monorepo-structure/index.md) |
 
 ## 핵심 원칙
 

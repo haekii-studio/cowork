@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "serverUrl": "http://localhost:3000",
+  "project": "fellow",
+  "targets": [
+    "antigravity",
+    "claude",
+    "cursor",
+    "codex",
+    "mcp"
+  ],
+  "entries": {
+    "guide.server-nestjs": {
+      "canonicalKey": "guide.server-nestjs",
+      "itemType": "guide",
+      "deliveryHint": "agents_routed",
+      "slug": "server-nestjs",
+      "title": "NestJS 12 · Fastify 5 · Drizzle 백엔드 구현 가이드",
+      "description": "OOP 바운디드 컨텍스트, EntityData<T>, TxManager 경량 CQRS, 11개 AST 경계 규칙 및 한국어 주석 규약",
+      "version": "0.2.1",
+      "targetPath": ".agents/skills/server-nestjs",
+      "baseHash": "sha256:3c2313b13f62d16eb9a65ed20ca07d367d874d4aefc49236f8c6729ce98a57fa",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.160Z",
+      "files": [
+        {
+          "path": ".agents/skills/server-nestjs/SKILL.md",
+          "sha256": "sha256:673fdc638c850b3d1da9bdca7254eb4ca8cea5b703226cd61e3a4145810a4892"
+        }
+      ]
+    },
+    "guide.git-and-release": {
+      "canonicalKey": "guide.git-and-release",
+      "itemType": "guide",
+      "deliveryHint": "agents_routed",
+      "slug": "git-and-release",
+      "title": "GitHub Flow · 결정 단위 커밋 · RC 릴리스 가이드",
+      "description": "브랜치 전략, PR 머지, CI 검사, vX.Y.Z-rc.N → 정식 릴리스 태그 규약",
+      "version": "0.2.1",
+      "targetPath": ".agents/skills/git-and-release",
+      "baseHash": "sha256:b6eca14f36103da6bb0ef70c25256be277d7b6890c5779d0df05f53baa1ffe94",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.167Z",
+      "files": [
+        {
+          "path": ".agents/skills/git-and-release/SKILL.md",
+          "sha256": "sha256:83e31877639b9b57b71d68d2f0408d5bb2f16e0d203878559a0da3c6ec408b8c"
+        }
+      ]
+    },
+    "skill.backend-engineering": {
+      "canonicalKey": "skill.backend-engineering",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "backend-engineering",
+      "title": "backend-engineering",
+      "description": "프로젝트 AGENTS.md에 백엔드 구현 기준 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. 패키지·디렉토리 구조, 구성 요소와 실행 흐름, API 설계, 오류 처리, 데이터 접근(경량 CQRS), 표준 라이브러리, 코드 스타일 기준입니다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/backend-engineering",
+      "baseHash": "sha256:cec25a479962986435d40039dd4c6c6cc46946da6b72e975d6f11f4b28c19a69",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.193Z",
+      "files": [
+        {
+          "path": ".agents/skills/backend-engineering/glossary/index.md",
+          "sha256": "sha256:e21d35aacfc62a125b4677f88bf4f2747cf10dfb59ef9f56c9ff2a18d47150f4"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/api-design/index.md",
+          "sha256": "sha256:f718cf2a3fdffee95044d60e308695a53fa1f3943a53eaebf968ae5a9a4f60b2"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/api-design/nestjs.md",
+          "sha256": "sha256:d0e3f2cba8711f30eda488a38f2e56471662e40dc634c221610ec0444b368906"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/api-design/springboot.md",
+          "sha256": "sha256:44095063870e7dac1a466986f9796ade6cad26eebae872a52aba4ad585543b14"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/code-style/index.md",
+          "sha256": "sha256:261d130e22ff8e69b524e097b18b1e146f02eba2f6982567ff4d4181aaf156c9"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/code-style/nestjs.md",
+          "sha256": "sha256:fe09baed36de837009f677bcfe905788120acf072beacce71b5ac96e0c841645"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/code-style/springboot.md",
+          "sha256": "sha256:91e532c877a3c66dff979f88beca40018ff64e2ca1bdf6f3c0b61d517f17fc2f"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/components-and-flow/index.md",
+          "sha256": "sha256:67ce3d43aaf665b83cd319d41c64e294ce527777cad859b1f4641e293882779c"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/components-and-flow/nestjs.md",
+          "sha256": "sha256:920e3acc409523430251c442288a80082d4c0198e4c4a6d1b4672f62e44a4910"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/components-and-flow/springboot.md",
+          "sha256": "sha256:a2befa5f3910e7dfeee54eee2cc5415c0e7b00b5753e4a81425d85ba70bddb8c"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/data-access/index.md",
+          "sha256": "sha256:9fed1132e7ad031b4fd11d94dbe877dcf20e4c1e76bf9cc16579368327f0ecfa"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/data-access/nestjs.md",
+          "sha256": "sha256:88f25002cedd1d9b1ca5569aa008c1ccaf0127c113eb33b0ec8841e958a682e3"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/data-access/springboot.md",
+          "sha256": "sha256:9851e62a6bf6af73f3f45ac961d7a83d74dec67f30a61257929146182920d983"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/directory-structure/index.md",
+          "sha256": "sha256:2bba371fb5c146d5f8562923a0f1b886bfd4a5ef85a38c1059eda9f784a9cde1"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/directory-structure/nestjs.md",
+          "sha256": "sha256:5dbd31c46b4f59ebad42dad3c2eaa70ee84573bee0e049cb8729caf978e6c55e"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/directory-structure/springboot.md",
+          "sha256": "sha256:1102dbba5605658af341b8eae6fb90812b536b4f773c0a5f94981e3f66e0f0a9"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/error-handling/index.md",
+          "sha256": "sha256:629c265e02913e89dfcc7a64ade8591de7e050bb0b14eaf7dec2d9899ec2d0e7"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/error-handling/nestjs.md",
+          "sha256": "sha256:79b1529cb662c2276f9ba988cbff10b53e87d45bbf4a87a013e5bd100de64dba"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/error-handling/springboot.md",
+          "sha256": "sha256:5927872935f71f997a8cc5b9a6a3aca98bb19ac7f8a7a343b43153f1c2495da6"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/standard-libraries/index.md",
+          "sha256": "sha256:370242530f9f68a50428d089cb2c79ce075a828a13b1bc522460340275ad78c5"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/standard-libraries/nestjs.md",
+          "sha256": "sha256:8ca1a3d4652e410e7886534bd7439c4afc2ca6735af5f5b29d874257a9d45416"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/references/standard-libraries/springboot.md",
+          "sha256": "sha256:63af21c13a84bc3a3f4ccf40ef90e1804b870fa3b3a3311d474d7797929dfd5b"
+        },
+        {
+          "path": ".agents/skills/backend-engineering/SKILL.md",
+          "sha256": "sha256:6cf10f94170db03324da2b6905c3ded74156985810f0969f0497b54b9b2753f8"
+        }
+      ]
+    },
+    "skill.frontend-engineering": {
+      "canonicalKey": "skill.frontend-engineering",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "frontend-engineering",
+      "title": "frontend-engineering",
+      "description": "프로젝트 AGENTS.md에 프론트엔드 구현 기준 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. FSD v2.1 디렉토리 구조, 구성 요소와 실행 흐름, 상태·데이터 흐름, 라우팅, 렌더링, 표준 라이브러리, 코드 스타일 기준입니다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/frontend-engineering",
+      "baseHash": "sha256:f80a5189fba1e12df1069fdfe209a64fec65a7e087680c1c832cb8903faa9aea",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.222Z",
+      "files": [
+        {
+          "path": ".agents/skills/frontend-engineering/glossary/index.md",
+          "sha256": "sha256:4879357290a8ca5c20ecf73214d322e850233156953e26d8516d229485eeeda4"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/code-style/angular.md",
+          "sha256": "sha256:9f675a8a34646f653e8508cbb6c8e2c3acb77e8bfa92826367f5ffa005a412c1"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/code-style/index.md",
+          "sha256": "sha256:52e02359421d4dc5bdfa28e6e8877b915e1f77b6f470902d6e196999665e9be4"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/code-style/react-tanstack.md",
+          "sha256": "sha256:a4e6976f85f88941788db4eca1366f90cfff93eed620593b2550f2fbeaad5ba4"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/components-and-flow/angular.md",
+          "sha256": "sha256:d07910ed96539ff2a931d6618c0c2748010982a0c6645097a76cd4cbc634b7e0"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/components-and-flow/index.md",
+          "sha256": "sha256:e2caa7ca38cd70d835bb0633deb558214f6280329f74feb64270e4f950cf9536"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/components-and-flow/react-tanstack.md",
+          "sha256": "sha256:11265382448d243f7ab6483f79e7cdd4a35f8622edeca29938ca0f250e088762"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/directory-structure/angular.md",
+          "sha256": "sha256:05d2da842d17c4104fd0894be178834b6f87f817bc5c19a5efb1178f06596fbe"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/directory-structure/index.md",
+          "sha256": "sha256:e50c63d30d52a99e8652e0773e8eb2910dac52902739f880397a9124fe0f88fe"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/directory-structure/react-tanstack.md",
+          "sha256": "sha256:a81af411b2262a6a8232fdedac6ec59779270bcffbbd6d04d4c22408d93f281d"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/rendering/angular.md",
+          "sha256": "sha256:89dbea2aa0a4bd95217166504c1170e6c9750d5cb56e4afad2c23b69d27b8b61"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/rendering/index.md",
+          "sha256": "sha256:c26f7d6e020cd250e0dda3751cbe73cabf67f70252e35c2431a2e55f0c0b3b73"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/rendering/react-tanstack.md",
+          "sha256": "sha256:f6d005f61a6aaab2474f4706e904dce8ce8790fe381a8b4999dc359e3066566a"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/routing/angular.md",
+          "sha256": "sha256:957b67a3f3a12056ce5de9c6bf8ca7a9a2ec86a9afeb202917182ed7fadbb572"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/routing/index.md",
+          "sha256": "sha256:56e911ed16b91ff41108475eaa02bebe9afb1651de7a8f89bff3cfd2e6150aa0"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/routing/react-tanstack.md",
+          "sha256": "sha256:2703bc8834e0aec6e433c5cb213229ae73c02e29ea82b8a246b033f36a6dc473"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/standard-libraries/angular.md",
+          "sha256": "sha256:5b29c76389d08bfbd257c5380f67508b2f6d97ffddef0ce84f9b9395e019b14f"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/standard-libraries/index.md",
+          "sha256": "sha256:7a4e662d357a387cc21025024390cd2a2aa4c331c54c985293a4dcc4dcdddc82"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/standard-libraries/react-tanstack.md",
+          "sha256": "sha256:4773703eadd10b004e2658f377da621d9b160f75cbeaf15ed8879296091ece8f"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/state-and-data-flow/angular.md",
+          "sha256": "sha256:8307f05dfa3aee5f88309fdcf764f9871bfa40a952b7f3789c532a3ed0e9dbb1"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/state-and-data-flow/index.md",
+          "sha256": "sha256:947e3a772ce62458be8281832b84c7790459843a4b788cbbb3ae48f143f2650e"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/references/state-and-data-flow/react-tanstack.md",
+          "sha256": "sha256:276cdea038a6fb29fd26ad301708fac58e9e6ae8b69e9928d4f6141af11b1061"
+        },
+        {
+          "path": ".agents/skills/frontend-engineering/SKILL.md",
+          "sha256": "sha256:978bb96aa1a90d31be3247fe927760f81d9d7ecc3540730b0eeaf18402cc2a89"
+        }
+      ]
+    },
+    "skill.agent-context": {
+      "canonicalKey": "skill.agent-context",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "agent-context",
+      "title": "agent-context",
+      "description": "프로젝트 AGENTS.md에 에이전트 컨텍스트 규약 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. 얇은 AGENTS.md 라우터, docs/guides/ 정적 규칙, 프로젝트 로컬 스킬(.agents/skills/ · npx skills 심링크 패턴), 모노레포 경계를 구조화하는 기준입니다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/agent-context",
+      "baseHash": "sha256:07e035bec4d99bb16971892e263280877213adfe64dca51a46b9078a2ec69b17",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.227Z",
+      "files": [
+        {
+          "path": ".agents/skills/agent-context/references/agents-md-and-docs/index.md",
+          "sha256": "sha256:7114f147e2da32ff99f2b45007c2c2d5977da1141125b8ed34e885f618e02c7c"
+        },
+        {
+          "path": ".agents/skills/agent-context/references/monorepo-structure/index.md",
+          "sha256": "sha256:a7a2119938a121f675e5a6bc558822c4c6abfd08e5e827f2b625e9e8a0f2f746"
+        },
+        {
+          "path": ".agents/skills/agent-context/SKILL.md",
+          "sha256": "sha256:70f9e8ead2322376983b0ceaca365dcaa13c32f76d8643361ef6a3745aed5f3b"
+        }
+      ]
+    },
+    "skill.lean-sdlc": {
+      "canonicalKey": "skill.lean-sdlc",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "lean-sdlc",
+      "title": "lean-sdlc",
+      "description": "프로젝트 AGENTS.md에 경량 SDLC(docs/specs · docs/adr) 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. CLI 없이 Use-Case 3.0 기능 명세, 불변 ADR, 결정 단위 커밋 루프, GitHub Flow · RC/태그 릴리스 기준을 제공하는 기준 스킬입니다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/lean-sdlc",
+      "baseHash": "sha256:919f5c99793902cceaabe0d7ac4825911a842d7d0d3bf05580c5348dca5ca6da",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.236Z",
+      "files": [
+        {
+          "path": ".agents/skills/lean-sdlc/references/adr/index.md",
+          "sha256": "sha256:d238f006f1a0c4f9a31bce3d364ccea993f39c862f8dc1ca9312a1a3da5dea75"
+        },
+        {
+          "path": ".agents/skills/lean-sdlc/references/commit-loop/index.md",
+          "sha256": "sha256:15c98438f47bf076260fb8f57df3aa53143b3d8e1848516c4fa8b2e743e567ed"
+        },
+        {
+          "path": ".agents/skills/lean-sdlc/references/git-and-release/index.md",
+          "sha256": "sha256:ac98974759f07dca5c6b7e3afd1f62f846b80768f26ec3500b4e1dfb98edf33f"
+        },
+        {
+          "path": ".agents/skills/lean-sdlc/references/issue-tracker/index.md",
+          "sha256": "sha256:e6cb698ee781f79510087980377411db70b3e2b88a04e3b5bf61d5721d144aea"
+        },
+        {
+          "path": ".agents/skills/lean-sdlc/references/spec-and-design/index.md",
+          "sha256": "sha256:c233d8a22628f23a9e7cb4ff84031ad90ebd1167d21875a0c642fa033edaba55"
+        },
+        {
+          "path": ".agents/skills/lean-sdlc/SKILL.md",
+          "sha256": "sha256:c3e5fda9010e79837a1b44b4f8a0a8f443221d6715fc1bb10f45f6a89bcf6e84"
+        }
+      ]
+    },
+    "skill.issue-management": {
+      "canonicalKey": "skill.issue-management",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "issue-management",
+      "title": "issue-management",
+      "description": "프로젝트 AGENTS.md에 Build 이슈 관리 규약 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. 이슈 트래커 설정, 라벨 구성, 트리아지, 이슈 작성·분할·진행·종료를 다룹니다. 저장소별 어댑터와 역할-라벨 매핑을 읽어 GitHub·Gitea·GitLab·MCP·로컬 이슈를 같은 기준으로 다룹니다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/issue-management",
+      "baseHash": "sha256:0d10b387c3a32c53a7b3f3e3034cd122f121ac56b9711e8085d2b738b4dd18e3",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.243Z",
+      "files": [
+        {
+          "path": ".agents/skills/issue-management/references/issue-lifecycle/index.md",
+          "sha256": "sha256:49cd8dee4ef4d8fb204173c62ce0bd14f832d9a098c4b0df695204bba4b43121"
+        },
+        {
+          "path": ".agents/skills/issue-management/references/issue-tracker/index.md",
+          "sha256": "sha256:5b5c0875c9b12526aef300ba909f36885705890619cf84d888e0121b35021128"
+        },
+        {
+          "path": ".agents/skills/issue-management/references/triage-labels/index.md",
+          "sha256": "sha256:3aff663219be9d4e8176f1d6d46f682d7d5ffdffefd3391f261a0b39e80fa3a5"
+        },
+        {
+          "path": ".agents/skills/issue-management/SKILL.md",
+          "sha256": "sha256:343bb59de407271acd8402ac66c24c5e5289ba71f062b9b83d5f692c4ba7e4f5"
+        }
+      ]
+    },
+    "skill.vibe": {
+      "canonicalKey": "skill.vibe",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "vibe",
+      "title": "vibe",
+      "description": "프로젝트 AGENTS.md에 build(또는 vibe) 기준 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. 모든 작업 절차(playbooks)를 총괄하고 경량 SDLC·이슈 관리·에이전트 문서·도메인 기준 스킬(UI/디자인은 haekii-ui 연동)을 조합해 실행하는 최상위 제품 제작 오케스트레이터입니다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/vibe",
+      "baseHash": "sha256:92e3e368a32156719ef02549a93564bbd1bb89e53d01cc1a38ba2d88510d6a3c",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.261Z",
+      "files": [
+        {
+          "path": ".agents/skills/vibe/playbooks/agent-context/index.md",
+          "sha256": "sha256:cddd04e23a2e2618a6f115adc2324ad6ab7f589f0cbb86dab7be0b2103a39796"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/backend-setup/index.md",
+          "sha256": "sha256:b7de66498b72f2c6896bf1fd5fc88062b4d8fdb6876841e7392606a6ba1b42e1"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/backend-setup/nestjs.md",
+          "sha256": "sha256:3e850bfedf01fb355a57a82cf00eeef958fc7061b8e7e1781f1ed91058f02861"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/backend-setup/springboot.md",
+          "sha256": "sha256:559782132915342bfe446ef45d3ab1a81883940f4315e40c29c0a6a06b31b844"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/frontend-setup/angular.md",
+          "sha256": "sha256:9212e8fbfee827712018afd08c86557e2308cc62b943ac6e17ab92a2ae8d7a17"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/frontend-setup/index.md",
+          "sha256": "sha256:d0c1a9ee3dd8aa2d86f8bc4b2924cd7b5975d2f406e76f99c65d4eda175f6a3c"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/frontend-setup/react-tanstack.md",
+          "sha256": "sha256:9562968a304d7f1935d52da24cd38062e66b2ed980c4ca6f427a8c5e053a8c3d"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/fullstack-feature/index.md",
+          "sha256": "sha256:aebc77b96e06d187651ce02c137426937a2fe39bb9efd8f2f82038172a32a77b"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/issue-management/index.md",
+          "sha256": "sha256:2d57ca2e2848517b217d2320b87274704b14e4ea4fa88555365d37c79801b3d5"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/monorepo-setup/index.md",
+          "sha256": "sha256:11f10229ff15ca0390d9ce75530b831f2a01d8f68fd8dddc5dfd6ad2799b324d"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/new-feature-and-api/index.md",
+          "sha256": "sha256:881ceddc3d450febd311f549ff6e87c4901061083a844e571d655b1fbcc2f031"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/new-page-and-slice/angular.md",
+          "sha256": "sha256:2e940659cc4b0362a51ed255ce53e9e1e3549bcb81b6dfc1cc84538d351ef900"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/new-page-and-slice/index.md",
+          "sha256": "sha256:b8938911886967500f495007c89ba4a40c462024e1b05629efcc9bae31b02099"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/new-page-and-slice/react-tanstack.md",
+          "sha256": "sha256:0130ba26a278ec3f8c129fcfe83df7214dd74189048ebf1eae589c49b45933d2"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/new-screen-ui/index.md",
+          "sha256": "sha256:cda04526542a1b34f2aa76f544ec3d67e287f491f83a8b7a05d51f8b8361baac"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/onboarding/index.md",
+          "sha256": "sha256:599cd648d1899532f1e5ce3ded9eb5ed2ac487b8c71e64c77b5000d202dc49aa"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/packages/index.md",
+          "sha256": "sha256:5920a4bc05205cb2639c85186302087d7d576d97baea6ee12da71534a5891fc4"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/release/index.md",
+          "sha256": "sha256:f4fc3083f3c6551adf84e2aba4e75b708fdc3ae6385fcb92a3191b196eb39863"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/spec-and-decision/index.md",
+          "sha256": "sha256:65294ba0bc847672f8a30d944e2b75e9b22289eb8a0a9240526773cdbb432867"
+        },
+        {
+          "path": ".agents/skills/vibe/playbooks/ui-review/index.md",
+          "sha256": "sha256:9ca784cf01828c2dc70757bc844399d3ec19275a2eec722c74de963650615973"
+        },
+        {
+          "path": ".agents/skills/vibe/SKILL.md",
+          "sha256": "sha256:fea36b14a594b15ff627faea281376817556e9e074789e297e2b7428c6f7a3a7"
+        }
+      ]
+    },
+    "skill.haekii-ui": {
+      "canonicalKey": "skill.haekii-ui",
+      "itemType": "skill",
+      "deliveryHint": "skill",
+      "slug": "haekii-ui",
+      "title": "Haekii UI 화면 구현 가이드",
+      "description": "MANDATORY: @haekii-studio/ui·ui-react·ui-angular를 쓰는 앱에서 UI 화면·페이지·폼·검색바·필터·버튼·입력창·날짜/시간 선택·셀렉트·표·페이지네이션·더 보기 버튼·모달·드로어·시트·탭·배지·토스트·사이드바·채팅 UI를 새로 만들거나 수정할 때, 또는 디자인 시스템 도입·테마를 설계할 때 반드시 먼저 읽는다. 원시 HTML 컨트롤 대신 40종 컴포넌트와 --hkui-sys-* 토큰 사용을 강제한다.",
+      "version": "0.4.0",
+      "targetPath": ".agents/skills/haekii-ui",
+      "baseHash": "sha256:8e09f26071181f76d0e77dc1c64d95c53de7f6c289dc77e545e46859f042e763",
+      "mode": "tracked",
+      "syncedAt": "2027-01-02T11:07:35.268Z",
+      "files": [
+        {
+          "path": ".agents/skills/haekii-ui/references/assets.md",
+          "sha256": "sha256:83fc7230aadc0e1336bd965ab4992eb6219bc36ecd3875dfaed6942f46649c30"
+        },
+        {
+          "path": ".agents/skills/haekii-ui/references/components.md",
+          "sha256": "sha256:f75c7cd18963f4b4572cacce1e0c61642561a681c1c39d13a511ca00fcb667be"
+        },
+        {
+          "path": ".agents/skills/haekii-ui/references/dogfooding-and-patterns.md",
+          "sha256": "sha256:0a1cd099bf1f2b9a6491eedd38dfafc341818a848dba0e9cd38c2646f53334d7"
+        },
+        {
+          "path": ".agents/skills/haekii-ui/references/tokens-and-themes.md",
+          "sha256": "sha256:791e2c76070908785a139ef04352b76c2f8ae99da140552126f53c633b4bf695"
+        },
+        {
+          "path": ".agents/skills/haekii-ui/SKILL.md",
+          "sha256": "sha256:bbcf1544483b36c0a17a4145386f43f9e0b88e8f9216492b18d2252f622c58bd"
+        }
+      ]
+    }
+  },
+  "updatedAt": "2027-01-02T11:07:35.269Z"
+}

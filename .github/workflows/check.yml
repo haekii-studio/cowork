@@ -79,3 +79,23 @@ jobs:
         run: pnpm check:desktop
       - name: Run desktop unit tests
         run: pnpm --filter @fellow/desktop test
+
+  cli-check:
+    name: CLI Check & Context Drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: cli/pnpm-lock.yaml
+      - name: Install CLI dependencies
+        run: pnpm --dir cli install --frozen-lockfile
+      - name: Run CLI check
+        run: pnpm --dir cli check
+      - name: Verify context lockfile integrity
+        run: node cli/dist/bin/fellow.js pull --frozen -o json

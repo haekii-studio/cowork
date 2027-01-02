@@ -1,8 +1,3 @@
----
-name: vibe
-description: "프로젝트 AGENTS.md에 build(또는 vibe) 기준 사용이 명시되어 있거나 사용자가 명시적으로 호출했을 때 사용합니다. 모든 작업 절차(playbooks)를 총괄하고 경량 SDLC·이슈 관리·에이전트 문서·도메인 기준 스킬(UI/디자인은 haekii-ui 연동)을 조합해 실행하는 최상위 제품 제작 오케스트레이터입니다."
----
-
 # 바이브 모드 (제품 제작 오케스트레이터)
 
 모든 작업 절차(`playbooks/*`)의 유일한 앞문(Front Door)입니다. 저장소 `AGENTS.md`와 `docs/` 맥락을 먼저 읽고, 요청에 맞는 플레이북을 선택해 필요한 기준 스킬(`references/*`)과 용어집(`glossary/`), 그리고 UI/디자인 기준(`haekii-ui`)을 조합해 실행합니다.
@@ -31,7 +26,7 @@ description: "프로젝트 AGENTS.md에 build(또는 vibe) 기준 사용이 명�
 
 | 요청 유형 | 플레이북 |
 | --- | --- |
-| 단일 저장소에 프론트엔드(`web/`)와 백엔드(`server/`)를 묶고 OpenAPI 계약·통합 실행·CI 연결 | [모노레포 프로젝트 구성](playbooks/monorepo-setup/index.md) |
+| 단일 저장소에 클라이언트(`web/` 또는 `client/`)와 백엔드(`server/`)를 묶고 OpenAPI 계약·통합 실행·CI 연결 | [모노레포 프로젝트 구성](playbooks/monorepo-setup/index.md) |
 | 백엔드 API부터 프론트엔드 상태·라우팅, 화면 UI/UX까지 한 제품 기능을 일관되게 구현 | [풀스택 기능 추가](playbooks/fullstack-feature/index.md) |
 
 ### 프론트엔드 · UI(haekii-ui) · 백엔드
@@ -57,6 +52,7 @@ description: "프로젝트 AGENTS.md에 build(또는 vibe) 기준 사용이 명�
 | [agent-context](../agent-context/SKILL.md) | 얇은 `AGENTS.md` 라우터, `docs/guides/` vs `.agents/skills/` 분리, `npx skills` 심링크, 모노레포 루트 구조 |
 | [frontend-engineering](../frontend-engineering/SKILL.md) | FSD v2.1 구조·실행 흐름·상태·라우팅·렌더링·표준 라이브러리·코드 스타일과 프론트엔드 용어집 |
 | [backend-engineering](../backend-engineering/SKILL.md) | 컨텍스트 모듈 구조·실행 흐름·API·에러·경량 CQRS 데이터 접근·코드 스타일과 백엔드 용어집 |
+| [pwa-engineering](../pwa-engineering/SKILL.md) | 설치 경험·스탠드얼론 셸·업데이트/오프라인·웹 푸시·매니페스트/공유 PWA 기준과 용어집 |
 | `haekii-ui` ([haekii-studio/ui](https://github.com/haekii-studio/ui)) | 디자인 시스템 토큰·컴포넌트(`@haekii-studio/ui-*`)·에셋(`/assets/*`)·적응형 UI/UX 기준 *(별도 제품 스킬로 연동)* |
 
 ## 품질 점수(`myScore`)에 따른 적용 강도
