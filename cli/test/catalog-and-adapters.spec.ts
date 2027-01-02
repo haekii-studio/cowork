@@ -516,13 +516,13 @@ describe("Fellow CLI catalog deployment, native adapters, drift, publish, and pr
     writeFileSync(path.join(localSkillDir, "references/note.md"), "참고\n", "utf8");
 
     const pubOk = await runFellow(
-      ["publish", localSkillDir, "--changelog", "첫 발행", "-o", "json"],
+      ["publish", localSkillDir, "--version", "0.2.1", "--changelog", "첫 발행", "-o", "json"],
       env,
       projectDir,
     );
     expect(pubOk.status).toBe(0);
     expect(state.lastPublishPayload).toMatchObject({
-      version: "0.2.0",
+      version: "0.2.1",
       changelog: "첫 발행",
       title: "로컬 스킬",
     });
