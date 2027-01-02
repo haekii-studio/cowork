@@ -162,9 +162,10 @@ export async function runInstallCommand(
     fallbackAgentsBlock,
   );
 
+  const persistedServerUrl = existingLock ? existingLock.serverUrl : auth.serverUrl;
   saveLockfile(projectRoot, {
     schemaVersion: 1,
-    serverUrl: auth.serverUrl,
+    ...(persistedServerUrl ? { serverUrl: persistedServerUrl } : {}),
     ...(resolvedProject ? { project: resolvedProject } : {}),
     targets,
     entries: nextEntries,
@@ -360,7 +361,7 @@ export async function runPullCommand(options: PullCommandOptions): Promise<void>
 
   saveLockfile(projectRoot, {
     schemaVersion: 1,
-    serverUrl: auth.serverUrl,
+    ...(lockfile.serverUrl ? { serverUrl: lockfile.serverUrl } : {}),
     ...(resolvedProject ? { project: resolvedProject } : {}),
     targets,
     entries: nextEntries,

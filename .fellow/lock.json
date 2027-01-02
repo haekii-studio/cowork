@@ -1,6 +1,5 @@
 {
   "schemaVersion": 1,
-  "serverUrl": "http://localhost:3000",
   "project": "fellow",
   "targets": [
     "antigravity",
@@ -21,7 +20,7 @@
       "targetPath": ".agents/skills/server-nestjs",
       "baseHash": "sha256:3c2313b13f62d16eb9a65ed20ca07d367d874d4aefc49236f8c6729ce98a57fa",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.160Z",
+      "syncedAt": "2027-01-02T11:28:27.900Z",
       "files": [
         {
           "path": ".agents/skills/server-nestjs/SKILL.md",
@@ -40,7 +39,7 @@
       "targetPath": ".agents/skills/git-and-release",
       "baseHash": "sha256:b6eca14f36103da6bb0ef70c25256be277d7b6890c5779d0df05f53baa1ffe94",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.167Z",
+      "syncedAt": "2027-01-02T11:28:27.907Z",
       "files": [
         {
           "path": ".agents/skills/git-and-release/SKILL.md",
@@ -59,7 +58,7 @@
       "targetPath": ".agents/skills/backend-engineering",
       "baseHash": "sha256:cec25a479962986435d40039dd4c6c6cc46946da6b72e975d6f11f4b28c19a69",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.193Z",
+      "syncedAt": "2027-01-02T11:28:27.935Z",
       "files": [
         {
           "path": ".agents/skills/backend-engineering/glossary/index.md",
@@ -166,7 +165,7 @@
       "targetPath": ".agents/skills/frontend-engineering",
       "baseHash": "sha256:f80a5189fba1e12df1069fdfe209a64fec65a7e087680c1c832cb8903faa9aea",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.222Z",
+      "syncedAt": "2027-01-02T11:28:27.964Z",
       "files": [
         {
           "path": ".agents/skills/frontend-engineering/glossary/index.md",
@@ -273,7 +272,7 @@
       "targetPath": ".agents/skills/agent-context",
       "baseHash": "sha256:07e035bec4d99bb16971892e263280877213adfe64dca51a46b9078a2ec69b17",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.227Z",
+      "syncedAt": "2027-01-02T11:28:27.969Z",
       "files": [
         {
           "path": ".agents/skills/agent-context/references/agents-md-and-docs/index.md",
@@ -300,7 +299,7 @@
       "targetPath": ".agents/skills/lean-sdlc",
       "baseHash": "sha256:919f5c99793902cceaabe0d7ac4825911a842d7d0d3bf05580c5348dca5ca6da",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.236Z",
+      "syncedAt": "2027-01-02T11:28:27.978Z",
       "files": [
         {
           "path": ".agents/skills/lean-sdlc/references/adr/index.md",
@@ -339,7 +338,7 @@
       "targetPath": ".agents/skills/issue-management",
       "baseHash": "sha256:0d10b387c3a32c53a7b3f3e3034cd122f121ac56b9711e8085d2b738b4dd18e3",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.243Z",
+      "syncedAt": "2027-01-02T11:28:27.984Z",
       "files": [
         {
           "path": ".agents/skills/issue-management/references/issue-lifecycle/index.md",
@@ -370,7 +369,7 @@
       "targetPath": ".agents/skills/vibe",
       "baseHash": "sha256:92e3e368a32156719ef02549a93564bbd1bb89e53d01cc1a38ba2d88510d6a3c",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.261Z",
+      "syncedAt": "2027-01-02T11:28:28.004Z",
       "files": [
         {
           "path": ".agents/skills/vibe/playbooks/agent-context/index.md",
@@ -469,7 +468,7 @@
       "targetPath": ".agents/skills/haekii-ui",
       "baseHash": "sha256:8e09f26071181f76d0e77dc1c64d95c53de7f6c289dc77e545e46859f042e763",
       "mode": "tracked",
-      "syncedAt": "2027-01-02T11:07:35.268Z",
+      "syncedAt": "2027-01-02T11:28:28.010Z",
       "files": [
         {
           "path": ".agents/skills/haekii-ui/references/assets.md",
@@ -494,5 +493,5 @@
       ]
     }
   },
-  "updatedAt": "2027-01-02T11:07:35.269Z"
+  "updatedAt": "2027-01-02T11:28:28.011Z"
 }

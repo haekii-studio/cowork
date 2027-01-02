@@ -18,6 +18,7 @@ import { resolveAuthContext } from "./auth.js";
 export interface InitCommandOptions extends OutputOptionInput {
   project?: string;
   url?: string;
+  serverUrl?: boolean;
   targets?: string;
   profile?: string;
   register?: boolean;
@@ -35,7 +36,9 @@ export async function runInitCommand(options: InitCommandOptions): Promise<void>
   const existing = loadLockfile(projectRoot);
 
   let serverUrl = existing?.serverUrl;
-  if (options.url?.trim()) {
+  if (options.serverUrl === false) {
+    serverUrl = undefined;
+  } else if (options.url?.trim()) {
     try {
       serverUrl = normalizeServerUrl(options.url);
     } catch (err) {

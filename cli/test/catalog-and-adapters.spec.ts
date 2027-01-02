@@ -552,4 +552,42 @@ describe("Fellow CLI catalog deployment, native adapters, drift, publish, and pr
       summary: "개선안 제출",
     });
   });
+
+  it("init --no-server-url 은 install·pull 이후에도 .fellow/lock.json 에 serverUrl 을 기록하지 않는다", async () => {
+    const configDir = createTempDir("fellow-cli-nosrv-cfg-");
+    const projectDir = createTempDir("fellow-cli-nosrv-proj-");
+    process.env.FELLOW_CONFIG_DIR = configDir;
+    const env = {
+      FELLOW_CONFIG_DIR: configDir,
+      FELLOW_SERVER_URL: baseUrl,
+      FELLOW_TOKEN: VALID_PAT,
+    };
+
+    const initRes = await runFellow(
+      ["init", "--project", "my-app", "--no-server-url", "-o", "json"],
+      env,
+      projectDir,
+    );
+    expect(initRes.status).toBe(0);
+    expect(JSON.parse(initRes.stdout).serverUrl).toBeNull();
+
+    const lockAfterInit = JSON.parse(
+      readFileSync(path.join(projectDir, ".fellow/lock.json"), "utf8"),
+    ) as Record<string, unknown>;
+    expect("serverUrl" in lockAfterInit).toBe(false);
+
+    const installRes = await runFellow(["install", "skill.demo", "-o", "json"], env, projectDir);
+    expect(installRes.status).toBe(0);
+    const lockAfterInstall = JSON.parse(
+      readFileSync(path.join(projectDir, ".fellow/lock.json"), "utf8"),
+    ) as Record<string, unknown>;
+    expect("serverUrl" in lockAfterInstall).toBe(false);
+
+    const pullRes = await runFellow(["pull", "-o", "json"], env, projectDir);
+    expect(pullRes.status).toBe(0);
+    const lockAfterPull = JSON.parse(
+      readFileSync(path.join(projectDir, ".fellow/lock.json"), "utf8"),
+    ) as Record<string, unknown>;
+    expect("serverUrl" in lockAfterPull).toBe(false);
+  });
 });

@@ -53,6 +53,7 @@ withOutputFlags(
     .description("저장소에 .fellow/lock.json 메타데이터를 초기화합니다.")
     .option("--project <slug>", "Fellow 프로젝트 슬러그")
     .option("--url <url>", "Fellow 서버 URL")
+    .option("--no-server-url", ".fellow/lock.json에 serverUrl을 기록하지 않음 (공개 저장소용)")
     .option("--targets <list>", "배치 어댑터 목록 (antigravity,claude,cursor,codex,mcp)")
     .option("--profile <name>", "기본 서버 URL을 가져올 프로필 이름")
     .option("--register", "서버에 프로젝트가 없으면 자동 등록")
@@ -62,6 +63,7 @@ withOutputFlags(
   async (opts: {
     project?: string;
     url?: string;
+    serverUrl?: boolean;
     targets?: string;
     profile?: string;
     register?: boolean;
