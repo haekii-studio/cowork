@@ -14,12 +14,6 @@ importers:
       picocolors:
         specifier: ^1.1.1
         version: 1.1.1
-      tinyglobby:
-        specifier: ^0.2.12
-        version: 0.2.17
-      xstate:
-        specifier: ^5.19.2
-        version: 5.33.5
       yaml:
         specifier: ^2.7.0
         version: 2.9.1
@@ -1059,9 +1053,6 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  xstate@5.33.5:
-    resolution: {integrity: sha512-i6lL5nZqAUo98TfvOsRETUJS9tlXfcmDuNuyZyNCIR8jIdVorqoMcce5pGyWwA6g2aagtWobCrMsNbd93xgjhg==}
-
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
@@ -1979,8 +1970,6 @@ snapshots:
       stackback: 0.0.2
 
   word-wrap@1.2.5: {}
-
-  xstate@5.33.5: {}
 
   yaml@2.9.1: {}
 

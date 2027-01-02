@@ -2,6 +2,9 @@ import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import http from "node:http";
 import pc from "picocolors";
+import { FellowCliError } from "../core/errors.js";
+import { findLockfileUpwards, loadLockfile } from "../core/lockfile.js";
+import { printJson, resolveOutputFormat, type OutputOptionInput } from "../core/output.js";
 import {
   buildAuthorizeUrl,
   DEFAULT_OAUTH_SCOPE_STRING,
@@ -24,7 +27,7 @@ import {
   upsertProfile,
 } from "../infra/profiles.js";
 
-export interface LoginCommandOptions {
+export interface LoginCommandOptions extends OutputOptionInput {
   url?: string;
   profile?: string;
   token?: string;
@@ -32,13 +35,18 @@ export interface LoginCommandOptions {
   timeoutMs?: number;
 }
 
-export interface LogoutCommandOptions {
+export interface LogoutCommandOptions extends OutputOptionInput {
   profile?: string;
 }
 
-export interface WhoamiCommandOptions {
+export interface WhoamiCommandOptions extends OutputOptionInput {
   profile?: string;
-  json?: boolean;
+}
+
+export interface AuthContext {
+  client: FellowHttpClient;
+  profileName: string;
+  serverUrl: string;
 }
 
 const DEFAULT_OAUTH_TIMEOUT_MS = 180_000;
@@ -46,7 +54,6 @@ const DEFAULT_OAUTH_TIMEOUT_MS = 180_000;
 function openUrlInBrowser(url: string): void {
   try {
     if (process.platform === "win32") {
-      // cmd start 는 빈 제목 인자("")가 필요합니다. URL의 & 문자는 ^& 로 이스케이프하지 않고 explorer/rundll32 또는 pwsh로 안전하게 엽니다.
       execFile(
         "powershell.exe",
         ["-NoProfile", "-NonInteractive", "-Command", "Start-Process $args[0]", url],
@@ -59,7 +66,7 @@ function openUrlInBrowser(url: string): void {
       execFile("xdg-open", [url], () => {});
     }
   } catch {
-    // 브라우저 자동 열기에 실패해도 URL을 stdout에 출력했으므로 무시합니다.
+    // 브라우저 자동 열기에 실패해도 URL을 터미널에 출력했으므로 무시합니다.
   }
 }
 
@@ -118,7 +125,7 @@ function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): 
         res.end(renderCallbackHtml(false, `인증이 거부되었습니다: ${msg}`));
         if (!settled) {
           settled = true;
-          rejectCode(new Error(`OAuth 인증 거부: ${msg}`));
+          rejectCode(new FellowCliError("E_AUTH_REQUIRED", `OAuth 인증 거부: ${msg}`));
         }
         return;
       }
@@ -129,7 +136,9 @@ function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): 
         res.end(renderCallbackHtml(false, "잘못된 콜백 요청입니다. (state 불일치 또는 code 누락)"));
         if (!settled) {
           settled = true;
-          rejectCode(new Error("OAuth 콜백 검증 실패: state 불일치 또는 code 누락"));
+          rejectCode(
+            new FellowCliError("E_AUTH_REQUIRED", "OAuth 콜백 검증 실패: state 불일치 또는 code 누락"),
+          );
         }
         return;
       }
@@ -146,7 +155,7 @@ function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): 
     const timer = setTimeout(() => {
       if (!settled) {
         settled = true;
-        rejectCode(new Error("로그인 대기 시간이 초과되었습니다. 다시 시도하세요."));
+        rejectCode(new FellowCliError("E_AUTH_REQUIRED", "로그인 대기 시간이 초과되었습니다."));
       }
     }, timeoutMs);
     timer.unref();
@@ -164,7 +173,7 @@ function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): 
       const addr = server.address();
       if (!addr || typeof addr === "string") {
         clearTimeout(timer);
-        rejectReady(new Error("로컬 OAuth 콜백 포트를 열 수 없습니다."));
+        rejectReady(new FellowCliError("E_VALIDATION_FAILED", "로컬 OAuth 콜백 포트를 열 수 없습니다."));
         return;
       }
       resolveReady({
@@ -180,32 +189,156 @@ function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): 
   });
 }
 
-function resolveTargetServerUrl(options: LoginCommandOptions, profileName: string): string {
+function safeNormalizeServerUrl(rawUrl: string): string {
+  try {
+    return normalizeServerUrl(rawUrl);
+  } catch (err) {
+    throw new FellowCliError(
+      "E_VALIDATION_FAILED",
+      err instanceof Error ? err.message : `잘못된 서버 URL입니다: '${rawUrl}'`,
+      { hint: "http:// 또는 https:// 로 시작하는 서버 URL을 입력하세요." },
+    );
+  }
+}
+
+/**
+ * 우선순위: --url > 명시된 프로필 > 프로젝트 .fellow/lock.json > 기본 프로필 > FELLOW_SERVER_URL.
+ */
+function resolveTargetServerUrl(options: LoginCommandOptions, profileName: string): {
+  serverUrl: string;
+  source: "flag" | "profile" | "lockfile" | "env";
+} {
   if (options.url?.trim()) {
-    return normalizeServerUrl(options.url);
+    return { serverUrl: safeNormalizeServerUrl(options.url), source: "flag" };
+  }
+  if (options.profile?.trim()) {
+    const explicit = getActiveProfile(options.profile);
+    if (explicit?.serverUrl) {
+      return { serverUrl: safeNormalizeServerUrl(explicit.serverUrl), source: "profile" };
+    }
+  }
+  const detected = findLockfileUpwards();
+  if (detected?.lockfile.serverUrl) {
+    return { serverUrl: safeNormalizeServerUrl(detected.lockfile.serverUrl), source: "lockfile" };
   }
   const existing = getActiveProfile(profileName);
   if (existing?.serverUrl) {
-    return existing.serverUrl;
+    return { serverUrl: safeNormalizeServerUrl(existing.serverUrl), source: "profile" };
   }
   const envUrl = process.env.FELLOW_SERVER_URL?.trim();
   if (envUrl) {
-    return normalizeServerUrl(envUrl);
+    return { serverUrl: safeNormalizeServerUrl(envUrl), source: "env" };
   }
-  throw new Error(
-    "서버 URL이 필요합니다. 'fellow login --url https://your-fellow-server' 형식으로 실행하세요.",
+  throw new FellowCliError(
+    "E_INTERACTION_REQUIRED",
+    "로그인할 Fellow 서버 URL을 감지하지 못했습니다.",
+    {
+      hint: "'fellow login --url https://your-fellow-server' 로 지정하거나 .fellow/lock.json 이 있는 프로젝트에서 실행하세요.",
+    },
+  );
+}
+
+/**
+ * 프로필, 프로젝트 `.fellow/lock.json`, CI `FELLOW_TOKEN` 환경변수에서 인증 HTTP 클라이언트를 구성합니다.
+ */
+export function resolveAuthContext(params: {
+  profile?: string;
+  projectRoot?: string;
+} = {}): AuthContext {
+  const explicitProfile = params.profile?.trim() || process.env.FELLOW_PROFILE?.trim();
+  if (explicitProfile) {
+    const profile = getActiveProfile(explicitProfile);
+    if (!profile) {
+      throw new FellowCliError(
+        "E_AUTH_REQUIRED",
+        `등록된 프로필 '${explicitProfile}' 을(를) 찾을 수 없습니다.`,
+        { hint: "'fellow login --url <서버URL> --profile <이름>' 을 먼저 실행하세요." },
+      );
+    }
+    return {
+      profileName: profile.name,
+      serverUrl: profile.serverUrl,
+      client: new FellowHttpClient({
+        serverUrl: profile.serverUrl,
+        profileName: profile.name,
+        clientId: profile.clientId,
+      }),
+    };
+  }
+
+  const lockfile = params.projectRoot
+    ? loadLockfile(params.projectRoot)
+    : findLockfileUpwards()?.lockfile ?? null;
+  const { defaultProfile, profiles } = listProfiles();
+
+  if (lockfile?.serverUrl) {
+    const normalizedLockUrl = safeNormalizeServerUrl(lockfile.serverUrl);
+    const matchingDefault = profiles.find(
+      (p) => p.name === defaultProfile && safeNormalizeServerUrl(p.serverUrl) === normalizedLockUrl,
+    );
+    const matchingAny =
+      matchingDefault ??
+      profiles.find((p) => safeNormalizeServerUrl(p.serverUrl) === normalizedLockUrl);
+    if (matchingAny) {
+      return {
+        profileName: matchingAny.name,
+        serverUrl: matchingAny.serverUrl,
+        client: new FellowHttpClient({
+          serverUrl: matchingAny.serverUrl,
+          profileName: matchingAny.name,
+          clientId: matchingAny.clientId,
+        }),
+      };
+    }
+  }
+
+  const active = getActiveProfile();
+  if (active) {
+    return {
+      profileName: active.name,
+      serverUrl: active.serverUrl,
+      client: new FellowHttpClient({
+        serverUrl: active.serverUrl,
+        profileName: active.name,
+        clientId: active.clientId,
+      }),
+    };
+  }
+
+  const envToken = process.env.FELLOW_TOKEN?.trim();
+  const ciServerUrl = lockfile?.serverUrl ?? process.env.FELLOW_SERVER_URL?.trim();
+  if (envToken && ciServerUrl) {
+    const normalized = safeNormalizeServerUrl(ciServerUrl);
+    return {
+      profileName: "env",
+      serverUrl: normalized,
+      client: new FellowHttpClient({
+        serverUrl: normalized,
+        profileName: "env",
+      }),
+    };
+  }
+
+  throw new FellowCliError(
+    "E_AUTH_REQUIRED",
+    "등록된 Fellow 프로필이 없습니다.",
+    {
+      hint: "'fellow login --url <서버URL>' 을 실행하거나 FELLOW_TOKEN 및 FELLOW_SERVER_URL 을 설정하세요.",
+    },
   );
 }
 
 export async function runLoginCommand(options: LoginCommandOptions): Promise<void> {
-  const profileName = options.profile?.trim() || process.env.FELLOW_PROFILE?.trim() || DEFAULT_PROFILE_NAME;
-  const serverUrl = resolveTargetServerUrl(options, profileName);
+  const format = resolveOutputFormat(options);
+  const profileName =
+    options.profile?.trim() || process.env.FELLOW_PROFILE?.trim() || DEFAULT_PROFILE_NAME;
+  const { serverUrl, source } = resolveTargetServerUrl(options, profileName);
 
   // 비대화형 PAT 로그인 경로
   if (options.token !== undefined) {
     const token = options.token.trim();
     if (!token) {
-      throw new Error("--token 값이 비어 있습니다.");
+      throw new FellowCliError("E_VALIDATION_FAILED", "--token 값이 비어 있습니다.");
     }
     const me = await verifyBearerTokenMe({ serverUrl, accessToken: token });
     await saveToken(profileName, {
@@ -218,14 +351,42 @@ export async function runLoginCommand(options: LoginCommandOptions): Promise<voi
       userEmail: me.email,
       setAsDefault: true,
     });
+
+    if (format === "json") {
+      printJson({
+        ok: true,
+        authType: "pat",
+        profile: profileName,
+        serverUrl,
+        serverUrlSource: source,
+        user: {
+          id: me.id,
+          email: me.email,
+          displayName: me.displayName,
+          role: me.role,
+        },
+      });
+      return;
+    }
+
     console.log(pc.green("✓ 로그인 완료 (PAT)"));
     console.log(`  프로필: ${pc.bold(profileName)}`);
-    console.log(`  서버:   ${serverUrl}`);
+    console.log(`  서버:   ${serverUrl}${source === "lockfile" ? pc.dim(" (.fellow/lock.json 자동 감지)") : ""}`);
     console.log(`  계정:   ${me.displayName} <${me.email}>`);
     return;
   }
 
-  // 브라우저 OAuth 2.1 + PKCE S256 로그인 경로
+  // 에이전트·CI 환경에서 브라우저 대기 멈춤을 방지합니다.
+  if (format === "json" || !process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new FellowCliError(
+      "E_INTERACTION_REQUIRED",
+      "비대화형 환경에서는 브라우저 OAuth 로그인을 수행할 수 없습니다.",
+      {
+        hint: "'fellow login --url <서버URL> --token <PAT>' 또는 FELLOW_TOKEN 환경변수를 사용하세요.",
+      },
+    );
+  }
+
   const metadata = await discoverOAuthMetadata(serverUrl);
   const registrationEndpoint = metadata.registration_endpoint ?? `${serverUrl}/oauth/register`;
   const authorizationEndpoint = metadata.authorization_endpoint ?? `${serverUrl}/oauth/authorize`;
@@ -293,10 +454,12 @@ export async function runLoginCommand(options: LoginCommandOptions): Promise<voi
 }
 
 export async function runLogoutCommand(options: LogoutCommandOptions): Promise<void> {
+  const format = resolveOutputFormat(options);
   const profile = getActiveProfile(options.profile);
   const profileName = options.profile?.trim() || profile?.name || DEFAULT_PROFILE_NAME;
 
   const resolved = await resolveToken(profileName);
+  let revokedOnServer = false;
   if (resolved?.source === "keychain" && profile?.serverUrl) {
     try {
       let revocationEndpoint = `${profile.serverUrl}/oauth/revoke`;
@@ -318,13 +481,27 @@ export async function runLogoutCommand(options: LogoutCommandOptions): Promise<v
           token: resolved.record.refreshToken,
         });
       }
+      revokedOnServer = true;
     } catch {
-      // 오프라인 또는 이미 만료된 토큰이어도 로컬 키체인 정리를 계속 진행합니다.
-      console.error(pc.yellow("안내: 서버 토큰 폐기 요청에 실패했습니다. 로컬 키체인 항목만 삭제합니다."));
+      if (format === "text") {
+        console.error(
+          pc.yellow("안내: 서버 토큰 폐기 요청에 실패했습니다. 로컬 키체인 항목만 삭제합니다."),
+        );
+      }
     }
   }
 
   await deleteToken(profileName);
+  if (format === "json") {
+    printJson({
+      ok: true,
+      profile: profileName,
+      revokedOnServer,
+      envTokenPresent: resolved?.source === "env",
+    });
+    return;
+  }
+
   console.log(pc.green(`✓ 프로필 '${profileName}' 의 저장된 인증 토큰을 삭제했습니다.`));
   if (resolved?.source === "env") {
     console.log(pc.dim("  참고: FELLOW_TOKEN 환경변수는 현재 셸에서 별도로 해제해야 합니다."));
@@ -332,41 +509,28 @@ export async function runLogoutCommand(options: LogoutCommandOptions): Promise<v
 }
 
 export async function runWhoamiCommand(options: WhoamiCommandOptions): Promise<void> {
-  const profile = getActiveProfile(options.profile);
-  if (!profile) {
-    throw new Error("등록된 프로필이 없습니다. 'fellow login --url <서버URL>' 을 먼저 실행하세요.");
-  }
+  const format = resolveOutputFormat(options);
+  const auth = resolveAuthContext({ profile: options.profile });
+  const me = await auth.client.getMe();
 
-  const client = new FellowHttpClient({
-    serverUrl: profile.serverUrl,
-    profileName: profile.name,
-    clientId: profile.clientId,
-  });
-  const me = await client.getMe();
-
-  if (options.json) {
-    console.log(
-      JSON.stringify(
-        {
-          profile: profile.name,
-          serverUrl: profile.serverUrl,
-          user: {
-            id: me.id,
-            email: me.email,
-            displayName: me.displayName,
-            title: me.title,
-            role: me.role,
-          },
-        },
-        null,
-        2,
-      ),
-    );
+  if (format === "json") {
+    printJson({
+      ok: true,
+      profile: auth.profileName,
+      serverUrl: auth.serverUrl,
+      user: {
+        id: me.id,
+        email: me.email,
+        displayName: me.displayName,
+        title: me.title,
+        role: me.role,
+      },
+    });
     return;
   }
 
-  console.log(`${pc.bold("프로필:")} ${profile.name}`);
-  console.log(`${pc.bold("서버:")}   ${profile.serverUrl}`);
+  console.log(`${pc.bold("프로필:")} ${auth.profileName}`);
+  console.log(`${pc.bold("서버:")}   ${auth.serverUrl}`);
   console.log(`${pc.bold("이름:")}   ${me.displayName}`);
   console.log(`${pc.bold("이메일:")} ${me.email}`);
   if (me.role) {
@@ -374,8 +538,13 @@ export async function runWhoamiCommand(options: WhoamiCommandOptions): Promise<v
   }
 }
 
-export function runProfileListCommand(): void {
+export function runProfileListCommand(options: OutputOptionInput = {}): void {
+  const format = resolveOutputFormat(options);
   const { defaultProfile, profiles } = listProfiles();
+  if (format === "json") {
+    printJson({ ok: true, defaultProfile: defaultProfile ?? null, profiles });
+    return;
+  }
   if (profiles.length === 0) {
     console.log(pc.dim("등록된 프로필이 없습니다. 'fellow login --url <서버URL>' 로 추가하세요."));
     return;
@@ -387,7 +556,12 @@ export function runProfileListCommand(): void {
   }
 }
 
-export function runProfileUseCommand(name: string): void {
+export function runProfileUseCommand(name: string, options: OutputOptionInput = {}): void {
+  const format = resolveOutputFormat(options);
   const profile = setDefaultProfile(name);
+  if (format === "json") {
+    printJson({ ok: true, defaultProfile: profile.name, profile });
+    return;
+  }
   console.log(pc.green(`✓ 기본 프로필이 '${profile.name}' (${profile.serverUrl}) 으로 변경되었습니다.`));
 }

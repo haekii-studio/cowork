@@ -1,7 +1,7 @@
 {
   "name": "@fellow/cli",
   "version": "0.1.0",
-  "description": "Fellow CLI — XState v5 workflow harness and knowledge base client",
+  "description": "Fellow CLI — 표준 Skill·Rule·MCP 배포 및 지식베이스 클라이언트",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"
@@ -11,7 +11,6 @@
   },
   "files": [
     "dist",
-    "packs",
     "README.md"
   ],
   "scripts": {
@@ -19,13 +18,11 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+    "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test"
   },
   "dependencies": {
     "commander": "^13.1.0",
     "picocolors": "^1.1.1",
-    "tinyglobby": "^0.2.12",
-    "xstate": "^5.19.2",
     "yaml": "^2.7.0",
     "zod": "^3.24.2"
   },

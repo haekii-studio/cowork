@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -73,12 +73,15 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
 function runFellow(
   args: string[],
   envOverrides: Record<string, string | undefined>,
+  cwd: string = cliRoot,
 ): Promise<{ status: number; stdout: string; stderr: string }> {
   const useDist = existsSync(distBinPath);
   const runnerArgs = useDist ? [distBinPath, ...args] : ["--import", tsxLoaderUrl, srcBinPath, ...args];
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.FELLOW_TOKEN;
   delete env.FELLOW_PROFILE;
+  delete env.FELLOW_SERVER_URL;
+  delete env.FELLOW_PROJECT;
   for (const [k, v] of Object.entries(envOverrides)) {
     if (v === undefined) {
       delete env[k];
@@ -89,7 +92,7 @@ function runFellow(
   // spawnSync 를 쓰면 같은 프로세스 안의 mock HTTP 서버 이벤트 루프가 막히므로 비동기 spawn 을 사용합니다.
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, runnerArgs, {
-      cwd: cliRoot,
+      cwd,
       env,
       shell: false,
       windowsHide: true,
@@ -135,7 +138,13 @@ beforeAll(async () => {
         token_endpoint: `${baseUrl}/oauth/token`,
         revocation_endpoint: `${baseUrl}/oauth/revoke`,
         registration_endpoint: `${baseUrl}/oauth/register`,
-        scopes_supported: ["identity:read", "ontology:read", "ontology:propose", "ontology:write"],
+        scopes_supported: [
+          "identity:read",
+          "ontology:read",
+          "ontology:propose",
+          "ontology:write",
+          "catalog:read",
+        ],
       });
       return;
     }
@@ -569,5 +578,62 @@ describe("OAuth 2.1 PKCE, auto-refresh, profiles, and KB API", () => {
     expect(envWhoami.status).toBe(0);
     expect(envWhoami.stdout).toContain("dev@example.com");
     expect(envWhoami.stdout).not.toContain(ENV_OVERRIDE_TOKEN);
+  });
+
+  it(".fellow/lock.json serverUrl 자동 감지 로그인, -o json, 닫힌 에러 코드를 반환한다", async () => {
+    const configDir = createTempConfigDir();
+    const projectDir = createTempConfigDir();
+    const env = {
+      FELLOW_CONFIG_DIR: configDir,
+      FELLOW_TOKEN_STORE_MODE: "file",
+    };
+
+    // 미인증 상태 -o json -> E_AUTH_REQUIRED
+    const unauthRes = await runFellow(["whoami", "-o", "json"], env, projectDir);
+    expect(unauthRes.status).toBe(1);
+    const unauthJson = JSON.parse(unauthRes.stdout) as { ok: boolean; error: { code: string } };
+    expect(unauthJson.ok).toBe(false);
+    expect(unauthJson.error.code).toBe("E_AUTH_REQUIRED");
+
+    // 비대화형 -o json 로그인(URL 없음) -> E_INTERACTION_REQUIRED
+    const noUrlRes = await runFellow(["login", "-o", "json"], env, projectDir);
+    expect(noUrlRes.status).toBe(1);
+    const noUrlJson = JSON.parse(noUrlRes.stdout) as { ok: boolean; error: { code: string } };
+    expect(noUrlJson.ok).toBe(false);
+    expect(noUrlJson.error.code).toBe("E_INTERACTION_REQUIRED");
+
+    // .fellow/lock.json serverUrl 자동 감지 + PAT 로그인 -o json
+    mkdirSync(path.join(projectDir, ".fellow"), { recursive: true });
+    writeFileSync(
+      path.join(projectDir, ".fellow", "lock.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        serverUrl: baseUrl,
+        project: "demo-app",
+        targets: ["antigravity"],
+        entries: {},
+        updatedAt: "2027-01-02T00:00:00.000Z",
+      }),
+      "utf8",
+    );
+
+    const browserInJson = await runFellow(["login", "-o", "json"], env, projectDir);
+    expect(browserInJson.status).toBe(1);
+    expect(JSON.parse(browserInJson.stdout).error.code).toBe("E_INTERACTION_REQUIRED");
+
+    const autoLoginRes = await runFellow(
+      ["login", "--token", VALID_PAT, "-o", "json"],
+      env,
+      projectDir,
+    );
+    expect(autoLoginRes.status).toBe(0);
+    const autoLoginJson = JSON.parse(autoLoginRes.stdout) as {
+      ok: boolean;
+      serverUrl: string;
+      serverUrlSource: string;
+    };
+    expect(autoLoginJson.ok).toBe(true);
+    expect(autoLoginJson.serverUrl).toBe(baseUrl);
+    expect(autoLoginJson.serverUrlSource).toBe("lockfile");
   });
 });

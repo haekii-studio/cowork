@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { FellowCliError } from "../core/errors.js";
 import {
   getDefaultTokenBackend,
   isTokenExpired,
@@ -14,6 +15,7 @@ export const DEFAULT_OAUTH_SCOPES = [
   "ontology:read",
   "ontology:propose",
   "ontology:write",
+  "catalog:read",
 ] as const;
 
 export const DEFAULT_OAUTH_SCOPE_STRING = DEFAULT_OAUTH_SCOPES.join(" ");
@@ -146,6 +148,206 @@ export interface KnowledgeProposalView {
   afterPatch: Record<string, unknown>;
   reason: string;
   sourceChannel: string;
+  createdAt: string;
+}
+
+export interface CatalogItemSummaryDto {
+  id: string;
+  itemType: "guide" | "skill" | "mcp" | "bundle" | "app";
+  slug: string;
+  canonicalKey: string;
+  title: string;
+  description: string;
+  visibility: "public" | "org_private";
+  origin: "local" | "synced";
+  audience: string;
+  runtime: string;
+  status: string;
+  version: string;
+  tags: string[];
+  updatedAt: string;
+}
+
+export interface CatalogItemDetailDto extends CatalogItemSummaryDto {
+  spec: Record<string, unknown>;
+  contentBody: string | null;
+  files: Array<{
+    relPath: string;
+    contentHash: string;
+    blobSha256: string | null;
+    mimeType: string;
+    sizeBytes: number;
+    isBinary: boolean;
+    executable: boolean;
+    lineCount: number;
+    downloadUrl: string;
+    updatedAt: string;
+  }>;
+  createdAt: string;
+}
+
+export interface PulledContextFileDto {
+  path: string;
+  content?: string;
+  contentBase64?: string;
+  downloadUrl?: string;
+  sha256: string;
+  mimeType: string;
+  sizeBytes: number;
+  isBinary: boolean;
+  executable: boolean;
+}
+
+export interface PulledContextItemDto {
+  canonicalKey: string;
+  itemType: "guide" | "skill";
+  deliveryHint?: "skill" | "agents_routed";
+  slug: string;
+  title: string;
+  description: string;
+  version: string;
+  targetPath: string;
+  baseHash: string;
+  files: PulledContextFileDto[];
+}
+
+export interface PullContextResponseDto {
+  projectSlug: string;
+  items: PulledContextItemDto[];
+  agentsManagedBlock: string;
+  lockFilePath: string;
+  lockEntries: Record<
+    string,
+    {
+      delivery: "guide" | "skill";
+      deliveryHint?: "skill" | "agents_routed";
+      targetPath: string;
+      version: string;
+      baseHash: string;
+      mode: "tracked" | "frozen";
+      syncedAt: string;
+    }
+  >;
+  migrationWarnings?: string[];
+}
+
+export interface RecommendContextResponseDto {
+  recommendations: Array<{
+    canonicalKey: string;
+    itemType: string;
+    runtime: string;
+    slug: string;
+    title: string;
+    description: string;
+    version: string;
+    targetPath: string;
+    tags: string[];
+    reason: string;
+    score: number;
+  }>;
+}
+
+export interface DriftCheckItemRequestDto {
+  canonicalKey: string;
+  version: string;
+  baseHash: string;
+  observedHash?: string | null;
+  mode?: "tracked" | "frozen";
+  targetPath?: string;
+}
+
+export interface DriftCheckResponseDto {
+  checkedAt: string;
+  summary: {
+    up_to_date: number;
+    outdated: number;
+    drifted: number;
+    frozen: number;
+  };
+  items: Array<{
+    canonicalKey: string;
+    itemType: string;
+    title: string;
+    targetPath: string;
+    status: "up_to_date" | "outdated" | "drifted" | "frozen";
+    mode: "tracked" | "frozen";
+    frozenReason: string | null;
+    lockedVersion: string;
+    latestVersion: string;
+    baseHash: string;
+    observedHash: string | null;
+    latestHash: string | null;
+    changelog: string | null;
+    suggestedActions: string[];
+    migrationWarning?: string | null;
+    migratedTargetPath?: string | null;
+  }>;
+}
+
+export interface FreezeContextResponseDto {
+  canonicalKey: string;
+  mode: "tracked" | "frozen";
+  frozenReason: string | null;
+  driftStatus: "up_to_date" | "outdated" | "drifted" | "frozen";
+}
+
+export interface PublishRevisionRequestDto {
+  version: string;
+  changelog: string;
+  title?: string;
+  description?: string;
+  visibility?: "public" | "org_private";
+  audience?: "dev" | "ops" | "docs" | "all";
+  runtime?: "workspace" | "assistant" | "universal";
+  tags?: string[];
+  spec?: Record<string, unknown>;
+  contentBody?: string | null;
+  files?: Array<{
+    relPath: string;
+    content?: string;
+    contentBase64?: string;
+    mimeType?: string;
+    isBinary?: boolean;
+    executable?: boolean;
+  }>;
+  status?: "verified" | "inferred" | "needs-review";
+}
+
+export interface CatalogRevisionViewDto {
+  id: string;
+  catalogItemId: string;
+  revisionNo: number;
+  version: string;
+  contentHash: string;
+  contentBody: string | null;
+  files: Array<Record<string, unknown>>;
+  changelog: string;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface CreateCatalogProposalRequestDto {
+  canonicalKey: string;
+  sourceProjectId?: string | null;
+  baseVersion: string;
+  proposedContentBody?: string | null;
+  proposedFiles?: Array<{
+    relPath: string;
+    content?: string;
+    contentBase64?: string;
+    mimeType?: string;
+    isBinary?: boolean;
+    executable?: boolean;
+  }>;
+  summary: string;
+}
+
+export interface CreatedCatalogProposalDto {
+  id: string;
+  canonicalKey: string;
+  baseVersion: string;
+  summary: string;
+  status: "pending" | "approved" | "rejected";
   createdAt: string;
 }
 
@@ -438,15 +640,19 @@ export class FellowHttpClient {
     return nextRecord;
   }
 
-  private async requestJson<T>(
+  private async requestWithAuth(
     method: "GET" | "POST" | "PATCH" | "DELETE",
     apiPath: string,
-    body?: unknown,
-  ): Promise<T> {
+    options: { body?: unknown; accept?: string } = {},
+  ): Promise<{ response: Response; knownSecrets: Array<string | undefined> }> {
     const resolved = await resolveToken(this.profileName, this.tokenBackend);
     if (!resolved) {
-      throw new Error(
-        `프로필 '${this.profileName}' 의 인증 토큰이 없습니다. 'fellow login' 을 먼저 실행하거나 FELLOW_TOKEN 환경변수를 설정하세요.`,
+      throw new FellowCliError(
+        "E_AUTH_REQUIRED",
+        `프로필 '${this.profileName}' 의 인증 토큰이 없습니다.`,
+        {
+          hint: "'fellow login' 을 먼저 실행하거나 FELLOW_TOKEN 환경변수를 설정하세요.",
+        },
       );
     }
 
@@ -466,18 +672,24 @@ export class FellowHttpClient {
     const perform = async (accessToken: string): Promise<Response> => {
       const headers: Record<string, string> = {
         Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
+        Accept: options.accept ?? "application/json",
       };
       const init: RequestInit = { method, headers };
-      if (body !== undefined) {
+      if (options.body !== undefined) {
         headers["Content-Type"] = "application/json";
-        init.body = JSON.stringify(body);
+        init.body = JSON.stringify(options.body);
       }
-      return this.fetchImpl(`${this.baseUrl}${apiPath}`, init);
+      const targetUrl = apiPath.startsWith("http://") || apiPath.startsWith("https://")
+        ? apiPath
+        : `${this.baseUrl}${apiPath.startsWith("/") ? apiPath : `/${apiPath}`}`;
+      return this.fetchImpl(targetUrl, init);
     };
 
     let response = await perform(tokenRecord.accessToken);
-    const knownSecrets = [tokenRecord.accessToken, tokenRecord.refreshToken];
+    const knownSecrets: Array<string | undefined> = [
+      tokenRecord.accessToken,
+      tokenRecord.refreshToken,
+    ];
 
     if (
       response.status === 401 &&
@@ -492,10 +704,36 @@ export class FellowHttpClient {
       }
     }
 
+    return { response, knownSecrets };
+  }
+
+  private async requestJson<T>(
+    method: "GET" | "POST" | "PATCH" | "DELETE",
+    apiPath: string,
+    body?: unknown,
+  ): Promise<T> {
+    const { response, knownSecrets } = await this.requestWithAuth(method, apiPath, {
+      body,
+      accept: "application/json",
+    });
     if (!response.ok) {
       throw await parseErrorResponse(response, knownSecrets);
     }
     return (await response.json()) as T;
+  }
+
+  private async requestRaw(
+    method: "GET" | "POST",
+    apiPath: string,
+  ): Promise<Buffer> {
+    const { response, knownSecrets } = await this.requestWithAuth(method, apiPath, {
+      accept: "*/*",
+    });
+    if (!response.ok) {
+      throw await parseErrorResponse(response, knownSecrets);
+    }
+    const arrayBuffer = await response.arrayBuffer();
+    return Buffer.from(arrayBuffer);
   }
 
   getMe(): Promise<AuthMeResponse> {
@@ -544,5 +782,111 @@ export class FellowHttpClient {
       reason: dto.reason,
     };
     return this.requestJson<KnowledgeProposalView>("POST", "/api/v1/ontology/proposals", payload);
+  }
+
+  searchCatalog(params: {
+    q?: string;
+    itemType?: string;
+    project?: string;
+    size?: number;
+  } = {}): Promise<CursorSlice<CatalogItemSummaryDto>> {
+    const query = new URLSearchParams();
+    if (params.q) query.set("q", params.q);
+    if (params.itemType) query.set("itemType", params.itemType);
+    if (params.project) query.set("project", params.project);
+    if (typeof params.size === "number") query.set("size", String(params.size));
+    const qs = query.toString();
+    return this.requestJson<CursorSlice<CatalogItemSummaryDto>>(
+      "GET",
+      `/api/v1/catalog/items${qs ? `?${qs}` : ""}`,
+    );
+  }
+
+  getCatalogItem(itemType: string, slug: string): Promise<CatalogItemDetailDto> {
+    return this.requestJson<CatalogItemDetailDto>(
+      "GET",
+      `/api/v1/catalog/items/${encodeURIComponent(itemType)}/${encodeURIComponent(slug)}`,
+    );
+  }
+
+  downloadSkillFileRaw(downloadUrl: string): Promise<Buffer> {
+    return this.requestRaw("GET", downloadUrl);
+  }
+
+  recommendContext(
+    projectSlug: string,
+    body: {
+      stacks?: string[];
+      files?: string[];
+      keywords?: string[];
+      existingKeys?: string[];
+    },
+  ): Promise<RecommendContextResponseDto> {
+    return this.requestJson<RecommendContextResponseDto>(
+      "POST",
+      `/api/v1/catalog/projects/${encodeURIComponent(projectSlug)}/recommend`,
+      body,
+    );
+  }
+
+  pullContext(projectSlug: string, canonicalKeys: string[]): Promise<PullContextResponseDto> {
+    return this.requestJson<PullContextResponseDto>(
+      "POST",
+      `/api/v1/catalog/projects/${encodeURIComponent(projectSlug)}/pull`,
+      { canonicalKeys },
+    );
+  }
+
+  checkDrift(
+    projectSlug: string,
+    items: DriftCheckItemRequestDto[],
+  ): Promise<DriftCheckResponseDto> {
+    return this.requestJson<DriftCheckResponseDto>(
+      "POST",
+      `/api/v1/catalog/projects/${encodeURIComponent(projectSlug)}/drift`,
+      { items },
+    );
+  }
+
+  freezeContext(
+    projectSlug: string,
+    body: { canonicalKey: string; reason?: string; unfreeze?: boolean },
+  ): Promise<FreezeContextResponseDto> {
+    return this.requestJson<FreezeContextResponseDto>(
+      "POST",
+      `/api/v1/catalog/projects/${encodeURIComponent(projectSlug)}/freeze`,
+      body,
+    );
+  }
+
+  publishRevision(
+    itemType: string,
+    slug: string,
+    body: PublishRevisionRequestDto,
+  ): Promise<CatalogRevisionViewDto> {
+    return this.requestJson<CatalogRevisionViewDto>(
+      "POST",
+      `/api/v1/catalog/items/${encodeURIComponent(itemType)}/${encodeURIComponent(slug)}/revisions`,
+      body,
+    );
+  }
+
+  rollbackRevision(
+    itemType: string,
+    slug: string,
+    revisionNo: string,
+    body: { newVersion?: string; changelog?: string } = {},
+  ): Promise<CatalogRevisionViewDto> {
+    return this.requestJson<CatalogRevisionViewDto>(
+      "POST",
+      `/api/v1/catalog/items/${encodeURIComponent(itemType)}/${encodeURIComponent(slug)}/revisions/${encodeURIComponent(revisionNo)}/rollback`,
+      body,
+    );
+  }
+
+  createCatalogProposal(
+    body: CreateCatalogProposalRequestDto,
+  ): Promise<CreatedCatalogProposalDto> {
+    return this.requestJson<CreatedCatalogProposalDto>("POST", "/api/v1/catalog/proposals", body);
   }
 }

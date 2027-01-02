@@ -1,10 +1,10 @@
 import pc from "picocolors";
-import { FellowHttpClient } from "../infra/http-client.js";
-import { getActiveProfile } from "../infra/profiles.js";
+import { FellowCliError } from "../core/errors.js";
+import { printJson, resolveOutputFormat, type OutputOptionInput } from "../core/output.js";
+import { resolveAuthContext } from "./auth.js";
 
-export interface KbBaseOptions {
+export interface KbBaseOptions extends OutputOptionInput {
   profile?: string;
-  json?: boolean;
 }
 
 export interface KbSearchOptions extends KbBaseOptions {
@@ -22,29 +22,13 @@ export interface KbProposeOptions extends KbBaseOptions {
   reason: string;
 }
 
-function createClient(profileName?: string): { client: FellowHttpClient; profileName: string } {
-  const profile = getActiveProfile(profileName);
-  if (!profile) {
-    throw new Error(
-      "등록된 Fellow 프로필이 없습니다. 'fellow login --url <서버URL>' 을 먼저 실행하세요.",
-    );
-  }
-  return {
-    profileName: profile.name,
-    client: new FellowHttpClient({
-      serverUrl: profile.serverUrl,
-      profileName: profile.name,
-      clientId: profile.clientId,
-    }),
-  };
-}
-
 export async function runKbPinnedCommand(options: KbBaseOptions): Promise<void> {
-  const { client } = createClient(options.profile);
+  const format = resolveOutputFormat(options);
+  const { client } = resolveAuthContext({ profile: options.profile });
   const summary = await client.getPinnedSummary();
 
-  if (options.json) {
-    console.log(JSON.stringify(summary, null, 2));
+  if (format === "json") {
+    printJson({ ok: true, ...summary });
     return;
   }
 
@@ -69,14 +53,15 @@ export async function runKbSearchCommand(
   query: string | undefined,
   options: KbSearchOptions,
 ): Promise<void> {
-  const { client } = createClient(options.profile);
+  const format = resolveOutputFormat(options);
+  const { client } = resolveAuthContext({ profile: options.profile });
   const result = await client.searchEntities({
     q: query,
     namespace: options.namespace,
   });
 
-  if (options.json) {
-    console.log(JSON.stringify(result, null, 2));
+  if (format === "json") {
+    printJson({ ok: true, ...result });
     return;
   }
 
@@ -100,12 +85,13 @@ export async function runKbSearchCommand(
 }
 
 export async function runKbGetCommand(entityKey: string, options: KbGetOptions): Promise<void> {
-  const { client } = createClient(options.profile);
+  const format = resolveOutputFormat(options);
+  const { client } = resolveAuthContext({ profile: options.profile });
   const entity = await client.getEntity(entityKey);
   const impact = options.impact ? await client.getEntityImpact(entityKey) : undefined;
 
-  if (options.json) {
-    console.log(JSON.stringify(impact ? { entity, impact } : entity, null, 2));
+  if (format === "json") {
+    printJson(impact ? { ok: true, entity, impact } : { ok: true, ...entity });
     return;
   }
 
@@ -148,22 +134,29 @@ export async function runKbProposeCommand(
   entityKey: string,
   options: KbProposeOptions,
 ): Promise<void> {
+  const format = resolveOutputFormat(options);
   const kind = options.kind ?? "update";
   if (kind !== "create" && kind !== "update" && kind !== "supersede") {
-    throw new Error("--kind 는 create, update, supersede 중 하나여야 합니다.");
+    throw new FellowCliError(
+      "E_VALIDATION_FAILED",
+      "--kind 는 create, update, supersede 중 하나여야 합니다.",
+    );
   }
 
   let parsedPatch: unknown;
   try {
     parsedPatch = JSON.parse(options.patch);
   } catch {
-    throw new Error("--patch 는 유효한 JSON 객체 문자열이어야 합니다.");
+    throw new FellowCliError(
+      "E_VALIDATION_FAILED",
+      "--patch 는 유효한 JSON 객체 문자열이어야 합니다.",
+    );
   }
   if (typeof parsedPatch !== "object" || parsedPatch === null || Array.isArray(parsedPatch)) {
-    throw new Error("--patch 는 JSON 객체({ ... })여야 합니다.");
+    throw new FellowCliError("E_VALIDATION_FAILED", "--patch 는 JSON 객체({ ... })여야 합니다.");
   }
 
-  const { client } = createClient(options.profile);
+  const { client } = resolveAuthContext({ profile: options.profile });
   const proposal = await client.createProposal({
     entityKey,
     domainGroup: options.domain,
@@ -172,8 +165,8 @@ export async function runKbProposeCommand(
     reason: options.reason,
   });
 
-  if (options.json) {
-    console.log(JSON.stringify(proposal, null, 2));
+  if (format === "json") {
+    printJson({ ok: true, ...proposal });
     return;
   }
 
