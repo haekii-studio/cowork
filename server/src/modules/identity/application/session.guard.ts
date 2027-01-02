@@ -59,7 +59,7 @@ export class AuthGuard implements CanActivate {
     );
     if (
       requiredScope &&
-      principal.authType === "pat" &&
+      (principal.authType === "pat" || principal.authType === "oauth") &&
       !principal.scopes.includes(requiredScope)
     ) {
       throw new BusinessException(IdentityErrorCode.INSUFFICIENT_SCOPE);

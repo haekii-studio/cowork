@@ -47,10 +47,22 @@ program
   .option("--url <url>", "Fellow 서버 URL")
   .option("--targets <list>", "배치 어댑터 목록 (antigravity,claude,cursor,codex,mcp)")
   .option("--profile <name>", "기본 서버 URL을 가져올 프로필 이름")
+  .option("--register", "서버에 프로젝트가 없으면 자동 등록")
+  .option("--name <name>", "--register 시 프로젝트 표시 이름")
+  .option("--visibility <vis>", "--register 시 공개 범위 (public | private | internal)")
   .option("--json", "JSON 형식으로 출력")
   .action(
-    (opts: { project?: string; url?: string; targets?: string; profile?: string; json?: boolean }) => {
-      runInitCommand(withGlobalOutput(opts));
+    async (opts: {
+      project?: string;
+      url?: string;
+      targets?: string;
+      profile?: string;
+      register?: boolean;
+      name?: string;
+      visibility?: "public" | "private" | "internal";
+      json?: boolean;
+    }) => {
+      await runInitCommand(withGlobalOutput(opts));
     },
   );
 

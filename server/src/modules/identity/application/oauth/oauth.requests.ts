@@ -13,13 +13,14 @@ export const oauthScopeSchema = z.enum([
   "ontology:write",
   "projects:write",
   "catalog:read",
+  "catalog:write",
   "mcp:read",
 ]);
 
 export class OAuthAuthorizeDecideRequest extends createZodDto(
   z.object({
     clientId: z.string().trim().min(4).max(120),
-    scopes: z.array(oauthScopeSchema).min(1).max(12),
+    scopes: z.array(oauthScopeSchema).min(1).max(15),
     codeChallenge: z.string().trim().min(43).max(128),
     codeChallengeMethod: z.literal("S256").default("S256"),
     redirectUri: z.string().trim().min(1).max(500).optional(),

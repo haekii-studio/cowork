@@ -11,19 +11,25 @@ import {
   saveLockfile,
 } from "../core/lockfile.js";
 import { printJson, resolveOutputFormat, type OutputOptionInput } from "../core/output.js";
+import { FellowHttpError } from "../infra/http-client.js";
 import { getActiveProfile, normalizeServerUrl } from "../infra/profiles.js";
+import { resolveAuthContext } from "./auth.js";
 
 export interface InitCommandOptions extends OutputOptionInput {
   project?: string;
   url?: string;
   targets?: string;
   profile?: string;
+  register?: boolean;
+  name?: string;
+  visibility?: "public" | "private" | "internal";
 }
 
 /**
  * 프로젝트 `.fellow/lock.json`에 비비밀 메타데이터(serverUrl·project·targets)를 초기화합니다.
+ * `--register` 지정 시 서버 프로젝트 존재 여부를 확인하고 없으면 자동 등록합니다.
  */
-export function runInitCommand(options: InitCommandOptions): void {
+export async function runInitCommand(options: InitCommandOptions): Promise<void> {
   const format = resolveOutputFormat(options);
   const projectRoot = resolveProjectRoot();
   const existing = loadLockfile(projectRoot);
@@ -67,6 +73,33 @@ export function runInitCommand(options: InitCommandOptions): void {
 
   const lockPath = saveLockfile(projectRoot, lockfile);
 
+  let registeredStatus: "existing" | "created" | "skipped" = "skipped";
+  if (options.register) {
+    if (!project) {
+      throw new FellowCliError(
+        "E_VALIDATION_FAILED",
+        "서버에 등록할 프로젝트 슬러그를 결정할 수 없습니다.",
+        { hint: "--project <slug> 옵션을 지정하세요." },
+      );
+    }
+    const auth = resolveAuthContext({ profile: options.profile, projectRoot });
+    try {
+      await auth.client.getProject(project);
+      registeredStatus = "existing";
+    } catch (err) {
+      if (err instanceof FellowHttpError && err.status === 404) {
+        await auth.client.createProject({
+          slug: project,
+          name: options.name?.trim() || project,
+          visibility: options.visibility ?? "public",
+        });
+        registeredStatus = "created";
+      } else {
+        throw err;
+      }
+    }
+  }
+
   if (format === "json") {
     printJson({
       ok: true,
@@ -77,6 +110,7 @@ export function runInitCommand(options: InitCommandOptions): void {
       project: lockfile.project ?? null,
       serverUrl: lockfile.serverUrl ?? null,
       targets: lockfile.targets,
+      registered: registeredStatus,
     });
     return;
   }
@@ -91,4 +125,9 @@ export function runInitCommand(options: InitCommandOptions): void {
     console.log(`  서버 URL:      ${lockfile.serverUrl}`);
   }
   console.log(`  어댑터 타깃:   ${lockfile.targets.join(", ")}`);
+  if (options.register) {
+    console.log(
+      `  서버 등록:     ${registeredStatus === "created" ? "신규 등록됨" : "기존 프로젝트 확인됨"}`,
+    );
+  }
 }

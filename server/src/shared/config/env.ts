@@ -152,6 +152,19 @@ export function getEnv(): AppEnv {
         "./.den-blobs",
       ]);
     }
+    if (
+      normalized.DATABASE_URL === undefined &&
+      (normalized.POSTGRES_USER ??
+        normalized.POSTGRES_PASSWORD ??
+        normalized.POSTGRES_DB ??
+        normalized.POSTGRES_PORT) !== undefined
+    ) {
+      const pgUser = normalized.POSTGRES_USER ?? "fellow";
+      const pgPass = normalized.POSTGRES_PASSWORD ?? "fellow_dev_password_change_me";
+      const pgDb = normalized.POSTGRES_DB ?? "fellow";
+      const pgPort = normalized.POSTGRES_PORT ?? "5432";
+      normalized.DATABASE_URL = `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPass)}@localhost:${pgPort}/${encodeURIComponent(pgDb)}`;
+    }
     cachedEnv = envSchema.parse(normalized);
   }
   return cachedEnv;

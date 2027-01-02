@@ -9,7 +9,10 @@ import {
 import { emitSessionRevoked } from "../src/shared/security/session-revocation.bus";
 import { parseDeviceAgent } from "../src/modules/identity/domain/session/device-agent.policy";
 import { AuthGuard } from "../src/modules/identity/application/session.guard";
-import type { AuthPrincipal, IdentityFacade } from "../src/modules/identity/identity.facade";
+import { IdentityErrorCode } from "../src/modules/identity/application/identity.error-code";
+import { IdentityFacadeImpl } from "../src/modules/identity/application/identity.facade.impl";
+import { REQUIRED_SCOPE_KEY } from "../src/modules/identity/application/auth.decorators";
+import type { AuthPrincipal, IdentityFacade, OAuthAccessContext } from "../src/modules/identity/identity.facade";
 import { HmacSessionSigner } from "../src/modules/identity/infrastructure/hmac-session-signer";
 import { InMemoryWsTicketStore } from "../src/modules/identity/infrastructure/in-memory-ws-ticket.store";
 
@@ -169,6 +172,92 @@ describe("데스크톱 Bearer 세션 · 단기 WS 티켓 · 알림 버스", () =
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(authenticateBearerToken).toHaveBeenCalledWith("fellow_ses_fake.sig", "127.0.0.1");
     expect(request.principal).toBe(principal);
+  });
+
+  it("AuthGuard는 authType이 oauth인 주체에도 @RequireScope를 검증한다", async () => {
+    const basePrincipal: AuthPrincipal = {
+      userId: "user-oauth",
+      email: "oauth@example.org",
+      displayName: "OAuth User",
+      role: "member",
+      authType: "oauth",
+      oauthClientId: "fellow_mcp_123",
+      scopes: ["catalog:read"],
+      allowedProjectIds: null,
+    };
+    const reflector = {
+      getAllAndOverride: vi.fn().mockImplementation((key: string) =>
+        key === REQUIRED_SCOPE_KEY ? "catalog:write" : undefined,
+      ),
+    } as unknown as Reflector;
+
+    const deniedIdentity = {
+      authenticateBearerToken: vi.fn().mockResolvedValue(basePrincipal),
+    } as unknown as IdentityFacade;
+    const deniedGuard = new AuthGuard(deniedIdentity, reflector);
+    const deniedCtx = createHttpContext({ authorization: "Bearer den_oa_no_write" });
+    await expect(deniedGuard.canActivate(deniedCtx.context)).rejects.toMatchObject({
+      errorCode: IdentityErrorCode.INSUFFICIENT_SCOPE,
+    });
+
+    const allowedIdentity = {
+      authenticateBearerToken: vi.fn().mockResolvedValue({
+        ...basePrincipal,
+        scopes: ["catalog:read", "catalog:write"],
+      }),
+    } as unknown as IdentityFacade;
+    const allowedGuard = new AuthGuard(allowedIdentity, reflector);
+    const allowedCtx = createHttpContext({ authorization: "Bearer den_oa_with_write" });
+    await expect(allowedGuard.canActivate(allowedCtx.context)).resolves.toBe(true);
+  });
+
+  it("IdentityFacadeImpl.authenticateBearerToken은 OAuth 액세스 토큰을 AuthPrincipal로 변환하고 허용 스코프만 남긴다", async () => {
+    const oauthCtx: OAuthAccessContext = {
+      tokenId: "tok-1",
+      grantId: "gr-1",
+      clientId: "fellow_mcp_cli",
+      appSlug: "fellow-cli",
+      userId: "user-1",
+      email: "dev@example.org",
+      displayName: "개발자",
+      title: "Engineer",
+      role: "owner",
+      roleIds: ["r-1"],
+      roles: ["owner"],
+      permissions: ["knowledge.write"],
+      primaryTeamId: null,
+      primaryTeamSlug: null,
+      teamIds: [],
+      groups: ["owner"],
+      scopes: ["identity:read", "catalog:read", "catalog:write", "projects:write", "files:read"],
+      allowedProjectIds: ["11111111-1111-4111-8111-111111111111"],
+    };
+    const facade = new IdentityFacadeImpl(
+      { authenticateSession: vi.fn() } as never,
+      { authenticatePat: vi.fn().mockResolvedValue(null) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { verifyAccessToken: vi.fn().mockResolvedValue(oauthCtx) } as never,
+      {} as never,
+      {} as never,
+    );
+
+    const principal = await facade.authenticateBearerToken("den_oa_sample_token", "127.0.0.1");
+    expect(principal).toEqual({
+      userId: "user-1",
+      email: "dev@example.org",
+      displayName: "개발자",
+      title: "Engineer",
+      role: "owner",
+      roleIds: ["r-1"],
+      roleSlugs: ["owner"],
+      permissions: ["knowledge.write"],
+      authType: "oauth",
+      oauthClientId: "fellow_mcp_cli",
+      scopes: ["catalog:read", "catalog:write", "projects:write"],
+      allowedProjectIds: ["11111111-1111-4111-8111-111111111111"],
+    });
   });
 
   it("parseDeviceAgent는 Fellow Desktop 및 레거시 Cowork Desktop User-Agent를 OS별로 식별한다", () => {

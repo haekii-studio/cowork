@@ -76,6 +76,12 @@ export const OAUTH_SCOPE_LIST: readonly OAuthScopeMeta[] = [
     icon: "grid",
   },
   {
+    scope: "catalog:write",
+    label: "플러그인 카탈로그 · 스킬 발행 및 제안",
+    description: "로컬 원천 스킬·규칙의 새 버전을 발행하거나 개선안을 제안합니다.",
+    icon: "upload",
+  },
+  {
     scope: "mcp:read",
     label: "Remote MCP 연결",
     description: "외부 로컬 에이전트가 Fellow Remote MCP 서버(/mcp)에 연결합니다.",

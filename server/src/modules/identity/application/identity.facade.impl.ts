@@ -9,6 +9,7 @@ import type {
   OAuthAccessContext,
   OAuthScope,
   OnboardedProjectResult,
+  PatScope,
   ProjectAccessContext,
   ProjectSummary,
   ProjectVisibility,
@@ -28,6 +29,16 @@ import { PatService } from "./token/pat.service";
 
 @Injectable()
 export class IdentityFacadeImpl implements IdentityFacade {
+  private static readonly PAT_SCOPE_SET = new Set<string>([
+    "mcp:read",
+    "ontology:read",
+    "ontology:propose",
+    "ontology:write",
+    "catalog:read",
+    "catalog:write",
+    "projects:write",
+  ]);
+
   constructor(
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(PatService) private readonly patService: PatService,
@@ -43,14 +54,35 @@ export class IdentityFacadeImpl implements IdentityFacade {
     return this.patService.authenticatePat(rawToken);
   }
 
-  authenticateBearerToken(
+  async authenticateBearerToken(
     rawToken: string,
     ipAddress?: string | null,
   ): Promise<AuthPrincipal | null> {
     if (HmacSessionSigner.isBearerSessionToken(rawToken)) {
       return this.authService.authenticateSession(rawToken, ipAddress ?? null);
     }
-    return this.patService.authenticatePat(rawToken);
+    const pat = await this.patService.authenticatePat(rawToken);
+    if (pat) {
+      return pat;
+    }
+    const oauth = await this.oauthService.verifyAccessToken(rawToken);
+    if (!oauth) {
+      return null;
+    }
+    return {
+      userId: oauth.userId,
+      email: oauth.email,
+      displayName: oauth.displayName,
+      title: oauth.title,
+      role: oauth.role,
+      roleIds: oauth.roleIds,
+      roleSlugs: oauth.roles,
+      permissions: oauth.permissions,
+      authType: "oauth",
+      oauthClientId: oauth.clientId,
+      scopes: oauth.scopes.filter((s): s is PatScope => IdentityFacadeImpl.PAT_SCOPE_SET.has(s)),
+      allowedProjectIds: oauth.allowedProjectIds ? [...oauth.allowedProjectIds] : null,
+    };
   }
 
   authenticateSessionToken(

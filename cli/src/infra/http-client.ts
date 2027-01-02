@@ -16,6 +16,8 @@ export const DEFAULT_OAUTH_SCOPES = [
   "ontology:propose",
   "ontology:write",
   "catalog:read",
+  "catalog:write",
+  "projects:write",
 ] as const;
 
 export const DEFAULT_OAUTH_SCOPE_STRING = DEFAULT_OAUTH_SCOPES.join(" ");
@@ -56,6 +58,26 @@ export interface AuthMeResponse {
   title?: string;
   role?: string;
   permissions?: string[];
+}
+
+export interface ProjectViewDto {
+  id: string;
+  slug: string;
+  name: string;
+  repoSlug?: string | null;
+  ontologyProductKey?: string | null;
+  visibility: "public" | "private" | "internal";
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateProjectRequestDto {
+  slug: string;
+  name: string;
+  repoSlug?: string | null;
+  ontologyProductKey?: string | null;
+  visibility?: "public" | "private" | "internal";
 }
 
 export interface PinnedKnowledgeIndexItem {
@@ -888,5 +910,13 @@ export class FellowHttpClient {
     body: CreateCatalogProposalRequestDto,
   ): Promise<CreatedCatalogProposalDto> {
     return this.requestJson<CreatedCatalogProposalDto>("POST", "/api/v1/catalog/proposals", body);
+  }
+
+  getProject(slug: string): Promise<ProjectViewDto> {
+    return this.requestJson<ProjectViewDto>("GET", `/api/v1/projects/${encodeURIComponent(slug)}`);
+  }
+
+  createProject(body: CreateProjectRequestDto): Promise<ProjectViewDto> {
+    return this.requestJson<ProjectViewDto>("POST", "/api/v1/projects", body);
   }
 }

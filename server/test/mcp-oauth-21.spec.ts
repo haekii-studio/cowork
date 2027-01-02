@@ -300,6 +300,7 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     expect(asMeta.json().registration_endpoint).toContain("/oauth/register");
     expect(asMeta.json().scopes_supported).toContain("ontology:write");
     expect(asMeta.json().scopes_supported).toContain("projects:write");
+    expect(asMeta.json().scopes_supported).toContain("catalog:write");
 
     const prMeta = await app.inject({
       method: "GET",
@@ -309,6 +310,7 @@ describe("Phase 3 (B): Remote MCP OAuth 2.1 (PKCE · RFC 9728/8414 · RFC 7591 D
     expect(prMeta.json().resource).toContain("/mcp");
     expect(prMeta.json().scopes_supported).toContain("ontology:write");
     expect(prMeta.json().scopes_supported).toContain("projects:write");
+    expect(prMeta.json().scopes_supported).toContain("catalog:write");
 
     const prAlias = await app.inject({
       method: "GET",

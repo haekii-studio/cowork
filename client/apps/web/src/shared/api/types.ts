@@ -1187,6 +1187,7 @@ export type OAuthScope =
   | "ontology:write"
   | "projects:write"
   | "catalog:read"
+  | "catalog:write"
   | "mcp:read";
 
 export type AppAuthMode = "none" | "oauth";
