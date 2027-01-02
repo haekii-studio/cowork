@@ -1,12 +1,20 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Callout, Checkbox, SegmentedControl, Spinner } from "@haekii-studio/ui-react";
+import {
+  Badge,
+  Button,
+  Callout,
+  Checkbox,
+  Divider,
+  SegmentedControl,
+  Spinner,
+} from "@haekii-studio/ui-react";
 import { useWorkspaceBranding } from "@/shared/model/branding-sync";
 import { fellowApi, meQueryOptions } from "@/shared/api/fellow-api";
 import { ProblemDetailsError } from "@/shared/api/http";
 import type { OAuthScope } from "@/shared/api/types";
-import { OAUTH_SCOPE_MAP } from "@/shared/lib/oauth-scopes";
+import { groupOAuthScopes } from "@/shared/lib/oauth-scopes";
 import { FellowEntryBrandMark, EntryStageShell } from "@/shared/ui/entry-stage-shell";
 import { Icon } from "@/shared/ui/icon";
 
@@ -115,6 +123,8 @@ function OAuthAuthorizePage() {
     return Array.from(new Set(parsed));
   }, [clientQuery.data, search.scope]);
 
+  const scopeGroups = useMemo(() => groupOAuthScopes(requestedScopes), [requestedScopes]);
+
   const unknownScopeError = useMemo(() => {
     if (!clientQuery.data || !search.scope) return null;
     const allowedSet = new Set<string>(clientQuery.data.allowedScopes);
@@ -204,8 +214,7 @@ function OAuthAuthorizePage() {
   return (
     <EntryStageShell
       ariaLabel="외부 클라이언트 연결 승인"
-      tall
-      centerContent
+      constrained
       mobileBannerHeight={188}
       mobileOverlapClass="-mt-6"
       footer={
@@ -215,7 +224,7 @@ function OAuthAuthorizePage() {
         </div>
       }
     >
-      <header className="flex flex-col gap-1.5">
+      <header className="flex flex-col gap-1.5 shrink-0">
         <h1 className="text-[24px] leading-[32px] font-semibold tracking-[-0.025em] text-normal break-keep">
           외부 클라이언트 연결을 허용할까요?
         </h1>
@@ -234,92 +243,133 @@ function OAuthAuthorizePage() {
           <p>{fatalError}</p>
         </Callout>
       ) : clientQuery.data ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-h-0 flex-1">
           {actionError ? (
-            <Callout color="danger" size="s" role="alert">
+            <Callout color="danger" size="s" role="alert" className="shrink-0">
               <p>{actionError}</p>
             </Callout>
           ) : null}
 
-          <div className="rounded-field bg-surface-lowered px-4 py-3.5 flex flex-col gap-1">
-            <span className="text-[12px] text-quiet">연결 요청 클라이언트</span>
-            <strong className="text-[15px] font-semibold text-normal truncate">
+          <div className="rounded-field bg-surface-lowered px-3.5 py-2.5 flex flex-col gap-0.5 shrink-0">
+            <span className="text-[11.5px] text-quiet">연결 요청 클라이언트</span>
+            <strong className="text-[14.5px] font-semibold text-normal truncate">
               {clientQuery.data.name}
             </strong>
-            <span className="text-[12px] font-mono text-quiet truncate">
+            <span className="text-[11.5px] font-mono text-quiet truncate">
               {search.redirect_uri}
             </span>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-[12.5px] font-medium text-quiet">요청 권한</span>
-            <ul className="flex flex-col gap-2">
-              {requestedScopes.map((scope) => {
-                const meta = OAUTH_SCOPE_MAP[scope];
-                return (
-                  <li
-                    key={scope}
-                    className="flex items-start gap-3 rounded-field bg-surface-lowered px-3.5 py-2.5"
-                  >
-                    <span className="w-7 h-7 rounded-selector bg-surface flex items-center justify-center text-normal shrink-0 mt-0.5">
-                      <Icon name={meta?.icon ?? "shield"} variant="duotone" size={15} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-medium text-normal">
-                        {meta?.label ?? scope}
+          <div className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-3 pr-0.5">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12.5px] font-medium text-quiet">요청 권한</span>
+                <span className="text-[11.5px] text-quiet">
+                  총 {requestedScopes.length}개 · 항목을 눌러 상세 확인
+                </span>
+              </div>
+
+              <div className="rounded-field bg-surface-lowered overflow-hidden">
+                {scopeGroups.map((group, idx) => (
+                  <div key={group.id}>
+                    {idx > 0 ? <Divider decorative /> : null}
+                    <details className="group">
+                      <summary className="list-none flex items-center gap-2.5 px-3.5 py-2.5 cursor-pointer select-none [&::-webkit-details-marker]:hidden">
+                        <span className="w-7 h-7 rounded-selector bg-surface flex items-center justify-center text-normal shrink-0">
+                          <Icon name={group.icon} variant="duotone" size={15} />
+                        </span>
+                        <span className="text-[13.5px] font-medium text-normal truncate min-w-0 flex-1">
+                          {group.label}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {group.items.map((item) => (
+                            <Badge
+                              key={item.scope}
+                              size="xs"
+                              variant="filled"
+                              color={item.isWrite ? "brand" : "neutral"}
+                              shape="pill"
+                            >
+                              {item.shortLabel}
+                            </Badge>
+                          ))}
+                        </div>
+                        <Icon
+                          name="chevron-down"
+                          variant="linear"
+                          size={14}
+                          className="text-quiet shrink-0 transition-transform duration-150 group-open:rotate-180"
+                        />
+                      </summary>
+                      <div className="px-3.5 pb-3 pt-1.5 flex flex-col gap-2">
+                        {group.items.map((item) => (
+                          <div
+                            key={item.scope}
+                            className="rounded-selector bg-surface px-3 py-2 flex flex-col gap-0.5 min-w-0"
+                          >
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <span className="text-[12.5px] font-medium text-normal truncate">
+                                {item.meta.label}
+                              </span>
+                              <span className="text-[11px] font-mono text-quiet shrink-0">
+                                {item.scope}
+                              </span>
+                            </div>
+                            <p className="text-[11.5px] text-quiet leading-4">
+                              {item.meta.description}
+                            </p>
+                          </div>
+                        ))}
                       </div>
-                      <div className="text-[12px] text-quiet leading-4 mt-0.5">
-                        {meta?.description ?? scope}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    </details>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {needsProjectScope && projectsQuery.data && projectsQuery.data.length > 0 ? (
+              <div className="flex flex-col gap-2.5">
+                <span className="text-[12.5px] font-medium text-quiet">접근 허용 프로젝트</span>
+                <SegmentedControl
+                  label="접근 허용 프로젝트 범위"
+                  size="s"
+                  fit="equal"
+                  value={projectScopeMode}
+                  onValueChange={(next) => setProjectScopeMode(next as "all" | "selected")}
+                  options={[
+                    { value: "all", label: "모든 허용 프로젝트" },
+                    { value: "selected", label: "선택한 프로젝트만" },
+                  ]}
+                />
+                {projectScopeMode === "selected" ? (
+                  <div className="flex flex-col gap-2 rounded-field bg-surface-lowered px-3.5 py-2.5 max-h-48 overflow-y-auto">
+                    {projectsQuery.data.map((project) => (
+                      <label
+                        key={project.id}
+                        className="flex items-center gap-2.5 text-[13px] text-normal cursor-pointer min-w-0"
+                      >
+                        <Checkbox
+                          checked={selectedProjectIds.includes(project.id)}
+                          onChange={() => toggleProjectId(project.id)}
+                        />
+                        <span className="truncate font-medium">{project.name}</span>
+                        <span className="text-[12px] font-mono text-quiet shrink-0">
+                          {project.slug}
+                        </span>
+                      </label>
+                    ))}
+                    {selectedProjectIds.length === 0 ? (
+                      <p className="text-[12px] text-danger pt-1">
+                        최소 1개 이상의 프로젝트를 선택해 주세요.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
-          {needsProjectScope && projectsQuery.data && projectsQuery.data.length > 0 ? (
-            <div className="flex flex-col gap-2.5">
-              <span className="text-[12.5px] font-medium text-quiet">접근 허용 프로젝트</span>
-              <SegmentedControl
-                label="접근 허용 프로젝트 범위"
-                size="s"
-                fit="equal"
-                value={projectScopeMode}
-                onValueChange={(next) => setProjectScopeMode(next as "all" | "selected")}
-                options={[
-                  { value: "all", label: "모든 허용 프로젝트" },
-                  { value: "selected", label: "선택한 프로젝트만" },
-                ]}
-              />
-              {projectScopeMode === "selected" ? (
-                <div className="flex flex-col gap-2 rounded-field bg-surface-lowered px-3.5 py-2.5 max-h-48 overflow-y-auto">
-                  {projectsQuery.data.map((project) => (
-                    <label
-                      key={project.id}
-                      className="flex items-center gap-2.5 text-[13px] text-normal cursor-pointer min-w-0"
-                    >
-                      <Checkbox
-                        checked={selectedProjectIds.includes(project.id)}
-                        onChange={() => toggleProjectId(project.id)}
-                      />
-                      <span className="truncate font-medium">{project.name}</span>
-                      <span className="text-[12px] font-mono text-quiet shrink-0">
-                        {project.slug}
-                      </span>
-                    </label>
-                  ))}
-                  {selectedProjectIds.length === 0 ? (
-                    <p className="text-[12px] text-danger pt-1">
-                      최소 1개 이상의 프로젝트를 선택해 주세요.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="flex items-center gap-2.5 pt-1">
+          <div className="shrink-0 flex items-center gap-2.5 pt-1">
             <Button
               variant="filled"
               size="l"

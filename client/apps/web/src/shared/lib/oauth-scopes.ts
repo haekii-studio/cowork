@@ -94,3 +94,118 @@ export const OAUTH_SCOPE_MAP: Readonly<Record<OAuthScope, OAuthScopeMeta>> =
     OAuthScope,
     OAuthScopeMeta
   >;
+
+export interface OAuthScopeGroupItem {
+  readonly scope: OAuthScope;
+  readonly shortLabel: string;
+  readonly isWrite?: boolean;
+  readonly meta: OAuthScopeMeta;
+}
+
+export interface OAuthScopeGroup {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly items: readonly OAuthScopeGroupItem[];
+}
+
+interface OAuthScopeGroupDef {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly entries: ReadonlyArray<{
+    readonly scope: OAuthScope;
+    readonly shortLabel: string;
+    readonly isWrite?: boolean;
+  }>;
+}
+
+const OAUTH_SCOPE_GROUP_DEFS: readonly OAuthScopeGroupDef[] = [
+  {
+    id: "identity",
+    label: "프로필 · 조직",
+    icon: "user",
+    entries: [
+      { scope: "identity:read", shortLabel: "프로필" },
+      { scope: "org:read", shortLabel: "멤버·팀" },
+    ],
+  },
+  {
+    id: "ontology",
+    label: "지식베이스",
+    icon: "layers",
+    entries: [
+      { scope: "ontology:read", shortLabel: "읽기" },
+      { scope: "ontology:propose", shortLabel: "제안" },
+      { scope: "ontology:write", shortLabel: "쓰기", isWrite: true },
+    ],
+  },
+  {
+    id: "catalog",
+    label: "카탈로그 · 스킬",
+    icon: "grid",
+    entries: [
+      { scope: "catalog:read", shortLabel: "읽기" },
+      { scope: "catalog:write", shortLabel: "발행", isWrite: true },
+    ],
+  },
+  {
+    id: "projects",
+    label: "프로젝트",
+    icon: "folder",
+    entries: [{ scope: "projects:write", shortLabel: "등록", isWrite: true }],
+  },
+  {
+    id: "files",
+    label: "첨부 파일",
+    icon: "folder",
+    entries: [
+      { scope: "files:read", shortLabel: "읽기" },
+      { scope: "files:write", shortLabel: "쓰기", isWrite: true },
+    ],
+  },
+  {
+    id: "workspace",
+    label: "알림 · 캘린더",
+    icon: "bell",
+    entries: [
+      { scope: "notifications:write", shortLabel: "알림", isWrite: true },
+      { scope: "calendar:write", shortLabel: "캘린더", isWrite: true },
+    ],
+  },
+  {
+    id: "mcp",
+    label: "Remote MCP",
+    icon: "bolt",
+    entries: [{ scope: "mcp:read", shortLabel: "연결" }],
+  },
+];
+
+/**
+ * 요청된 OAuth 스코프를 도메인별 그룹으로 묶어 동의 화면에서 한눈에 보여줍니다.
+ */
+export function groupOAuthScopes(scopes: ReadonlyArray<OAuthScope>): OAuthScopeGroup[] {
+  const scopeSet = new Set<OAuthScope>(scopes);
+  const groups: OAuthScopeGroup[] = [];
+
+  for (const def of OAUTH_SCOPE_GROUP_DEFS) {
+    const items = def.entries
+      .filter((entry) => scopeSet.has(entry.scope))
+      .map((entry) => ({
+        scope: entry.scope,
+        shortLabel: entry.shortLabel,
+        isWrite: entry.isWrite,
+        meta: OAUTH_SCOPE_MAP[entry.scope],
+      }));
+    if (items.length > 0) {
+      groups.push({
+        id: def.id,
+        label: def.label,
+        icon: def.icon,
+        items,
+      });
+    }
+  }
+
+  return groups;
+}

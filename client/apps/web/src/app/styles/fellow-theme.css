@@ -860,6 +860,16 @@
   min-height: 620px;
 }
 
+.fellow-entry-card[data-constrained=""] {
+  height: min(640px, calc(100dvh - 48px));
+  max-height: min(640px, calc(100dvh - 48px));
+}
+
+.fellow-entry-card[data-constrained=""] .fellow-entry-form-pane {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .fellow-entry-art-pane {
   position: absolute;
   inset: 0 auto 0 0;

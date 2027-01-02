@@ -38,6 +38,7 @@ export function FellowEntryBrandMark({
 export interface EntryStageShellProps {
   ariaLabel: string;
   tall?: boolean;
+  constrained?: boolean;
   centerContent?: boolean;
   mobileBannerHeight?: 152 | 188 | 256;
   mobileOverlapClass?: "-mt-5" | "-mt-6";
@@ -53,6 +54,7 @@ export interface EntryStageShellProps {
 export function EntryStageShell({
   ariaLabel,
   tall = false,
+  constrained = false,
   centerContent = false,
   mobileBannerHeight = 152,
   mobileOverlapClass = "-mt-5",
@@ -102,6 +104,7 @@ export function EntryStageShell({
           <section
             aria-label={ariaLabel}
             data-tall={tall ? "" : undefined}
+            data-constrained={constrained ? "" : undefined}
             className="fellow-entry-card"
           >
             <div className="fellow-entry-art-pane" aria-hidden="true">
@@ -117,10 +120,16 @@ export function EntryStageShell({
             </div>
 
             <div className="fellow-entry-form-pane px-8 py-8 flex flex-col justify-between gap-6">
-              <div className={`flex flex-col gap-6 ${centerContent ? "my-auto" : ""}`}>
+              <div
+                className={
+                  constrained
+                    ? "flex flex-col gap-5 min-h-0 flex-1 overflow-hidden"
+                    : `flex flex-col gap-6 ${centerContent ? "my-auto" : ""}`
+                }
+              >
                 {children}
               </div>
-              <footer className="flex items-center justify-between gap-3 pt-4">{footer}</footer>
+              <footer className="flex items-center justify-between gap-3 pt-4 shrink-0">{footer}</footer>
             </div>
           </section>
         </div>

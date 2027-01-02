@@ -78,19 +78,196 @@ function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function renderCallbackHtml(ok: boolean, message: string): string {
-  const heading = ok ? "Fellow CLI 로그인 완료" : "Fellow CLI 로그인 실패";
+function renderCallbackHtml(
+  ok: boolean,
+  message: string,
+  meta?: { serverUrl?: string; profileName?: string },
+): string {
+  const title = ok ? "Fellow CLI 연결 완료" : "Fellow CLI 연결 실패";
+  const statusIcon = ok
+    ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const metaRows =
+    ok && (meta?.serverUrl || meta?.profileName)
+      ? `<dl class="meta">
+          ${meta.profileName ? `<div><dt>프로필</dt><dd>${escapeHtml(meta.profileName)}</dd></div>` : ""}
+          ${meta.serverUrl ? `<div><dt>서버</dt><dd class="mono">${escapeHtml(meta.serverUrl)}</dd></div>` : ""}
+        </dl>`
+      : "";
+  const hintBlock = ok
+    ? `<div class="hint"><span>다음 확인:</span><code>fellow whoami</code></div>`
+    : `<div class="hint"><span>터미널에서 다시 시도해 주세요:</span><code>fellow login</code></div>`;
+
   return `<!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><title>${heading}</title></head>
-<body style="font-family:system-ui,sans-serif;max-width:480px;margin:80px auto;padding:24px;color:#14161B;">
-  <h1 style="font-size:20px;margin-bottom:12px;">${heading}</h1>
-  <p style="font-size:14px;line-height:1.5;">${escapeHtml(message)}</p>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${title}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --surface: #f4f5f7;
+      --border: rgba(20, 22, 27, 0.08);
+      --text: #14161b;
+      --muted: #626975;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --ok-fg: #059669;
+      --err-bg: rgba(239, 68, 68, 0.12);
+      --err-fg: #dc2626;
+      --shadow: 0 24px 60px -20px rgba(20, 22, 27, 0.16), 0 4px 14px -4px rgba(20, 22, 27, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1014;
+        --card: #181b21;
+        --surface: #111318;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #f3f4f6;
+        --muted: #9aa2b1;
+        --ok-bg: rgba(16, 185, 129, 0.16);
+        --ok-fg: #34d399;
+        --err-bg: rgba(248, 113, 113, 0.16);
+        --err-fg: #f87171;
+        --shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.65), 0 4px 14px -2px rgba(0, 0, 0, 0.4);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(640px 360px at 50% 0%, rgba(20, 22, 27, 0.06), transparent 70%),
+        var(--bg);
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .badge {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 18px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: ${ok ? "var(--ok-bg)" : "var(--err-bg)"};
+      color: ${ok ? "var(--ok-fg)" : "var(--err-fg)"};
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      line-height: 1.3;
+      letter-spacing: -0.025em;
+    }
+    .desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+    .meta {
+      margin: 20px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: left;
+      display: grid;
+      gap: 8px;
+    }
+    .meta div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+    .meta dt {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .meta dd {
+      margin: 0;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mono, code {
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    .hint {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hint code {
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="26" height="26" rx="3" fill="currentColor"/>
+        <circle cx="47" cy="17" r="13" fill="currentColor"/>
+        <rect x="4" y="34" width="26" height="26" rx="3" fill="currentColor"/>
+        <rect x="34" y="34" width="26" height="26" rx="3" fill="currentColor"/>
+      </svg>
+      <span>Fellow CLI</span>
+    </div>
+    <div class="badge" aria-hidden="true">${statusIcon}</div>
+    <h1>${title}</h1>
+    <p class="desc">${escapeHtml(message)}</p>
+    ${metaRows}
+    ${hintBlock}
+  </main>
 </body>
 </html>`;
 }
 
-function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): Promise<{
+function startLoopbackCallbackServer(
+  expectedState: string,
+  timeoutMs: number,
+  meta?: { serverUrl?: string; profileName?: string },
+): Promise<{
   redirectUri: string;
   waitForCode: () => Promise<string>;
   close: () => Promise<void>;
@@ -145,7 +322,9 @@ function startLoopbackCallbackServer(expectedState: string, timeoutMs: number): 
 
       res.statusCode = 200;
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.end(renderCallbackHtml(true, "이 창을 닫고 터미널로 돌아가도 됩니다."));
+      res.end(
+        renderCallbackHtml(true, "이 브라우저 탭은 닫고 터미널로 돌아가도 됩니다.", meta),
+      );
       if (!settled) {
         settled = true;
         resolveCode(code);
@@ -397,6 +576,7 @@ export async function runLoginCommand(options: LoginCommandOptions): Promise<voi
   const callbackServer = await startLoopbackCallbackServer(
     state,
     options.timeoutMs ?? DEFAULT_OAUTH_TIMEOUT_MS,
+    { serverUrl, profileName },
   );
 
   try {
