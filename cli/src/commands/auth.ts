@@ -263,6 +263,51 @@ function renderCallbackHtml(
 </html>`;
 }
 
+function buildCliDoneRedirectUrl(
+  serverUrl: string | undefined,
+  ok: boolean,
+  message: string,
+  profileName?: string,
+): string | null {
+  if (!serverUrl) {
+    return null;
+  }
+  try {
+    const target = new URL("/oauth/cli-done", serverUrl);
+    target.searchParams.set("status", ok ? "success" : "error");
+    if (profileName) {
+      target.searchParams.set("profile", profileName);
+    }
+    if (!ok && message) {
+      target.searchParams.set("message", message.slice(0, 240));
+    }
+    return target.toString();
+  } catch {
+    return null;
+  }
+}
+
+function sendCallbackResponse(
+  res: http.ServerResponse,
+  statusCode: number,
+  ok: boolean,
+  message: string,
+  meta?: { serverUrl?: string; profileName?: string },
+): void {
+  const redirectUrl = buildCliDoneRedirectUrl(meta?.serverUrl, ok, message, meta?.profileName);
+  res.setHeader("Cache-Control", "no-store");
+  if (redirectUrl) {
+    res.statusCode = 302;
+    res.setHeader("Location", redirectUrl);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(renderCallbackHtml(ok, message, meta));
+    return;
+  }
+  res.statusCode = statusCode;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end(renderCallbackHtml(ok, message, meta));
+}
+
 function startLoopbackCallbackServer(
   expectedState: string,
   timeoutMs: number,
@@ -297,9 +342,7 @@ function startLoopbackCallbackServer(
 
       if (error) {
         const msg = errorDesc || error;
-        res.statusCode = 400;
-        res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(renderCallbackHtml(false, `인증이 거부되었습니다: ${msg}`));
+        sendCallbackResponse(res, 400, false, `인증이 거부되었습니다: ${msg}`, meta);
         if (!settled) {
           settled = true;
           rejectCode(new FellowCliError("E_AUTH_REQUIRED", `OAuth 인증 거부: ${msg}`));
@@ -308,9 +351,13 @@ function startLoopbackCallbackServer(
       }
 
       if (!code || state !== expectedState) {
-        res.statusCode = 400;
-        res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(renderCallbackHtml(false, "잘못된 콜백 요청입니다. (state 불일치 또는 code 누락)"));
+        sendCallbackResponse(
+          res,
+          400,
+          false,
+          "잘못된 콜백 요청입니다. (state 불일치 또는 code 누락)",
+          meta,
+        );
         if (!settled) {
           settled = true;
           rejectCode(
@@ -320,10 +367,12 @@ function startLoopbackCallbackServer(
         return;
       }
 
-      res.statusCode = 200;
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.end(
-        renderCallbackHtml(true, "이 브라우저 탭은 닫고 터미널로 돌아가도 됩니다.", meta),
+      sendCallbackResponse(
+        res,
+        200,
+        true,
+        "이 브라우저 탭은 닫고 터미널로 돌아가도 됩니다.",
+        meta,
       );
       if (!settled) {
         settled = true;
